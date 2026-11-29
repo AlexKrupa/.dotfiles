@@ -39,7 +39,7 @@ if grep -E "(^|$b)($readers)$b|<" <<<"$segments" \
   deny "Blocked: reading an SSH private key."
 fi
 
-secret_files='\.gradle/gradle\.properties|\.config/glab-cli/config\.yml|\.config/gh/hosts\.yml|\.netrc|\.aws/credentials|\.git-credentials|\.docker/config\.json|\.npmrc'
+secret_files='\.config/glab-cli/config\.yml|\.config/gh/hosts\.yml|\.netrc|\.aws/credentials|\.git-credentials|\.docker/config\.json|\.npmrc'
 if grep -E "(^|$b)($readers)$b|<" <<<"$segments" \
   | grep -Eq "(~|\\\$HOME|\\\$\\{HOME\\}|$HOME)/($secret_files)([^[:alnum:]_.-]|$)"; then
   deny "Blocked: reading a credential file in the home directory."

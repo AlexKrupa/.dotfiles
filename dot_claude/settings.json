@@ -99,7 +99,6 @@
       "Read(**/.env)",
       "Read(~/.ssh/id_ed25519)",
       "Read(~/.gnupg/private-keys-v1.d/**)",
-      "Read(~/.gradle/gradle.properties)",
       "Read(~/.config/glab-cli/config.yml)",
       "Read(~/.config/gh/hosts.yml)",
       "Read(~/.netrc)",
