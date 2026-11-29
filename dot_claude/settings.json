@@ -97,9 +97,16 @@
       "Bash(git reset --hard *)",
       "Bash(ksrc clean*)",
       "Read(**/.env)",
-      "Read(**/.env.*)",
       "Read(~/.ssh/id_ed25519)",
-      "Read(~/.gnupg/private-keys-v1.d/**)"
+      "Read(~/.gnupg/private-keys-v1.d/**)",
+      "Read(~/.gradle/gradle.properties)",
+      "Read(~/.config/glab-cli/config.yml)",
+      "Read(~/.config/gh/hosts.yml)",
+      "Read(~/.netrc)",
+      "Read(~/.aws/credentials)",
+      "Read(~/.git-credentials)",
+      "Read(~/.docker/config.json)",
+      "Read(~/.npmrc)"
     ],
     "ask": [],
     "defaultMode": "auto"
@@ -123,7 +130,7 @@
         ]
       },
       {
-        "matcher": "Edit|Write|NotebookEdit",
+        "matcher": "Read|Edit|Write|NotebookEdit",
         "hooks": [
           {
             "type": "command",

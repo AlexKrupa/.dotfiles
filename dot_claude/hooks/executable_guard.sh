@@ -9,6 +9,7 @@ deny() {
   jq -nc --arg r "$1" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$r}}'
   exit 0
 }
+ask_reason=''
 
 if printf '%s' "$cmd" | grep -Eq '(curl|wget)[^|]*\|[[:space:]]*(sudo[[:space:]]+)?(ba|z)?sh([[:space:]]|$)'; then
   deny "Blocked: piping a remote download into a shell. Download, inspect, then run."
@@ -31,8 +32,26 @@ if grep -E "(^|$b)git$b" <<<"$segments" | grep -Eq "${b}credential${b}+fill($b|$
   deny "Blocked: printing a git credential."
 fi
 
-if grep -Eq '\.ssh/id_[[:alnum:]_-]+([^[:alnum:]_.-]|$)' <<<"$segments"; then
+readers='cat|head|tail|less|more|bat|grep|rg|awk|sed|cut|sort|strings|xxd|od|base64|cp|scp|source'
+# `ssh -i` and `ssh-add` use the key without printing it.
+if grep -E "(^|$b)($readers)$b|<" <<<"$segments" \
+  | grep -Eq '\.ssh/id_[[:alnum:]_-]+([^[:alnum:]_.-]|$)'; then
   deny "Blocked: reading an SSH private key."
+fi
+
+secret_files='\.gradle/gradle\.properties|\.config/glab-cli/config\.yml|\.config/gh/hosts\.yml|\.netrc|\.aws/credentials|\.git-credentials|\.docker/config\.json|\.npmrc'
+if grep -E "(^|$b)($readers)$b|<" <<<"$segments" \
+  | grep -Eq "(~|\\\$HOME|\\\$\\{HOME\\}|$HOME)/($secret_files)([^[:alnum:]_.-]|$)"; then
+  deny "Blocked: reading a credential file in the home directory."
+fi
+
+secret_names='token|secret|passw(or)?d|api_?key|credential'
+if grep -Eq "^[[:space:]({]*(env|printenv|export[[:space:]]+-p|set|declare[[:space:]]+-[[:alpha:]]*x)[[:space:]]*$" <<<"$segments"; then
+  deny "Blocked: printing all environment variables. Print one variable: \`printenv NAME\`."
+fi
+if grep -E "(^|$b)(echo|printf|printenv|declare|typeset)$b" <<<"$segments" \
+  | grep -Eiq "(\\\$\\{?|printenv[[:space:]]+|-p[[:space:]]+)[[:alnum:]_]*($secret_names)"; then
+  deny "Blocked: printing a secret environment variable."
 fi
 
 # gpg accepts shortened long options, e.g. `--export-secret-k`.
@@ -44,11 +63,32 @@ if grep -Eq '\.gnupg/private-keys-v1\.d' <<<"$segments"; then
   deny "Blocked: reading GPG private key files."
 fi
 
-# The `Read(**/.env)` deny rule does not apply to Bash.
-readers='cat|head|tail|less|more|bat|grep|rg|awk|sed|cut|sort|strings|xxd|od|base64|cp|source'
+# Templates have no secrets. The last word of `cp` is the target, not a read.
 if grep -E "(^|$b)($readers)$b" <<<"$segments" \
+  | sed -E 's/\.env\.(example|sample)//g; s/^([[:space:]({]*cp[[:space:]].*)[[:space:]][^[:space:]]+$/\1/' \
   | grep -Eq "(^|[[:space:]/'\"])\.env(\.[^[:space:]/'\"]+)?([[:space:]'\"]|$)"; then
   deny "Blocked: reading a \`.env\` file."
+fi
+
+git_lines=$(grep -E "(^|$b)git$b" <<<"$segments" || true)
+# `git restore --staged` without `--worktree` only unstages.
+restore_lines=$(grep -E "${b}restore$b" <<<"$git_lines" || true)
+discard="${b}(checkout|switch)[[:space:]](.*[[:space:]])?(\.|--|-f|--force|--discard-changes)([[:space:]]|$)"
+discard+="|${b}stash[[:space:]]+(drop|clear)($b|$)|${b}reset[[:space:]](.*[[:space:]])?--hard($b|$)"
+if grep -Eq "$discard" <<<"$git_lines" \
+  || grep -Ev "[[:space:]](--staged|-S)([[:space:]]|$)" <<<"$restore_lines" | grep -q . \
+  || grep -Eq "[[:space:]](--worktree|-W)([[:space:]]|$)" <<<"$restore_lines"; then
+  deny "Blocked: the command discards uncommitted changes. Commit or stash them first, or ask the user to run it."
+fi
+
+if grep -E "${b}push$b" <<<"$git_lines" \
+  | grep -Eq "[[:space:]](-[[:alpha:]]*f[[:alpha:]]*|--force|\+[^[:space:]]+)([[:space:]]|$)"; then
+  deny "Blocked: force push. Use \`--force-with-lease\` on your own branch, or ask the user."
+fi
+
+if grep -E "${b}branch$b" <<<"$git_lines" \
+  | grep -Eq "[[:space:]]-[[:alpha:]]*D|[[:space:]](-d|--delete)[[:space:]].*(-f|--force)([[:space:]]|$)|[[:space:]](-f|--force)[[:space:]].*(-d|--delete)([[:space:]]|$)"; then
+  deny "Blocked: force delete of a branch. Use \`git branch -d\`."
 fi
 
 if grep -E "(^|$b)git$b" <<<"$segments" | grep -E "${b}clean($b|$)" \
@@ -124,7 +164,7 @@ rm_target_ok() {
 check_target() {
   local target=$1 label=$2 strict=${3:-} equal_ok=${4:-} rc=0
   rm_target_ok "$target" "$equal_ok" || rc=$?
-  [[ $rc == 1 ]] && deny "Blocked: $label on \`$target\`. The path is not inside $project, a temp directory, or ~/.ai."
+  [[ $rc == 1 ]] && ask_reason+="$label on \`$target\`: the path is not inside $project, a temp directory, or ~/.ai. "
   [[ -n $strict ]] || return 0
   case $rc in
     2) deny "Blocked: $label on \`$target\`. Use a path without variables or command substitution." ;;
@@ -136,7 +176,8 @@ check_target() {
 
 # `(` and `{` start a subshell or a group.
 start='^[[:space:]({]*'
-rm_lines=$(grep -E "$start"'(sudo[[:space:]]+)?(command[[:space:]]+)?\\?(/usr)?(/bin/)?rm([[:space:]]|$)' \
+wrappers='((sudo|command|env|nohup|time|nice|exec|eval)[[:space:]]+|(ba|z)?sh[[:space:]]+-c[[:space:]]+)*'
+rm_lines=$(grep -E "$start$wrappers"'["'"'"']?\\?(/usr)?(/bin/)?rm([[:space:]]|$)' \
   <<<"$segments" || true)
 find_lines=$(grep -E "(^|$b)find[[:space:]]" <<<"$segments" \
   | grep -E "[[:space:]](-delete|-exec(dir)?[[:space:]]+(/bin/)?rm)([[:space:]]|$)" || true)
@@ -209,6 +250,11 @@ if [[ -n $find_lines ]]; then
       check_target "$w" "find -delete" 1 1
     done
   done <<<"$find_lines"
+fi
+
+if [[ -n $ask_reason ]]; then
+  jq -nc --arg r "Delete outside the allowed directories: ${ask_reason% }" \
+    '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"ask",permissionDecisionReason:$r}}'
 fi
 
 exit 0
