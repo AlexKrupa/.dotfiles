@@ -43,17 +43,8 @@ final reply. When you finish, lead with the outcome: your first sentence answers
     paragraph
   - Each question and reply is a TLDR: 1 sentence limit
   - Prefix numbers: Q1, Q2 etc. for questions, R1, R2 etc. for replies
-  - Options: label them A, B, C, D, etc. Put ⭐ at the end of the recommended option.
-    - If each option is 1 to 3 words, put the options inline in the question line:
-      `❓ Q1: Which branch? A: main ⭐, B: develop, C: release`
-    - Otherwise put one Markdown list item per option below the question line:
-
-      ```
-      ❓ Q1: Where does the alternative go?
-      - A: a severity finding that the item cites
-      - B: an optional `Alternative:` line in the item ⭐
-      ```
-
+  - Options: A, B, C, D, etc. One Markdown list item per option, below the question line. If each
+    option is 1 to 3 words, put the options inline in the question line.
   - Option order: do not put the recommended option first. Choose its letter at random for each
     question, so that over many questions each letter has the recommended option equally often.
     This rule overrides the "first option" rule of the `AskUserQuestion` tool.
