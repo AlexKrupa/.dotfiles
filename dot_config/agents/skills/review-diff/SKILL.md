@@ -207,12 +207,14 @@ Dispatch each agent with the `effort` value in the table.
 
 The docs agent also returns the docs it opened, for the `Convention docs consulted:` header line.
 Only the structure agent runs the repo-wide symbol search. It also returns the high-impact items in
-the report item format.
+the report item format, with their `Alternative:` lines.
 
 ### Merge
 
 1. Verify every returned finding and high-impact item yourself against the diff: the `file:line`
-   exists and the claim holds. Agent output is unverified. Drop what you cannot verify.
+   exists and the claim holds. Agent output is unverified. Drop what you cannot verify. For an
+   `Alternative:` line, also open its evidence `file:line`. If the evidence does not hold, drop
+   the line.
 2. Two findings on the same `file:line` with the same claim are one finding. Keep the higher
    severity and the clearer text.
 3. Assign ids after dedup, per "Report structure".
@@ -331,6 +333,18 @@ severity. If the change also has a defect, write the finding too, and cite its i
 example is a renamed stored field with no migration.
 
 A new shared symbol with few callers is not wide reach. Simplicity covers it.
+
+An item can have an `Alternative:` line: a different design that is better in the context of this
+repo. Most items have none. Write it only when all of these hold:
+
+- The repo shows that the alternative fits, for example an existing library, layer, or migration
+  pattern for the same job. Cite its `file:line`.
+- The alternative removes a concrete cost of the change, for example a second library for the same
+  job, data loss, or a layer that the repo solves another way. State that cost.
+- The alternative keeps the behavior that the branch needs.
+
+A preference, a trend, or a design that fits only other repos is not an alternative. If you
+are not sure, write no line. A better design is not a defect, so it is never a finding.
 
 If the diff has no item, omit the section.
 
@@ -478,6 +492,7 @@ risk, naming that risk's finding id, e.g. `C1`.>
 
 1. `<file>:<line>` - <what changes>
    Impact: <why it is hard to undo or how far it reaches, with the evidence, plus finding ids>
+   Alternative: <optional: the design, the cost it removes, and its `file:line` evidence>
 
 ## Boundary changes
 
@@ -586,6 +601,8 @@ Review guide:
 - A finding whose only claim is that an intended change is hard to undo or affects many places.
   That is a high-impact item.
 - A high-impact item without its evidence, or one for a local, compatible, or easy-to-undo change.
+- An `Alternative:` line without repo evidence, one that is only a preference, or one on an item
+  only to fill the line.
 - Writing a finding without verifying its `file:line` and claim against the actual diff. Unverified
   findings are fabrications - drop them.
 - Dispatching review agents for a diff of 20 files or fewer, or in re-review mode. Audit it

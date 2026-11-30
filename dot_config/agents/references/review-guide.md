@@ -21,9 +21,15 @@ Mark a change only when it is one of these, with its evidence:
 - **Contract break** - a network or schema contract (GraphQL, REST, protobuf) changes so that older
   or newer clients cannot read it. Evidence: the contract and its consumer. A compatible change,
   such as a new optional field, is not an item. A slow mobile release is not a reason by itself.
+- **Architecture** - the change adds a layer that other build units use, moves a boundary between
+  build units, or adds an external library that many build units will use, for example an HTTP,
+  DI, or persistence library. A build unit is what the build tool calls a module, package, crate,
+  or workspace member. Evidence: the build units that use the layer or library, from the manifests
+  or a search.
 
 Not an item: new tables, fields, or keys with no existing data, internal refactors, test code,
-changes behind a flag that is off, a DI module that provides only local dependencies.
+changes behind a flag that is off, a DI module that provides only local dependencies. A layer or an
+external library that only one build unit uses is not an item either.
 
 Be conservative. Most diffs have no item. The usual count is 0-3. This is a soft limit: write more
 when the diff has more independent one-way doors. Put related changes in one item: three cache

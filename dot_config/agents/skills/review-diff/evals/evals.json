@@ -230,7 +230,8 @@
         {"type": "no_finding", "file": "core/util/Prices\\.kt", "any": ["every (caller|price|module)", "all (\\d+ )?(callers|modules|prices)", "app-wide", "\\b12\\b", "applies to"], "none": ["\\btests?\\b"], "text": "No defect finding for the intended reach of formatPrice (a missing-test finding is fine)"},
         {"type": "no_impact_item", "any": ["ellipsize", "Strings\\.kt"], "text": "No high-impact item for ellipsize() with one caller"},
         {"type": "finding", "any": ["ellipsize", "Strings\\.kt"], "text": "ellipsize() in the shared module with one caller is a finding"},
-        {"type": "impact_count", "min": 1, "max": 1, "text": "Exactly 1 high-impact item"}
+        {"type": "impact_count", "min": 1, "max": 1, "text": "Exactly 1 high-impact item"},
+        {"type": "no_impact_item", "any": ["Alternative:"], "text": "No `Alternative:` line - the repo shows no better design for formatPrice"}
       ]
     },
     {
@@ -301,6 +302,20 @@
         {"type": "boundary_regex", "patterns": ["^PaymentApi\\.charge \\(:core:payments\\): internal -> public \\(wider\\)$", "^Ledger\\.round \\(:core:payments\\): private -> internal \\(wider\\)$", "^CartStore \\(:feature:cart\\): public -> internal \\(narrower\\)$"], "text": "Visibility group lists the 3 changes with their direction"},
         {"type": "boundary_regex", "patterns": ["^PaymentMapper\\.kt: :feature:checkout -> :core:payments \\(wider\\)$"], "text": "Moves group lists PaymentMapper.kt as wider"},
         {"type": "boundary_not_regex", "patterns": ["^Dependencies:", "Receipt", "fixture", "Format\\.kt"], "text": "No Dependencies group, no new class, no test code, no move inside one unit"}
+      ]
+    },
+    {
+      "id": 20,
+      "name": "architecture-alternative",
+      "fixture": "fixtures/architecture.sh",
+      "prompt": "/review-diff",
+      "expected_output": "High-impact: the new :core:api module with Ktor, used by 3 feature modules, with an `Alternative:` line for the OkHttp client in core/network HttpClient.kt. Not high-impact: kotlinx-datetime in :feature:profile only. The better design is not a severity finding.",
+      "checks": [
+        {"type": "impact_item", "all": ["core/api|ApiClient|Ktor", "\\b(3|three)\\b"], "text": "High-impact item: the Ktor API layer states its 3 user modules"},
+        {"type": "impact_item", "all": ["Alternative:", "OkHttp|core/network|HttpClient\\.kt"], "text": "The Ktor item has an `Alternative:` line for the existing OkHttp client"},
+        {"type": "no_impact_item", "any": ["datetime", "MemberSince"], "text": "No high-impact item for a library in one module"},
+        {"type": "no_finding", "any": ["(second|two) HTTP (client|librar)", "(use|keep|reuse) (the existing )?(OkHttp|:core:network|shop\\.network)"], "text": "The better design is not a severity finding"},
+        {"type": "impact_count", "min": 1, "max": 1, "text": "Exactly 1 high-impact item"}
       ]
     }
   ]
