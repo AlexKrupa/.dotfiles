@@ -272,8 +272,9 @@ function __claude_upgrade_plugins
         wait' sh (command claude plugin marketplace list --json | jq -r '.[].name')
 
     echo "Updating plugins..."
-    # Skip session (CLAUDE_CODE_PLUGIN_DIRS) and synced (claude.ai account) plugins: no CLI update.
-    for line in (command claude plugin list --json | jq -r '.[] | select(.scope | IN("user", "project", "local", "managed")) | "\(.id) \(.scope)"')
+    # Skip session (CLAUDE_CODE_PLUGIN_DIRS), synced (claude.ai account), and builtin (in the cask)
+    # plugins: no CLI update.
+    for line in (command claude plugin list --json | jq -r '.[] | select(.scope | IN("user", "project", "local", "managed")) | select(.id | endswith("@builtin") | not) | "\(.id) \(.scope)"')
         set -l parts (string split ' ' -- $line)
         command claude plugin update $parts[1] --scope $parts[2]
         or echo "claude-upgrade: plugin update failed: $parts[1]" >&2
