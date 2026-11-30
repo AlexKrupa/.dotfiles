@@ -41,8 +41,7 @@ sudo install -o root -g wheel -m 0755 "$(realpath "$KANATA_BIN")" "$KANATA_ROOT_
 # sudo skips files in sudoers.d that have a dot in the name, so the new file is inactive until the
 # check passes. Root writes it, so no user process can change it between the check and the move.
 SUDOERS_FILE="/etc/sudoers.d/kanata"
-SUDOERS_RULES="$USER ALL=(root) NOPASSWD: $KANATA_ROOT_BIN -c $SCRIPT_DIR/kanata.kbd --port 5829
-$USER ALL=(root) NOPASSWD: $KANATA_ROOT_BIN -c $SCRIPT_DIR/voyager.kbd --port 5830"
+SUDOERS_RULES="$USER ALL=(root) NOPASSWD: $KANATA_ROOT_BIN -c $SCRIPT_DIR/kanata.kbd --port 5829"
 printf '%s\n' "$SUDOERS_RULES" | sudo tee "$SUDOERS_FILE.new" > /dev/null
 sudo chmod 0440 "$SUDOERS_FILE.new"
 sudo visudo -cqf "$SUDOERS_FILE.new"
