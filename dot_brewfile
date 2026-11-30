@@ -149,6 +149,7 @@ cask "battery" # stop charge at 80%
 cask "claude-code@latest" # AI coding agent
 # cask "cyberduck" # FTP client
 # cask "discord"
+# cask "hammerspoon" # key remapping without root, for the work machine # restart-on-upgrade: Hammerspoon:org.hammerspoon.Hammerspoon
 cask "espanso" # text expander # restart-on-upgrade: Espanso:com.federicoterzi.espanso
 # cask "handbrake-app" # video converter / compressor
 # cask "handy" # speech-to-text # restart-on-upgrade: Handy:com.pais.handy
