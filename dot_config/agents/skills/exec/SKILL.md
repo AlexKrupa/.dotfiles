@@ -1,35 +1,37 @@
 ---
 name: exec
 description: >-
-  Use when the user runs /exec after a `superpowers:writing-plans` handoff. Also use when the
-  Superpowers pipeline starts a saved plan, when a plan execution or a bounded change ends, and
-  for `/exec review <plan or spec>`.
+  Use when the user runs /exec after a plan handoff of the workflow plugin. Also use when the
+  workflow pipeline starts a saved plan, when a plan execution or a bounded change ends, and for
+  `/exec review <plan or spec>`.
 argument-hint: "[keep] [subagent | native] [low | medium | high | xhigh | max] [review <effort>]"
 disable-model-invocation: true
 allowed-tools:
   - Bash(${CLAUDE_SKILL_DIR}/exec.sh *)
-  - Bash(${CLAUDE_SKILL_DIR}/open-findings.sh *)
+  - Bash(${CLAUDE_SKILL_DIR}/workflow/open-findings.sh *)
 ---
 
 # exec
 
-Runs a superpowers plan in two phases. Each phase has its own session in the same multiplexer pane:
+Runs a plan of the workflow plugin in two phases. Each phase has its own session in the same
+multiplexer pane. `workflow/adapter.md` in the skill folder has every part that depends on the
+plugin: the plan handoff, the execution skills, the end of the execution, and the open findings.
 
-1. Execution: implements the plan. A helper script sets the effort and submits the superpowers
-   execution command with the plan path. The script first clears this agent session, unless the
+1. Execution: implements the plan. A helper script sets the effort and submits the execution
+   command of the adapter with the plan path. The script first clears this agent session, unless the
    skill arguments have `keep`.
 2. Review: `review-me` and `draft-pr`. After the last task, the execution session follows "Review
    handoff". The script clears the session and submits `/exec review <plan>`. A clear gives the
    review a full context, because auto-compact is off and a full context stops the session.
-   `review-me` replaces the final review of the superpowers execution skill. Two reviews of the
+   `review-me` replaces the final review of the execution skill. Two reviews of the
    whole branch find mostly the same issues.
 
 There are three callers:
 
-- The user runs `/exec` in place of a reply to the `superpowers:writing-plans` handoff. This means
-  that the user approved the plan.
-- The Superpowers pipeline in the user instructions tells the agent to follow this skill after
-  `superpowers:writing-plans` saves the plan. The user approved the spec, and that is also the
+- The user runs `/exec` in place of a reply to the plan handoff. This means that the user
+  approved the plan.
+- The workflow pipeline in the user instructions tells the agent to follow this skill after the
+  plan skill saves the plan. The user approved the spec, and that is also the
   approval of the plan. There is no handoff reply from the user.
 - The prompt is `/exec review <plan or spec>`. Read `review.md` in the skill folder and follow it
   with the path. Do not do the other sections of this file.
@@ -43,9 +45,8 @@ The session runs in a herdr pane or a Rex pane. The script checks it.
 
 ## Steps
 
-1. Plan path. Find the last `superpowers:writing-plans` handoff in the conversation: "Plan
-   complete and saved to `<path>`". In the pipeline, use the plan that `superpowers:writing-plans`
-   saved in this session. If there is no plan path, reply "No plan handoff in this conversation."
+1. Plan path. Read `workflow/adapter.md`. Find the last plan handoff in the conversation. In the
+   pipeline, use the plan that the plan skill saved in this session. If there is no plan path, reply "No plan handoff in this conversation."
    and stop. Else, read the plan.
 2. Mode. If the skill arguments have a mode, use it. Else, ignore the recommendation in the
    handoff, and use the first rule that matches:
@@ -79,11 +80,10 @@ The session runs in a herdr pane or a Rex pane. The script checks it.
    `<label> - <effort> - <plan>` is exit `0`. A line that starts with `exec:` is exit `1`.
 
    If the script exits `1` with "exec: this session does not run in a multiplexer pane", use the
-   superpowers execution skill of the mode in this session, with the plan path:
-   `superpowers:subagent-driven-development` for `subagent`, `superpowers:executing-plans` for
-   `native`. Before that, tell it in one line: "No multiplexer pane: the plan runs in this session,
-   with the effort of this session." After the last task, skip the final review and the finish of
-   that skill, and keep the plan workspace. Then do "Review handoff". This fallback ends the
+   execution skill of the mode from `workflow/adapter.md` in this session, with the plan path.
+   Before that, tell it in one line: "No multiplexer pane: the plan runs in this session,
+   with the effort of this session." After the last task, do the end of execution of the adapter.
+   Then do "Review handoff". This fallback ends the
    steps. Do not do step 7.
 7. Report the result, then end the turn. The script waits until the turn ends, so the turn has no
    more tool calls after the report.
@@ -102,7 +102,7 @@ command by hand. If the skill arguments have no `keep`, the user first clears th
 Two sessions do this:
 
 - The execution session of a plan, after the last task. It does this in place of the final review
-  and the finish of the superpowers execution skill. Do not delete the plan workspace: the review
+  and the finish of the execution skill. Do not delete the plan workspace: the review
   session reads the deferred findings and the rulings in its ledger.
 - The session of a bounded change, after the implementation. The path is the spec path.
 

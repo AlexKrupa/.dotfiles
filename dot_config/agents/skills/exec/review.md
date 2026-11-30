@@ -4,10 +4,11 @@ This session starts with only a plan path or a spec path. `review-me` gets its i
 plan, the spec in its `**Spec:**` line or the spec path, the open findings of a plan execution,
 and the branch diff. Thus the review does not need the session that wrote the code.
 
-1. With a spec path, skip this step. Run `<skill folder>/open-findings.sh '<plan path>'`. The first output line is the plan
-   workspace of the superpowers execution. The second line is the open findings file: the
-   deferred findings and the rulings of the execution ledger. If the plan has no workspace, the
-   output is empty. If the ledger has no such lines, the second line is missing.
+1. With a spec path, skip this step. Run `<skill folder>/workflow/open-findings.sh '<plan path>'`.
+   The first output line is the plan workspace of the execution. The second line is the open
+   findings file: the deferred findings and the rulings of the execution ledger. If the plan has
+   no workspace, the output is empty. If the ledger has no such lines, the second line is
+   missing.
 2. Read `~/.config/agents/skills/review-me/SKILL.md` and follow it in auto mode in this session,
    with the plan or spec path and the open findings path.
 3. If the `review-me` verdict is "ready to push", run `draft-pr`. If it needs the user's decision,

@@ -3,8 +3,8 @@
 #        exec.sh review <effort> <plan-or-spec-path>
 # Starts bin/after-turn.sh detached. After this agent turn, it sets the effort and submits a
 # command with the absolute plan path:
-# - Execution: the superpowers execution command, with a sentence that replaces the final review
-#   of the skill with the review handoff. With --fresh, it first clears the session, with the plan file name as the
+# - Execution: the execution command of workflow/adapter.sh, with a sentence that replaces the
+#   final review of the skill with the review handoff. With --fresh, it first clears the session, with the plan file name as the
 #   old title.
 # - Review: `/exec review <plan or spec>`. It always clears the session first.
 # In a nono sandbox (NONO_CAP_FILE is set), prints the result line, then runs the helper in the
@@ -15,6 +15,8 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd -P)
 bin=$here/../../bin
 AFTER_TURN=${AFTER_TURN:-$bin/after-turn.sh}
+# shellcheck source=workflow/adapter.sh
+source "$here/workflow/adapter.sh"
 
 die() { echo "exec: $1" >&2; exit 1; }
 usage="usage: exec.sh [--fresh] <subagent|native> <effort> <review-effort> <plan-path>
@@ -38,11 +40,7 @@ else
   if [[ ${1:-} == --fresh ]]; then fresh=1; shift; fi
   [[ $# -eq 4 ]] || die "$usage"
   mode=$1 effort=$2 review_effort=$3 plan=$4
-  case $mode in
-    subagent) skill=subagent-driven-development ;;
-    native) skill=executing-plans ;;
-    *) die "mode must be subagent or native, not '$mode'" ;;
-  esac
+  skill=$(execution_skill "$mode") || die "mode must be subagent or native, not '$mode'"
   check_effort "$effort"
   check_effort "$review_effort"
 fi
@@ -65,7 +63,7 @@ else
   label=$skill
   clear=()
   [[ -z $fresh ]] || clear=(--clear "$name")
-  prompt="/superpowers:$skill $plan After the last task, skip the final review and the finish of the skill, and keep the plan workspace. Then read $here/SKILL.md, section \"Review handoff\", and follow it with review effort $review_effort."
+  prompt="/$skill $plan $execution_end Then read $here/SKILL.md, section \"Review handoff\", and follow it with review effort $review_effort."
 fi
 
 if [[ -n ${NONO_CAP_FILE:-} ]]; then

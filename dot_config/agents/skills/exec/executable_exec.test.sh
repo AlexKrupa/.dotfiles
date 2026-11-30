@@ -74,7 +74,7 @@ out=$(MOCK_SLEEP=1 NONO_CAP_FILE="$tmp/cap" "$script" --fresh subagent medium me
 code=$?
 check "sandbox: exit 0 after the helper ends" "0 yes" \
   "$code $([ -f "$MOCK_AFTER" ] && echo yes || echo no)"
-check "sandbox: result line" "subagent-driven-development - medium - $plan" "$out"
+check "sandbox: result line" "superpowers:subagent-driven-development - medium - $plan" "$out"
 check "sandbox: pane, clear name, effort, plan command" \
   "w1:p2
 --clear

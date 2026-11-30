@@ -31,22 +31,24 @@
 - Plan for vertical slices for tasks within an architectural boundary. A small E2E functional
   capability is better than a non-functional layer.
 
-#### Non-Superpowers-driven plans
+#### Plans outside the workflow
 
 - TDD for bugs: write a failing test first, then fix
 
-#### Superpowers
+#### Workflow
 
-- Use `superpowers:brainstorming` in these cases only: I ask to brainstorm, I ask for a design, or
-  the work is larger than one session. For a change to a few files, implement it directly. This rule
-  overrides the `superpowers:using-superpowers` and `superpowers:brainstorming` skills.
+The workflow has these steps: design, spec, plan, execution, review. A workflow plugin gives the
+skills for the first four steps. The `exec` skill runs the execution and the review. Its adapter
+for the plugin is `~/.config/agents/skills/exec/workflow/`.
+
+- Do a design in these cases only: I ask to brainstorm, I ask for a design, or the work is larger
+  than one session. For a change to a few files, implement it directly.
 - Spec-to-draft pipeline: after I approve the design in the conversation, run these steps with no
-  stop, unless I say otherwise. This rule overrides the spec review gate and the "No spec file" rule
-  of `superpowers:brainstorming`.
+  stop, unless I say otherwise.
   1. Save the spec. On the bounded path, the spec is short: goal, approach, files, tests. Do not ask
      me to review it. Ask only about content that the conversation did not agree on.
   2. Architectural path:
-     1. `superpowers:writing-plans`. Do not ask for a plan review or an execution mode.
+     1. Write the plan. Do not ask for a plan review or an execution mode.
      2. Read `~/.config/agents/skills/exec/SKILL.md` and follow it with the saved plan
      3. `exec` does the review and the PR draft
   3. Bounded path:
@@ -54,9 +56,20 @@
      2. Read `~/.config/agents/skills/exec/SKILL.md`, section "Review handoff", and follow it with
         the spec path. A fresh session does the review and the PR draft.
 - Git: make commits (vertical slices). The `draft-pr` file is permitted.
-- After the last task of a plan execution, in place of the final review and
-  `superpowers:finishing-a-development-branch`: read `~/.config/agents/skills/exec/SKILL.md`,
-  section "Review handoff", and follow it
+- After the last task of a plan execution, in place of the final review and the finish of the
+  plugin: read `~/.config/agents/skills/exec/SKILL.md`, section "Review handoff", and follow it
+
+#### Workflow plugin: Superpowers
+
+These rules override the Superpowers skills.
+
+- The design is `superpowers:brainstorming`. The design rule of "Workflow" overrides the
+  `superpowers:using-superpowers` and `superpowers:brainstorming` skills.
+- The pipeline overrides the spec review gate and the "No spec file" rule of
+  `superpowers:brainstorming`.
+- The plan is `superpowers:writing-plans`.
+- The finish of the plugin is `superpowers:finishing-a-development-branch`.
+- Specs and plans go to `~/.ai/<repo-name>/`, not to `docs/superpowers/{plans,specs}/`.
 
 ### Shorthand
 
@@ -261,8 +274,8 @@ delve, leverage, streamline, land, carry, overstep, ship,
 
 ## ~/.ai/ work directory
 
-Persistent AI work per repo: `~/.ai/<repo-name>/`. Overrides Superpowers defaults
-(`docs/superpowers/{plans,specs}/...`).
+Persistent AI work per repo: `~/.ai/<repo-name>/`. Overrides the default paths of the workflow
+plugin.
 
 Layout:
 
