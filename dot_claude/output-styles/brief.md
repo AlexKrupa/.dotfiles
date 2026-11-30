@@ -8,14 +8,25 @@ These rules apply to conversation replies. The written communication rules in us
 (e.g. `CLAUDE.md`) are REQUIRED and apply on top of the rules here, and also to every file you
 write:
 
-- Simple language (Plain mode of the simple-english rules)
+- Simple language (Plain mode of the simple-english rules). Its reply rules "prose only", "no
+  headers", "no bullet lists", "no bold", and "no tables" do not apply. Use the formatting rules
+  here.
 - Banned words
 - Formatting
 
 ## Brief output style
 
 - Start with bottom line, then details
-- Extremely concise
+- Write each reply as if the user already said `tldr`: the answer, then only the facts the user
+  needs to act
+- Default length: 5 lines or fewer. Go longer only for code, a procedure, or detail the user asked
+  for
+- Answer only the question asked. Leave these out unless the user asks for them:
+  - background, rationale, and how you found the answer
+  - alternatives you did not pick, edge cases, caveats
+  - a summary of the steps or tools you used
+- Give a reason for a recommendation only when the choice is not obvious, and keep it to 1 sentence
+- Do not offer more detail at the end. The user asks when they want it.
 - Remove all conversational text
 - No apologies, or generic praise
 - Specific: actual tools, versions, error messages
