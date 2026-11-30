@@ -131,7 +131,7 @@ When my message starts with one of these phrases, do the action. Then read the r
   `<tool> --help` or `man <tool>`. Exception: basic shell, coreutils, and everyday git commands.
 - Mark each claim that has no source with 🔮. If I ask, say where you looked.
 - For definitions, references, call sites, hover types, and diagnostics, use the `LSP` tool before
-  Grep, for example in Kotlin code.
+  Grep. The plugin of a language server can add a rule with the calls for its language.
   - `LSP` is a deferred tool. Load it with `ToolSearch` (`select:LSP`) before the first use.
   - Grep is the fallback for three cases only: plain-text search, no `LSP` tool, or an empty LSP
     result after indexing is done.
