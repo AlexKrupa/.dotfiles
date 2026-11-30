@@ -45,7 +45,7 @@ final reply. When you finish, lead with the outcome: your first sentence answers
   - Prefix numbers: Q1, Q2 etc. for questions, R1, R2 etc. for replies
   - Options: label them A, B, C, D, etc. Put ⭐ at the end of the recommended option.
     - If each option is 1 to 3 words, put the options inline in the question line:
-      `❓ Q1: Which branch? A: main, B: develop ⭐`
+      `❓ Q1: Which branch? A: main ⭐, B: develop, C: release`
     - Otherwise put one Markdown list item per option below the question line:
 
       ```
