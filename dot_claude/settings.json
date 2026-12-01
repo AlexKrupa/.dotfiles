@@ -187,7 +187,8 @@
     "superpowers@local-pins": true,
     "swift-lsp@claude-plugins-official": false,
     "typescript-lsp@claude-plugins-official": false,
-    "watchd@agents": true
+    "watchd@agents": true,
+    "kotlin-lsp-android@kotlin-lsp-android": true
   },
   "extraKnownMarketplaces": {
     "simple-english": {
@@ -218,6 +219,12 @@
       "source": {
         "source": "directory",
         "path": "/Users/alexkrupa/.config/agents/daemon/integrations"
+      }
+    },
+    "kotlin-lsp-android": {
+      "source": {
+        "source": "directory",
+        "path": "/Users/alexkrupa/src/me/kotlin-lsp-android/integrations"
       }
     }
   },
