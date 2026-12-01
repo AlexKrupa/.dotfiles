@@ -110,6 +110,16 @@ case $set_name in
     for path in .claude/skills/ skills-lock.json; do
       grep -qxsF "$path" "$exclude" || echo "$path" >>"$exclude"
     done
+
+    # Worktrees that exist before the install do not get the new skills.
+    main=$(git rev-parse --show-toplevel)
+    git worktree list --porcelain | sed -n 's/^worktree //p' | while read -r worktree; do
+      [ "$worktree" != "$main" ] && [ -d "$worktree" ] || continue
+      mkdir -p "$worktree/.claude/skills"
+      for skill in .claude/skills/*; do
+        [ -e "$worktree/$skill" ] || ln -s "$main/$skill" "$worktree/$skill"
+      done
+    done
     ;;
   *)
     usage

@@ -58,8 +58,8 @@ folder name is the `skills` CLI agent name. The first apply on a new machine als
 Some skills are only useful in one kind of repo. The script keeps them in a set, for example
 `android`. To install a set into a repo, run `install-skills.sh <agent> android` in its main
 checkout. The skills go into `.claude/skills/`, and the script adds `.claude/skills/` and
-`skills-lock.json` to `.git/info/exclude`. The herdr worktree-links plugin links both into new
-worktrees.
+`skills-lock.json` to `.git/info/exclude`. The script links each skill into the existing worktrees.
+The herdr worktree-links plugin links both into new worktrees.
 
 To move a skill between global and a set, move its line in the script. The global run removes the
 global copies of the skills of a set.
