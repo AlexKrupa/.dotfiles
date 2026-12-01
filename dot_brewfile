@@ -150,7 +150,7 @@ cask "claude-code@latest" # AI coding agent
 # cask "cyberduck" # FTP client
 # cask "discord"
 # cask "hammerspoon" # key remapping without root, for the work machine # restart-on-upgrade: Hammerspoon:org.hammerspoon.Hammerspoon
-cask "espanso" # text expander # restart-on-upgrade: Espanso:com.federicoterzi.espanso
+# cask "espanso" # text expander # restart-on-upgrade: Espanso:com.federicoterzi.espanso
 # cask "handbrake-app" # video converter / compressor
 # cask "handy" # speech-to-text # restart-on-upgrade: Handy:com.pais.handy
 cask "ghostty" # terminal emulator
@@ -177,11 +177,11 @@ cask "omnidisksweeper" # disk space visualizer and cleaner
 # cask "onyx" # system maintenance
 # cask "rapidapi" # API client (Postman alternative)
 cask "raycast" # productivity tool, Spotlight replacement # restart-on-upgrade: Raycast:com.raycast.macos
-cask "shortcat" # click anything on the screen, alt: homerow # restart-on-upgrade: Shortcat:com.sproutcube.Shortcat
+# cask "shortcat" # click anything on the screen, alt: homerow # restart-on-upgrade: Shortcat:com.sproutcube.Shortcat
 cask "shottr" # screenshot tool
 # cask "slack"
 # cask "spotify"
-cask "stats" # system monitor in the menu bar
+# cask "stats" # system monitor in the menu bar
 cask "sublime-text" # text editor
 # cask "table-tool" # CSV editor
 # cask "thaw" # hide menu bar icons # restart-on-upgrade: Thaw:com.stonerl.Thaw
