@@ -135,8 +135,8 @@ When my message starts with one of these phrases, do the action. Then read the r
   - `LSP` is a deferred tool. Load it with `ToolSearch` (`select:LSP`) before the first use.
   - Grep is the fallback for three cases only: plain-text search, no `LSP` tool, or an empty LSP
     result after indexing is done.
-  - An `LSP` result in a `jar:` file: find the file with the ksrc `search` tool, then read it with
-    `cat`.
+  - An `LSP` result in a `jar:` file: find the file with `mcp__plugin_ksrc_ksrc__search`, then read
+    it with `mcp__plugin_ksrc_ksrc__cat`.
 - Every changed line traces to the request. Implement only what was asked, nothing more. Mention
   unrelated issues or dead code only if important.
 - Validate only at system boundaries. Handle only errors that can actually happen.
