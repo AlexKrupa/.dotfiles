@@ -315,7 +315,7 @@ Sections, in this order:
 
 ## Reply
 
-1. The full content of the file.
+1. The PR title. Do not print the file content: the user opens the file.
 2. One line for each item that applies, with its marker:
    - 🧹 Branch preparation and cleanup: the tracked branches and their bases, sync, restack, the
      squashed commits and the backup ref. Or "no git-spice, preparation skipped".
