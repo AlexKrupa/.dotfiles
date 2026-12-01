@@ -131,12 +131,15 @@ When my message starts with one of these phrases, do the action. Then read the r
   `<tool> --help` or `man <tool>`. Exception: basic shell, coreutils, and everyday git commands.
 - Mark each claim that has no source with 🔮. If I ask, say where you looked.
 - For definitions, references, call sites, hover types, and diagnostics, use the `LSP` tool before
-  Grep. The plugin of a language server can add a rule with the calls for its language.
+  Grep.
   - `LSP` is a deferred tool. Load it with `ToolSearch` (`select:LSP`) before the first use.
   - Grep is the fallback for three cases only: plain-text search, no `LSP` tool, or an empty LSP
     result after indexing is done.
   - An `LSP` result in a `jar:` file: find the file with `mcp__plugin_ksrc_ksrc__search`, then read
     it with `mcp__plugin_ksrc_ksrc__cat`.
+- To read the source of a third-party Gradle dependency, use the ksrc MCP tools
+  (`mcp__plugin_ksrc_ksrc__search`, `mcp__plugin_ksrc_ksrc__cat`, `mcp__plugin_ksrc_ksrc__deps`),
+  not the files in `~/.gradle`.
 - Every changed line traces to the request. Implement only what was asked, nothing more. Mention
   unrelated issues or dead code only if important.
 - Validate only at system boundaries. Handle only errors that can actually happen.
