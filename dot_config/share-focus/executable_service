@@ -47,6 +47,11 @@ ensure_executable() {
             echo "Error: Failed to compile share-focus executable"
             return 1
         fi
+        # macOS keeps the Accessibility permission across rebuilds only for a certificate signature
+        if ! codesign --force -s "Local Code Signing" -i share-focus "$bin_path"; then
+            echo "Error: Failed to sign share-focus with the 'Local Code Signing' certificate"
+            return 1
+        fi
     fi
     return 0
 }
