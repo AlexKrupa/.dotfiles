@@ -9,11 +9,14 @@ binary=$HOME/.local/bin/$name
 agent=$HOME/Library/LaunchAgents/$label.plist
 domain=gui/$(id -u)
 
-# A rebuild changes the ad-hoc signature, and macOS then drops the Accessibility permission
+# macOS keeps the Accessibility permission across rebuilds only for a certificate signature.
+# An ad-hoc signature changes with each build.
+certificate="Local Code Signing"
 if [[ main.swift -nt $binary ]]; then
     mkdir -p "$(dirname "$binary")"
     swiftc -O main.swift -o "$binary"
-    echo "Built $binary. Give it Accessibility permission when macOS asks, then run install.sh again."
+    codesign --force -s "$certificate" -i "$name" "$binary"
+    echo "Built $binary. If macOS asks for permission, give it, then run install.sh again."
 fi
 
 mkdir -p "$(dirname "$agent")"

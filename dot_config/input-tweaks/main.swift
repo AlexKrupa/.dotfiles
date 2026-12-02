@@ -28,6 +28,55 @@ var swipeDone = false
 var middleButtonDown = false
 var eventTap: CFMachPort?
 
+// Debug log of clicks, to find 3 finger clicks that pass as right clicks
+struct Press {
+    let button: String
+    let downNanoseconds: UInt64
+    let touchCountAtDown: Int
+    let restingCountAtDown: Int
+    let gestureAgeMilliseconds: Double
+    var maxTouchCount: Int
+    var fingerCountDelayMilliseconds: Double?
+}
+var press: Press?
+var lastGestureNanoseconds: UInt64 = 0
+var restingCount = 0
+let logDateFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"
+    return formatter
+}()
+
+func log(_ message: String) {
+    fputs("\(logDateFormatter.string(from: Date())) \(message)\n", stderr)
+}
+
+func uptimeNanoseconds() -> UInt64 {
+    clock_gettime_nsec_np(CLOCK_UPTIME_RAW)
+}
+
+func millisecondsSince(_ nanoseconds: UInt64) -> Double {
+    Double(uptimeNanoseconds() - nanoseconds) / 1_000_000
+}
+
+func format(_ milliseconds: Double) -> String {
+    String(format: "%.1fms", milliseconds)
+}
+
+func logPress(_ press: Press) {
+    let reachedFingerCount = press.maxTouchCount >= fingerCount
+    guard press.button != "left" || reachedFingerCount else { return }
+    let verdict = press.button != "middle" && reachedFingerCount ? "SUSPECT" : "ok"
+    let fingerCountDelay = press.fingerCountDelayMilliseconds.map(format) ?? "-"
+    log(
+        "\(press.button) \(verdict) touchesAtDown=\(press.touchCountAtDown)"
+            + " restingAtDown=\(press.restingCountAtDown)"
+            + " gestureAgeAtDown=\(format(press.gestureAgeMilliseconds))"
+            + " maxTouches=\(press.maxTouchCount) reached\(fingerCount)After=\(fingerCountDelay)"
+            + " duration=\(format(millisecondsSince(press.downNanoseconds)))"
+    )
+}
+
 func averagePosition(_ touches: Set<NSTouch>) -> CGPoint {
     let sum = touches.reduce(CGPoint.zero) { sum, touch in
         CGPoint(x: sum.x + touch.normalizedPosition.x, y: sum.y + touch.normalizedPosition.y)
@@ -73,6 +122,15 @@ func handleGesture(_ event: CGEvent) {
     guard !allTouches.isEmpty else { return }
     let touches = allTouches.filter { !$0.phase.isDisjoint(with: .touching) }
     touchCount = touches.count
+    lastGestureNanoseconds = uptimeNanoseconds()
+    restingCount = touches.filter(\.isResting).count
+    if var current = press {
+        current.maxTouchCount = max(current.maxTouchCount, touchCount)
+        if touchCount == fingerCount && current.fingerCountDelayMilliseconds == nil {
+            current.fingerCountDelayMilliseconds = millisecondsSince(current.downNanoseconds)
+        }
+        press = current
+    }
     if touches.count == fingerCount {
         trackSwipe(averagePosition(touches))
     } else {
@@ -92,11 +150,21 @@ func handleMouse(_ type: CGEventType, _ event: CGEvent) {
     case .leftMouseDown, .rightMouseDown:
         middleButtonDown = touchCount == fingerCount
         if middleButtonDown { convertToMiddleButton(event, type: .otherMouseDown) }
+        press = Press(
+            button: middleButtonDown ? "middle" : type == .rightMouseDown ? "right" : "left",
+            downNanoseconds: uptimeNanoseconds(),
+            touchCountAtDown: touchCount,
+            restingCountAtDown: restingCount,
+            gestureAgeMilliseconds: millisecondsSince(lastGestureNanoseconds),
+            maxTouchCount: touchCount
+        )
     case .leftMouseDragged, .rightMouseDragged:
         if middleButtonDown { convertToMiddleButton(event, type: .otherMouseDragged) }
     case .leftMouseUp, .rightMouseUp:
         if middleButtonDown { convertToMiddleButton(event, type: .otherMouseUp) }
         middleButtonDown = false
+        if let press { logPress(press) }
+        press = nil
     default:
         break
     }
@@ -127,6 +195,7 @@ func handleMediaKey(_ event: CGEvent) -> Bool {
 let callback: CGEventTapCallBack = { _, type, event, _ in
     switch type {
     case .tapDisabledByTimeout, .tapDisabledByUserInput:
+        log("event tap disabled: \(type == .tapDisabledByTimeout ? "timeout" : "user input")")
         if let eventTap { CGEvent.tapEnable(tap: eventTap, enable: true) }
     case .leftMouseDown, .leftMouseDragged, .leftMouseUp,
         .rightMouseDown, .rightMouseDragged, .rightMouseUp:
@@ -154,7 +223,7 @@ let promptOption = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
 guard AXIsProcessTrustedWithOptions([promptOption: true] as CFDictionary) else {
     fputs(
         "input-tweaks: no Accessibility permission for \(CommandLine.arguments[0]). "
-            + "Add it in System Settings > Privacy & Security > Accessibility, then run install.sh.\n",
+            + "Add it in System Settings > Privacy & Security > Device Control and Data Access, then run install.sh.\n",
         stderr
     )
     // Exit code 0 stops launchd restarts, which show the prompt again
