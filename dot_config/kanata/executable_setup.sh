@@ -118,7 +118,7 @@ start_tray() {
 if ! start_tray; then
     cat <<EOF
 kanata did not start. Grant permissions in System Settings > Privacy & Security.
-Do these steps in Input Monitoring, then in Accessibility:
+Do these steps in Input Monitoring, then in Device Control and Data Access:
   1. Remove kanata and kanata-tray-macos with the - button, if they are in the list.
   2. Add these binaries with the + button. Press Cmd+Shift+G to type a path.
      $KANATA_ROOT_BIN
