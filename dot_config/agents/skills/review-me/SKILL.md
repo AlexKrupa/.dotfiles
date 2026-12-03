@@ -4,7 +4,7 @@ description:
   Self-review of the current branch, or of a chezmoi dotfiles change. Applies the fixes in code
   that the branch added and folds them into branch commits. Asks before changes to code that
   existed before the branch, and before large drift from the spec.
-argument-hint: "[plan or spec path] [open findings path] [stack]"
+argument-hint: "[plan or spec path] [open findings path] [stack [<bottom branch>]]"
 disable-model-invocation: true
 allowed-tools:
   - Bash(~/.config/agents/bin/git-squash-fixups.sh *)
@@ -30,12 +30,13 @@ Stack mode reviews a whole git-spice stack in one audit, and folds each fix into
 added the code. It is on when the caller tells you to use stack mode, or when the skill arguments
 have `stack`. Else the scope is one branch, also on a stacked branch.
 
-- Step 0 also runs `~/.config/agents/bin/git-stack-ranges.sh`. If it exits `1`, stop and show
-  its message.
+- Step 0 also runs `~/.config/agents/bin/git-stack-ranges.sh`. If the caller gives a bottom
+  branch, add it as the argument. Then the stack starts at that branch, and the branches below it
+  stay out of the review. If the script exits `1`, stop and show its message.
 - `<parent>` in all steps is the `parent:` line of the script.
 - Step 1 gives `review-diff` this parent as the parent override, and the output of the script as
   the stack ranges.
-- Step 6: commit each `needs-message` file as before. Note the new SHA and the last commit of the
+- Step 6: commit each `needs-message` file. Note the new SHA and the last commit of the
   branch of its finding (the `Branch:` line).
 - Step 7 gives `deslop` the argument `parent <parent>`.
 - Step 10 adds `<new SHA>:<last commit of the branch>` for each note of step 6. If the branch is

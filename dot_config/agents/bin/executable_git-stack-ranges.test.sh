@@ -18,7 +18,6 @@ export GIT_AUTHOR_NAME="Test Dev" GIT_AUTHOR_EMAIL=dev@example.com
 export GIT_COMMITTER_NAME="Test Dev" GIT_COMMITTER_EMAIL=dev@example.com
 mkdir -p "$HOME"
 
-# new_repo <name>: sets $repo to a new repo on main with one commit.
 new_repo() {
   repo="$tmp/$1"
   mkdir -p "$repo" && git -C "$repo" init -q -b main
@@ -26,7 +25,6 @@ new_repo() {
   git -C "$repo" add -A && git -C "$repo" commit -q -m Init
 }
 spice() { git-spice -C "$repo" "$@" --no-prompt >/dev/null 2>&1; }
-# stack <branch>...: creates each branch with one commit on top of the current branch.
 stack() {
   local branch
   for branch in "$@"; do
@@ -36,7 +34,7 @@ stack() {
   done
 }
 sha() { git -C "$repo" rev-parse "$1"; }
-run() { (cd "$repo" && "$script") >"$tmp/out" 2>"$tmp/err"; }
+run() { (cd "$repo" && "$script" "$@") >"$tmp/out" 2>"$tmp/err"; }
 
 mkdir -p "$tmp/plain"
 (cd "$tmp/plain" && "$script") >/dev/null 2>"$tmp/err"; code=$?
@@ -74,6 +72,12 @@ check "fork: message" \
   "git-stack-ranges: b has 2 branches above it. Review each top branch on its own." \
   "$(cat "$tmp/err")"
 
+git -C "$repo" switch -q -c loose
+run; code=$?
+check "untracked branch: exit 1" 1 "$code"
+check "untracked branch: message" \
+  "git-stack-ranges: git-spice does not track loose." "$(cat "$tmp/err")"
+
 new_repo remote
 spice repo init --trunk main
 git -C "$repo" update-ref refs/remotes/origin/main "$(sha main)"
@@ -82,7 +86,7 @@ run
 check "remote trunk: parent" "parent: origin/main" "$(head -n 1 "$tmp/out")"
 check "remote trunk: bottom range" "a $(sha main)..$(sha a)" "$(sed -n 2p "$tmp/out")"
 
-# git-spice refuses an untracked base. A feature branch below the stack is part of the stack.
+# The feature branch is tracked, because git-spice refuses an untracked base.
 new_repo base
 spice repo init --trunk main
 stack x a b
@@ -92,5 +96,26 @@ check "feature base: output" "parent: main
 x $(sha main)..$(sha x)
 a $(sha x)..$(sha a)
 b $(sha a)..$(sha b)" "$(cat "$tmp/out")"
+
+run a; code=$?
+check "bottom branch: exit 0" 0 "$code"
+check "bottom branch: output" "parent: x
+a $(sha x)..$(sha a)
+b $(sha a)..$(sha b)" "$(cat "$tmp/out")"
+
+run nope; code=$?
+check "bottom not below: exit 1" 1 "$code"
+check "bottom not below: message" "git-stack-ranges: nope is not below b." "$(cat "$tmp/err")"
+
+new_repo two-stacks
+spice repo init --trunk main
+stack a
+git -C "$repo" switch -q main
+stack b
+git -C "$repo" switch -q a
+run; code=$?
+check "two stacks on trunk: exit 0" 0 "$code"
+check "two stacks on trunk: output" "parent: main
+a $(sha main)..$(sha a)" "$(cat "$tmp/out")"
 
 exit "$fail"

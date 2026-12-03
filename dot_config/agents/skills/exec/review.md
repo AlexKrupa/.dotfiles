@@ -11,7 +11,8 @@ and the branch diff. Thus the review does not need the session that wrote the co
    missing.
 2. Read `~/.config/agents/skills/review-me/SKILL.md` and follow it in auto mode in this session,
    with the plan or spec path and the open findings path. If the plan has a `## Branches` section,
-   first check out the last branch of the section, and also use stack mode.
+   first check out the last branch of the section. Also use stack mode, with the first branch of
+   the section as the bottom branch.
 3. If the `review-me` verdict is "ready to push", run `draft-pr`. If it needs the user's decision,
    or the validation failed, stop. After the user answers and the fixes are in, run `draft-pr`.
    With a `## Branches` section, run `draft-pr` once for each branch, bottom first. Check out each
