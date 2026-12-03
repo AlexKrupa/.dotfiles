@@ -79,7 +79,7 @@ client() {
 session() {
   start sleep 600
   owner=${jobs_started[-1]}
-  client watch --session "$1" --review --mr 5 --interval 600
+  client watch --session "$1" --review --mr 5
   start client wait --session "$1" --owner-pid "$owner"
 }
 
