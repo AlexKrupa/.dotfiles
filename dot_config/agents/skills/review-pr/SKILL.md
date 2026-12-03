@@ -167,7 +167,7 @@ All constraints of `review-diff`, and also:
 - No `git push`, commits, amends, or rebases.
 - Branch changes occur only through `"$FMR" fetch` (fast-forward only), or after the user
   selects an option in workflow step 4. During the watch, `git fetch` changes only the
-  remote-tracking refs, and the local branch does not move.
+  remote-tracking refs. The daemon moves the local branch to the MR head after a push.
 - No job retries, replies, or reactions during the watch.
 
 ## Red flags - stop and think again
