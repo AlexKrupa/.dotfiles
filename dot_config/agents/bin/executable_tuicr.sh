@@ -4,6 +4,8 @@
 #
 #   tuicr.sh branch <pane>   review the branch against its stack parent in a
 #                            zoomed pane, or refresh the open `branch` pane
+#   tuicr.sh stack <pane>    the same as `branch`, but against the trunk: the
+#                            whole stack below the branch
 #   tuicr.sh mr <pane>       review the MR of the current branch, for
 #                            `:submit`
 #   tuicr.sh file <pane> <path> [<line>]
@@ -21,7 +23,9 @@
 # ignores `mr` panes and each tuicr that this script did not open. A `file`
 # pane runs `tuicr.sh file-pane`, which keeps the same state and a `file` marker.
 # `branch` does not restart a `file` pane. From a `file` pane, it opens a
-# `branch` pane for the agent of that pane.
+# `branch` pane for the agent of that pane. A `stack` pane is a `branch` pane
+# with a `stack` marker. `branch` and `stack` set or remove the marker, so the
+# refresh of an open pane switches it to the mode of the key.
 #
 # tuicr resolves `-r` to commit IDs at startup, and neither `:e` nor
 # `diff_watch_interval_ms` resolves it again. So `branch` from a `branch` pane,
@@ -140,26 +144,27 @@ fail() {
 }
 
 case $1 in
-  branch | mr)
+  branch | stack | mr)
     active=${2:-}
     [ -n "$active" ] || exit 0
-    if [ "$1" = branch ]; then
+    if [ "$1" != mr ]; then
       active_dir=$(state_dir "$active")
       [ ! -f "$active_dir/file" ] || active=$(cat "$active_dir/agent")
       dir=$(branch_pane_dir "$active")
       if [ -n "$dir" ]; then
+        if [ "$1" = stack ]; then touch "$dir/stack"; else rm -f "$dir/stack"; fi
         send_comments "$dir" || exit 1
         tuicr_pid=$(pgrep -P "$(cat "$dir/pid")" -x tuicr) || exit 0
         touch "$dir/refresh"
         exec kill "$tuicr_pid"
       fi
-      cmd="exec '$0' pane '$active'"
+      cmd="exec '$0' pane '$active' '$1'"
     else
       cmd="exec '$0' mr-pane"
     fi
     cwd=$("$mux" pane-cwd "$active")
     split=$("$mux" tab-split "$active" "${cwd:-$PWD}" --focus --run "$cmd") || exit 1
-    [ "$1" = branch ] || exit 0
+    [ "$1" != mr ] || exit 0
     exec "$mux" pane-zoom "$split" on
     ;;
 
@@ -184,11 +189,15 @@ case $1 in
 
   pane)
     register_pane "$2"
+    [ "${3:-}" != stack ] || touch "$dir/stack"
 
     while :; do
       rm -f "$dir/refresh"
+      trunk=
+      [ ! -f "$dir/stack" ] || trunk=--trunk
       # Resolved again on each refresh: a rebase can change the parent.
-      ctx=$(~/.config/agents/bin/git-diff-context.sh --parent-only 2>&1) || fail "$ctx"
+      # $trunk is unquoted: an empty value is no argument.
+      ctx=$(~/.config/agents/bin/git-diff-context.sh --parent-only $trunk 2>&1) || fail "$ctx"
       parent=$(printf '%s\n' "$ctx" | sed -n 's/^parent: //p')
       [ -n "$parent" ] || fail "$ctx"
 
@@ -214,7 +223,7 @@ case $1 in
     ;;
 
   *)
-    echo "usage: tuicr.sh branch | mr | send <pane> | file <pane> <path> [<line>]" >&2
+    echo "usage: tuicr.sh branch | stack | mr | send <pane> | file <pane> <path> [<line>]" >&2
     exit 2
     ;;
 esac

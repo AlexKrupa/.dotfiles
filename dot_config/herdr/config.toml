@@ -311,4 +311,10 @@ type = "shell"
 command = "HERDR_ENV=1 ~/.config/agents/bin/tuicr.sh mr \"$HERDR_ACTIVE_PANE_ID\""
 description = "tuicr: review the MR of the current branch"
 
+[[keys.command]]
+key = "ctrl+alt+A"
+type = "shell"
+command = "HERDR_ENV=1 ~/.config/agents/bin/tuicr.sh stack \"$HERDR_ACTIVE_PANE_ID\""
+description = "tuicr: review the whole stack vs the trunk, next to the agent"
+
 # Avoid alt+f/alt+b: some terminals send Opt+Right->ESC-f, Opt+Left->ESC-b for readline word-jump

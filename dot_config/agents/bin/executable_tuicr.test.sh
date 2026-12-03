@@ -66,7 +66,15 @@ branch_pane() {
 "$script" branch A; code=$?
 check "branch opens a zoomed tuicr pane next to the active pane" "0
 pane-cwd A
-tab-split A /cwd --focus --run exec '$script' pane 'A'
+tab-split A /cwd --focus --run exec '$script' pane 'A' 'branch'
+pane-zoom S on" "$code
+$(cat "$MOCK_LOG")"
+
+: >"$MOCK_LOG"
+"$script" stack A; code=$?
+check "stack opens a zoomed tuicr pane in stack mode" "0
+pane-cwd A
+tab-split A /cwd --focus --run exec '$script' pane 'A' 'stack'
 pane-zoom S on" "$code
 $(cat "$MOCK_LOG")"
 
@@ -162,7 +170,7 @@ $(cat "$MOCK_PROMPT")"
 "$script" branch C; code=$?
 check "branch from an agent with only a file pane opens a new branch pane" "0
 pane-cwd C
-tab-split C /cwd --focus --run exec '$script' pane 'C'
+tab-split C /cwd --focus --run exec '$script' pane 'C' 'branch'
 pane-zoom S on" "$code
 $(cat "$MOCK_LOG")"
 
@@ -170,8 +178,24 @@ $(cat "$MOCK_LOG")"
 "$script" branch F; code=$?
 check "branch from a file pane opens a branch pane for its agent" "0
 pane-cwd C
-tab-split C /cwd --focus --run exec '$script' pane 'C'
+tab-split C /cwd --focus --run exec '$script' pane 'C' 'branch'
 pane-zoom S on" "$code
 $(cat "$MOCK_LOG")"
+
+kill $(jobs -p) 2>/dev/null; wait 2>/dev/null
+branch_pane P D
+export MOCK_COMMENTS='[]'
+"$script" stack D; code=$?
+check "stack from the agent of an open branch pane switches it to stack mode and refreshes it" \
+  "0 yes yes" "$code $([ -f "$TMPDIR/tuicr-panes/P/stack" ] && echo yes || echo no) \
+$([ -f "$TMPDIR/tuicr-panes/P/refresh" ] && echo yes || echo no)"
+
+wait 2>/dev/null
+branch_pane P D
+rm -f "$TMPDIR/tuicr-panes/P/refresh"
+"$script" branch D; code=$?
+check "branch from the agent of an open stack pane switches it back to branch mode" \
+  "0 no yes" "$code $([ -f "$TMPDIR/tuicr-panes/P/stack" ] && echo yes || echo no) \
+$([ -f "$TMPDIR/tuicr-panes/P/refresh" ] && echo yes || echo no)"
 
 exit $fail

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Usage: git-diff-context.sh [--parent-only] [--fetch] [parent-override]
+# Usage: git-diff-context.sh [--parent-only] [--fetch] [--trunk] [parent-override]
 #        git-diff-context.sh [--parent-only] [--fetch] --uncommitted | --staged
-#        git-diff-context.sh [--parent-only] [--fetch] --uncommitted | --staged --with-branch [parent-override]
+#        git-diff-context.sh [--parent-only] [--fetch] [--trunk] --uncommitted | --staged --with-branch [parent-override]
 #        git-diff-context.sh [--parent-only] [--fetch] --rev <rev | A..B | A...B>
 # Prints the review context of a diff as a keyed text block on stdout: scope, branch, tip,
 # parent, parent-source, uncommitted, log-range, report-prefix, diff-command, then the
@@ -24,6 +24,9 @@
 # seconds. The diffs start at the merge base. Thus an older remote-tracking ref gives the same
 # diff. --fetch fetches the mainline first, and a failed fetch is only a warning. An intermediate
 # stack parent stays at its local tip. With an arg, that ref is the parent, and it must exist.
+# --trunk uses the trunk as the parent, so the diff holds the whole stack below HEAD. The trunk is
+# the git-spice trunk, else the first mainline. The trunk is a mainline, so the remote-tracking
+# ref rule above applies.
 #
 # Aborts (exit 1, message on stderr) when: not a repo, no diff in scope, parent
 # unresolved, override ref missing.
@@ -36,10 +39,12 @@ die() { printf 'git-diff-context: %s\n' "$1" >&2; exit 1; }
 
 parent_only=no
 fetch=no
+trunk=no
 while :; do
   case "${1:-}" in
     --parent-only) parent_only=yes; shift ;;
     --fetch) fetch=yes; shift ;;
+    --trunk) trunk=yes; shift ;;
     *) break ;;
   esac
 done
@@ -63,6 +68,9 @@ fi
 override="${1:-}"
 if [ -n "$override" ] && { [ "$scope" = uncommitted ] || [ "$scope" = staged ]; }; then
   die "A parent override needs --with-branch."
+fi
+if [ "$trunk" = yes ] && { [ -n "$override" ] || [ "$scope" = rev ]; }; then
+  die "--trunk takes no parent override and no --rev."
 fi
 
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 \
@@ -124,13 +132,18 @@ else
   # Without refs/spice/data, git-spice initializes the repo, so check it first.
   # --no-prompt: stdin can be a terminal, and a prompt stops the script.
   nearest=""
-  if [ "$branch" != HEAD ] && command -v git-spice >/dev/null \
-    && git show-ref --verify --quiet refs/spice/data; then
-    nearest="$(git-spice --no-prompt down -n 2>/dev/null)" || nearest=""
+  if command -v git-spice >/dev/null && git show-ref --verify --quiet refs/spice/data; then
+    if [ "$trunk" = yes ]; then
+      # The trunk can have a name that is not in the mainline list.
+      nearest="$(git-spice --no-prompt trunk -n 2>/dev/null)" && mainlines+=("$nearest") \
+        || nearest=""
+    elif [ "$branch" != HEAD ]; then
+      nearest="$(git-spice --no-prompt down -n 2>/dev/null)" || nearest=""
+    fi
   fi
 
   # Else the nearest strict-ancestor local branch is the immediate stack parent.
-  if [ -z "$nearest" ]; then
+  if [ -z "$nearest" ] && [ "$trunk" = no ]; then
     nearest_count=""
     while IFS= read -r cand; do
       [ "$cand" = "$branch" ] && continue
