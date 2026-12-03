@@ -75,4 +75,14 @@ check "nothing left of that column group" \
   "$(tree "$(split right 0.7 "$(pane a)" "$(split down 0.5 "$(pane c)" "$(pane e)")")")" \
   'equalize_at([true,false]; "right")'
 
+tab() { printf '{"tab_id":"%s","workspace_id":"%s","pane_count":%s}' "$1" "$2" "$3"; }
+tabs() { printf '{"result":{"tabs":[%s]}}' "$(IFS=,; echo "$*")"; }
+
+check "the only pane of the only tab" "$(tabs "$(tab w1:t1 w1 1)" "$(tab w2:t1 w2 1)")" \
+  'last_pane("w1:t1")' "true"
+check "a tab with more panes" "$(tabs "$(tab w1:t1 w1 2)")" 'last_pane("w1:t1")' "false"
+check "a workspace with more tabs" "$(tabs "$(tab w1:t1 w1 1)" "$(tab w1:t2 w1 1)")" \
+  'last_pane("w1:t1")' "false"
+check "a tab that is gone" "$(tabs "$(tab w1:t1 w1 1)")" 'last_pane("w9:t9")' "false"
+
 exit $fail

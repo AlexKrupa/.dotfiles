@@ -77,6 +77,11 @@ case ${1:-} in
     # Cleared first so the count below never reads this script's own arguments.
     set --
     if [ -n "$HERDR_ACTIVE_TAB_ID" ]; then
+      # A CLI close skips ui.confirm_close. The last pane of a workspace stays:
+      # prefix+shift+d closes the workspace with a confirmation.
+      herdr tab list |
+        jq -e -L "$bin" --arg tab "$HERDR_ACTIVE_TAB_ID" \
+          'include "balance"; last_pane($tab)' >/dev/null && exit 0
       set -- $(rpc layout.export "{\"tab_id\":\"$HERDR_ACTIVE_TAB_ID\"}" |
         jq -r -L "$bin" --arg pane "$HERDR_ACTIVE_PANE_ID" \
           'include "balance"; close_target($pane)')

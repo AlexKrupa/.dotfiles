@@ -23,7 +23,8 @@ those alone.
 
 The split and close keys run `bin/balance-panes.sh` instead of the built-in actions. It evens only
 the group the pane joined or left. `bin/balance.jq` has the functions that walk the layout tree.
-`bin/tests/test.sh` tests them.
+`bin/tests/test.sh` tests them. The close key does not close the last pane of a workspace,
+because a CLI close skips `ui.confirm_close`. `prefix+shift+d` closes the workspace.
 
 `prefix+alt+q` runs `bin/remove-worktree.sh`. After it removes the worktree,
 `bin/delete-merged-branch.sh` deletes the branch if the default branch of origin has its changes.

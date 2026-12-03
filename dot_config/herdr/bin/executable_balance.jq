@@ -1,4 +1,5 @@
-# Functions that walk a tab's layout tree. Input is a layout.export response. Include:
+# Functions that walk a tab's layout tree. Input is a layout.export response, except for
+# last_pane. Include:
 #
 #   jq -L "$(dirname "$0")" 'include "balance"; ...'
 
@@ -64,3 +65,11 @@ def close_target($pane):
   | ($root | pathto($pane) | first) as $path
   | select($path != null and ($path | length) > 0)
   | "\($root | node($path[0:-1]) | .direction) \($path[0:-1] | tojson)";
+
+# Input is a `herdr tab list` response. True if $tab has one pane and is the
+# only tab of its workspace: closing that pane also closes the workspace.
+def last_pane($tab):
+  .result.tabs as $tabs
+  | ([$tabs[] | select(.tab_id == $tab)] | first) as $self
+  | $self != null and $self.pane_count == 1
+    and ([$tabs[] | select(.workspace_id == $self.workspace_id)] | length) == 1;
