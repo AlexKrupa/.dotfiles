@@ -70,6 +70,11 @@ These rules override the Superpowers skills.
 - The plan is `superpowers:writing-plans`.
 - The finish of the plugin is `superpowers:finishing-a-development-branch`.
 - Specs and plans go to `~/.ai/<repo-name>/`, not to `docs/superpowers/{plans,specs}/`.
+- If I ask for a stack, the plan has one. Else it has one branch. If the change is large and has
+  clear split points, suggest a stack in the design. I decide.
+- A stacked plan has a `## Branches` section. One line for each branch, bottom first:
+  `- <branch name>: tasks <first>-<last>`.
+- The first task of each branch starts with `git-spice branch create <name> --no-prompt`.
 
 ### Shorthand
 

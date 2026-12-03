@@ -1,6 +1,6 @@
 ---
 name: deslop
-argument-hint: "[reply | uncommitted | staged | path... | target] (none: branch)"
+argument-hint: "[reply | uncommitted | staged | path... | target] (none: branch) [parent <ref>]"
 description:
   Use when an agent wrote prose that ignores the writing rules - docs, code comments, docstrings,
   and commit messages on the current branch, in uncommitted or staged changes, or in a part of the
@@ -54,7 +54,7 @@ one mode, ask before you edit.
 | Mode               | The user says                                   | Base       | Output       |
 | ------------------ | ----------------------------------------------- | ---------- | ------------ |
 | reply              | "reply", "your reply", or pasted text           | -          | Reply        |
-| branch             | nothing                                         | `<parent>` | Fixups       |
+| branch             | nothing, or only `parent <ref>`                 | `<parent>` | Fixups       |
 | path               | only paths                                      | `<parent>` | Fixups       |
 | uncommitted        | "uncommitted", "working tree", "my changes"     | `HEAD`     | Working tree |
 | staged             | "staged", "index"                               | `HEAD`     | Working tree |

@@ -4,11 +4,12 @@ description:
   Self-review of the current branch, or of a chezmoi dotfiles change. Applies the fixes in code
   that the branch added and folds them into branch commits. Asks before changes to code that
   existed before the branch, and before large drift from the spec.
-argument-hint: "[plan or spec path] [open findings path]"
+argument-hint: "[plan or spec path] [open findings path] [stack]"
 disable-model-invocation: true
 allowed-tools:
   - Bash(~/.config/agents/bin/git-squash-fixups.sh *)
   - Bash(~/.config/agents/bin/git-absorb-fixes.sh *)
+  - Bash(~/.config/agents/bin/git-stack-ranges.sh *)
 ---
 
 # review-me
@@ -22,6 +23,23 @@ prompt, and reports each squash.
 
 Auto mode is on when the caller tells you to use auto mode, for example the review phase of
 `exec`. A direct `/review-me` call is standalone mode.
+
+## Stack mode
+
+Stack mode reviews a whole git-spice stack in one audit, and folds each fix into the branch that
+added the code. It is on when the caller tells you to use stack mode, or when the skill arguments
+have `stack`. Else the scope is one branch, also on a stacked branch.
+
+- Step 0 also runs `~/.config/agents/bin/git-stack-ranges.sh`. If it exits `1`, stop and show
+  its message.
+- `<parent>` in all steps is the `parent:` line of the script.
+- Step 1 gives `review-diff` this parent as the parent override, and the output of the script as
+  the stack ranges.
+- Step 6: commit each `needs-message` file as before. Note the new SHA and the last commit of the
+  branch of its finding (the `Branch:` line).
+- Step 7 gives `deslop` the argument `parent <parent>`.
+- Step 10 adds `<new SHA>:<last commit of the branch>` for each note of step 6. If the branch is
+  the top branch, add no squash for it.
 
 ## Dotfiles mode
 
@@ -103,6 +121,8 @@ Only these five. All other git writes are forbidden.
 - The git writes of the `deslop` pass (step 7), which include the `amend!` commits from
   `git-reword-fixup.sh`.
 
+In stack mode, `<parent>..HEAD` is the range of the whole stack.
+
 Also permitted: read and stage commands (`git add`, `git status`, `git diff`, `git blame`,
 `git log`).
 
@@ -142,8 +162,9 @@ Only with the helper:
 - Give one squash for each repair squash. Each squash is `<repair>:<target>`. The
   repair commit is newer than the target. Both SHAs must be in `<parent>..HEAD`.
 - The script checks the squashes, saves a backup ref, and runs one
-  `git rebase -i --autosquash <parent>`. This rebase also squashes all `fixup!` and `amend!`
-  commits. The reorder occurs in that rebase. Do not reorder as a separate step before.
+  `git rebase -i --autosquash --update-refs <parent>`. This rebase also squashes all `fixup!` and
+  `amend!` commits. The reorder occurs in that rebase. Do not reorder as a separate step before.
+  The rebase also moves the refs of the branches inside the range.
 - On a conflict, the script stops the rebase, restores the branch, and exits `1`. Do not resolve
   the conflict and do not retry. Report the failure and the backup ref. Tell the user to squash by
   hand.
@@ -158,7 +179,7 @@ Only with the helper:
    changed paths and tell the user to stash or commit, then try again. Do not stash. The user's
    work and the work of this skill must stay separate.
 1. Use `review-diff` with the spec and plan paths and the open findings path (see "Spec and
-   plan"). Read the report.
+   plan"). In stack mode, also give it the parent override and the stack ranges. Read the report.
 2. Put the findings in two groups: apply with no prompt, and ask first.
 3. Apply the no-prompt fixes, file by file. If the files are independent, edit them in parallel.
 4. For the ask-first findings, show **one** grouped prompt:
@@ -189,11 +210,11 @@ Only with the helper:
      `needs-message` (staged files with no in-range blame target), and `staged-remaining`.
    - For each `needs-message` file, write a one-line conventional commit message and run
      `git commit -m "<msg>" -- <file>`. The script does not do this step, because the message needs
-     judgment.
+     judgment. In stack mode, note the new SHA for step 10 (see "Stack mode").
 7. **Writing pass (REQUIRED).** Only in the first pass, when the working tree is clean again: use
-   `deslop` in branch mode (no arguments). It reads the writing rules, fixes prose and commit
-   messages, and makes its own absorb and `amend!` commits. It asks about its deferred items in
-   its own grouped prompt.
+   `deslop` in branch mode (no arguments, or `parent <parent>` in stack mode). It reads the
+   writing rules, fixes prose and commit messages, and makes its own absorb and `amend!`
+   commits. It asks about its deferred items in its own grouped prompt.
 8. **Re-review.** If this pass changed no file, skip this step. The report on disk is still
    correct. Tell the user and go to step 10.
 
@@ -209,7 +230,8 @@ Only with the helper:
    Pass 3 is a margin. If you get to the limit, the run does not converge: a fix adds a finding
    again, or two findings contradict each other. Tell the user which finding ids come back.
 10. **History pass (last, one time).** After the loop ends, with a clean working tree, do "Commit
-    history". It runs last, so that it sees the commits of steps 6 and 7.
+    history". It runs last, so that it sees the commits of steps 6 and 7. In stack mode, it also
+    squashes the step 6 commits into their branches.
 
 ## Final reply
 
@@ -250,6 +272,7 @@ Add a line only in these cases:
 - `git-squash-fixups.sh` changed commits: the lines of "Report", the count of squashed `fixup!`
   and `amend!` commits, and the backup ref. If the restack failed, the script error.
 - The loop got to the pass limit: the ids that come back.
+- Stack mode: `Branches: <branch> (<N> fixes), ...`, bottom first, below the `Auto-fixed:` line.
 
 ## Red flags - stop and think again
 

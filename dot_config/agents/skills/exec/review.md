@@ -10,9 +10,12 @@ and the branch diff. Thus the review does not need the session that wrote the co
    no workspace, the output is empty. If the ledger has no such lines, the second line is
    missing.
 2. Read `~/.config/agents/skills/review-me/SKILL.md` and follow it in auto mode in this session,
-   with the plan or spec path and the open findings path.
+   with the plan or spec path and the open findings path. If the plan has a `## Branches` section,
+   first check out the last branch of the section, and also use stack mode.
 3. If the `review-me` verdict is "ready to push", run `draft-pr`. If it needs the user's decision,
    or the validation failed, stop. After the user answers and the fixes are in, run `draft-pr`.
+   With a `## Branches` section, run `draft-pr` once for each branch, bottom first. Check out each
+   branch before its run. Check out the top branch at the end.
 4. If `draft-pr` stops at its preflight (no git repo, mainline branch), end with the `review-me`
    reply.
 5. If step 1 printed an open findings file, list each of its `Ruling:` lines in the final reply,

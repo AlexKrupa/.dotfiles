@@ -10,7 +10,7 @@
 #   1. Validate: clean tree, no rebase in progress, no merge commits in range, every squash
 #      in range and correctly ordered, no commit used as both repair and target.
 #   2. Save a backup ref so the pre-rewrite branch is always recoverable.
-#   3. `git rebase -i --autosquash <parent>` with this script as GIT_SEQUENCE_EDITOR.
+#   3. `git rebase -i --autosquash --update-refs <parent>` with this script as GIT_SEQUENCE_EDITOR.
 #      --autosquash places any pending fixup!/amend! commits. The editor pass then moves
 #      each <repair> line to sit right after its <target> block and marks it `fixup`.
 #   4. On any conflict or failure: `git rebase --abort`, reset back to the backup, exit 1.
@@ -138,7 +138,7 @@ self="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]
 if ! REVIEW_ME_SQUASHES="$squashes" \
      GIT_SEQUENCE_EDITOR="'$self' --edit-todo" \
      GIT_EDITOR=true \
-     git rebase -i --autosquash "$parent_sha" >/dev/null 2>&1; then
+     git rebase -i --autosquash --update-refs "$parent_sha" >/dev/null 2>&1; then
   git rebase --abort >/dev/null 2>&1 || true
   git reset --hard "$head_sha" >/dev/null 2>&1 || true
   die "Rebase failed (conflict or bad todo). Branch restored to $head_sha. Backup: $backup"

@@ -108,7 +108,8 @@ diff of the backup ref against the branch, or in `git diff` in the working-tree 
    dirty paths to the user. Tell the user to commit or stash. Do not stash automatically.
 1. Read the rule files and this file (see `SKILL.md`).
 2. Find the base. Also do this step with path args - step 7 needs `<parent>`. Path args change
-   only the targets.
+   only the targets. If the arguments have `parent <ref>`, `<parent>` is `<ref>`. Skip the script.
+   Else run:
 
    ```
    ~/.config/agents/bin/git-diff-context.sh --parent-only

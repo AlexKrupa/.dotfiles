@@ -59,6 +59,11 @@ ask.
 Uncommitted edits in `branch` or `rev` scope, and unstaged edits in the staged scopes, are not in
 the diff. Mention them in the header. Do not audit them.
 
+A caller can give stack ranges: the output of `git-stack-ranges.sh`, one
+`<branch> <base-sha>..<tip-sha>` line for each branch of a git-spice stack, bottom first. Then the
+scope is the branch scope, with the `parent:` line of that output as the parent override. The
+stack ranges do not change the diff. They only add the `Stack:` and `Branch:` lines of the report.
+
 ## Gather context
 
 Run the helper with the args from "Diff scope". It resolves branch/parent deterministically and
@@ -191,7 +196,8 @@ Keep the context you already gathered - the agents do not re-run the helpers.
 ### The four agents
 
 Every agent prompt has the same preamble: the `parent` value, the `diff-command`, the diffstat, in
-the uncommitted scopes the untracked files to audit, and this instruction - "Read
+the uncommitted scopes the untracked files to audit, the stack ranges if the caller gave them,
+and this instruction - "Read
 `~/.config/agents/skills/review-diff/SKILL.md`. Audit only the checklist items
 named below. Return each finding in the report bullet format with its severity. No ids. Write no
 files."
@@ -487,6 +493,7 @@ risk, naming that risk's finding id, e.g. `C1`.>
 - Generated: <ISO date>
 - Convention docs consulted: <comma-separated paths | none found>
 - Spec: <spec path | none, no drift check>
+- Stack: <branch>, <branch>, ... (bottom first)
 
 ## High-impact changes
 
@@ -523,6 +530,7 @@ Simplicity findings outside the diff take the `(adjacent)` suffix in the title a
 
 - **C1** `<file>:<line>` - <short title>
   What: <1-2 sentences> Fix: <prose, or ≤3-line snippet>
+  Branch: <branch>
 
 ### High
 
@@ -541,6 +549,11 @@ Simplicity findings outside the diff take the `(adjacent)` suffix in the title a
 
 Pre-existing issues noticed but not introduced by this branch - mention, do not fix.
 ```
+
+The `Stack:` header line and the `Branch:` finding line are only for stack ranges. Without them,
+omit both lines. The branch of a finding is the branch whose range has the commit that `git blame`
+shows for the lines of the finding. A finding about missing code takes the branch of its plan
+task. If no plan task matches, it takes the top branch.
 
 If the High-impact changes section, the Boundary changes section, or a severity section has no
 items, omit it. Reference `file:line`, do not paste surrounding context. If the prose is not clear,

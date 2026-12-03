@@ -191,7 +191,6 @@ check "short commands: subjects" "A,B" "$(subjects)"
 check "short commands: repair in target" 2 "$(git -C "$repo" show HEAD~1:a.txt)"
 
 new_repo update-refs
-git -C "$repo" config rebase.updateRefs true
 commit a.txt 1 A; a=$(tip)
 git -C "$repo" branch mid
 commit b.txt 1 B
