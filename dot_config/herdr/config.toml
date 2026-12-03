@@ -306,13 +306,13 @@ command = "HERDR_ENV=1 ~/.config/agents/bin/tuicr.sh send \"$HERDR_ACTIVE_PANE_I
 description = "tuicr: send comments to the agent"
 
 [[keys.command]]
-key = "ctrl+alt+a"
+key = "ctrl+A"
 type = "shell"
 command = "HERDR_ENV=1 ~/.config/agents/bin/tuicr.sh mr \"$HERDR_ACTIVE_PANE_ID\""
 description = "tuicr: review the MR of the current branch"
 
 [[keys.command]]
-key = "ctrl+alt+A"
+key = "ctrl+alt+a"
 type = "shell"
 command = "HERDR_ENV=1 ~/.config/agents/bin/tuicr.sh stack \"$HERDR_ACTIVE_PANE_ID\""
 description = "tuicr: review the whole stack vs the trunk, next to the agent"
