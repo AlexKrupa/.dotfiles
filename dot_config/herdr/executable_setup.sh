@@ -18,7 +18,7 @@ local_plugins=(
   "$PWD/plugins/worktree-links"
   "$PWD/plugins/labels"
   "$PWD/plugins/caffeinate"
-  "$PWD/plugins/watch"
+  "$PWD/plugins/watchd"
   "$PWD/plugins/nvim-sidebar"
   "$PWD/plugins/mux"
 )

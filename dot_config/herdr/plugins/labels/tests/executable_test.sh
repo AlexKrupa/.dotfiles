@@ -27,8 +27,8 @@ fg=$(jq -c 'to_entries | map(.value.result.process_info as $i
   | from_entries' process-info.json)
 
 # A glyph table of ASCII letters, so a check reads as text.
-glyphs='{"mine":"M","review":"R","hub":"H","started":"s","watching":"w","done":"d","stopped":"x",
-  "failed":"F","reply":"C","stack":"S","conflict":"X"}'
+glyphs='{"author":"M","review":"R","hub":"H","started":"s","watching":"w","done":"d","stopped":"x",
+  "pipeline-failed":"F","unaddressed":"C","stack":"S","conflict":"X"}'
 
 # run <state-json> [jq-filter-to-mutate-the-fixture] -> policy output as {rename, state}
 #
@@ -158,36 +158,36 @@ check "a worktree with no open checkout keeps its place" "4" "$(slot wD)"
 # watch <tokens-json> -> a slot filter that gives wC, slot 2, these tokens
 watch() { printf '.result.snapshot.workspaces[2].tokens = %s' "$1"; }
 check "no watch tokens: idx unchanged" "2" "$(slot wC)"
-check "kind only: started" "2 R s" "$(slot wC "$(watch '{"watch_kind": "review"}')")"
-check "own work with no watch: no stage" "2 M" "$(slot wC "$(watch '{"watch_kind": "mine"}')")"
-check "hub with no watch: no stage" "2 H" "$(slot wC "$(watch '{"watch_kind": "hub"}')")"
-check "watching with needs: first needs glyph" "2 M w F" "$(slot wC "$(watch \
-  '{"watch_kind": "mine", "watch_stage": "watching", "watch_needs": "failed,reply"}')")"
-check "done with needs: first needs glyph" "2 M d F" "$(slot wC "$(watch \
-  '{"watch_kind": "mine", "watch_stage": "done", "watch_needs": "failed"}')")"
-check "kind set again during a watch keeps the stage" "2 R w" "$(slot wC "$(watch \
-  '{"watch_kind": "review", "watch_stage": "watching"}')")"
+check "role only: started" "2 R s" "$(slot wC "$(watch '{"watch_role": "review"}')")"
+check "own work with no watch: no stage" "2 M" "$(slot wC "$(watch '{"watch_role": "author"}')")"
+check "hub with no watch: no stage" "2 H" "$(slot wC "$(watch '{"watch_role": "hub"}')")"
+check "watching with status: first status glyph" "2 M w F" "$(slot wC "$(watch \
+  '{"watch_role": "author", "watch_stage": "watching", "watch_status": "pipeline-failed,unaddressed"}')")"
+check "done with status: first status glyph" "2 M d F" "$(slot wC "$(watch \
+  '{"watch_role": "author", "watch_stage": "done", "watch_status": "pipeline-failed"}')")"
+check "role set again during a watch keeps the stage" "2 R w" "$(slot wC "$(watch \
+  '{"watch_role": "review", "watch_stage": "watching"}')")"
 check "slot 10 and up: glyphs only" "M w" "$(slot w11 '.result.snapshot.workspaces +=
   [range(5; 12) | {workspace_id: "w\(.)", number: .}]
-  | .result.snapshot.workspaces[-1].tokens = {watch_kind: "mine", watch_stage: "watching"}')"
+  | .result.snapshot.workspaces[-1].tokens = {watch_role: "author", watch_stage: "watching"}')"
 check "a value with no glyph shows nothing" "2 M" "$(slot wC "$(watch \
-  '{"watch_kind": "mine", "watch_stage": "unknown"}')")"
+  '{"watch_role": "author", "watch_stage": "unknown"}')")"
 check "a written idx is not written again" "" "$(slot wC "$(watch \
-  '{"idx": "2 M", "watch_kind": "mine"}')")"
+  '{"idx": "2 M", "watch_role": "author"}')")"
 agent='.result.snapshot.agents = [{pane_id: "wC:p1", workspace_id: "wC"}]'
-check "an agent with no kind: no glyph" "2" "$(slot wC "$agent")"
+check "an agent with no role: no glyph" "2" "$(slot wC "$agent")"
 work() { jq -r --argjson glyphs "$glyphs" 'include "work" {search: "../"}; work_glyphs($glyphs; false)' <<<"$1"; }
-check "glyphs: stack after kind" "R S w" \
-  "$(work '{"watch_kind": "review", "watch_stage": "watching", "watch_stack": "1"}')"
-check "glyphs: stack first for mine" "S" "$(work '{"watch_stack": "1"}')"
-check "glyphs: local conflict with no needs" "M X" \
-  "$(work '{"watch_kind": "mine", "watch_conflict": "1"}')"
-check "glyphs: needs win over local conflict" "M w F" \
-  "$(work '{"watch_kind": "mine", "watch_stage": "watching", "watch_needs": "failed", "watch_conflict": "1"}')"
-check "glyphs: the first needs value only" "M F" \
-  "$(work '{"watch_kind": "mine", "watch_needs": "failed,reply"}')"
-check "an agent keeps the kind of its space" "2 R s" "$(slot wC "$agent | $(watch \
-  '{"watch_kind": "review"}')")"
+check "glyphs: stack after role" "R S w" \
+  "$(work '{"watch_role": "review", "watch_stage": "watching", "watch_stack": "1"}')"
+check "glyphs: stack first with no role" "S" "$(work '{"watch_stack": "1"}')"
+check "glyphs: local conflict with no status" "M X" \
+  "$(work '{"watch_role": "author", "watch_conflict": "1"}')"
+check "glyphs: status wins over local conflict" "M w F" \
+  "$(work '{"watch_role": "author", "watch_stage": "watching", "watch_status": "pipeline-failed", "watch_conflict": "1"}')"
+check "glyphs: the first status value only" "M F" \
+  "$(work '{"watch_role": "author", "watch_status": "pipeline-failed,unaddressed"}')"
+check "an agent keeps the role of its space" "2 R s" "$(slot wC "$agent | $(watch \
+  '{"watch_role": "review"}')")"
 
 # The agents panel, from a fixture with two repo groups and one plain workspace.
 Z=$'​'
@@ -233,7 +233,7 @@ check "equal activity ranks by pane id"            "006" "$(tok "$out" wB:p1 ord
 out=$(agents '{}' "$(fixture '.result.snapshot.agents +=
   [{pane_id: "wX:p1", workspace_id: "wX", state_change_seq: 60}]')")
 check "an agent with no known workspace is a root" "·" "$(tok "$out" wX:p1 dot_unknown)"
-check "a root agent with no title and no kind has no title" "<none>" "$(tok "$out" wX:p1 title)"
+check "a root agent with no title and no role has no title" "<none>" "$(tok "$out" wX:p1 title)"
 
 out=$(agents '{}' "$(fixture '.result.snapshot.agents +=
   [range(1; 4) | {pane_id: "wZ:p\(.)", workspace_id: "wZ", state_change_seq: .}]')")
@@ -241,9 +241,9 @@ check "a rank past 9 is padded"                    "010" "$(tok "$out" wZ:p1 ord
 check "a rank past 9 shows no number"              "<none>" "$(tok "$out" wZ:p1 rank)"
 
 out=$(agents '{}' "$(fixture '.result.snapshot.workspaces |= map(if .workspace_id == "wH"
-  then .tokens = {watch_kind: "mine", watch_stage: "watching", watch_needs: "failed,reply"}
+  then .tokens = {watch_role: "author", watch_stage: "watching", watch_status: "pipeline-failed,unaddressed"}
   else . end)')")
-check "a title has all needs glyphs" "M w F C · Herdr work" "$(tok "$out" wH:p1 title)"
+check "a title has all status glyphs" "M w F C · Herdr work" "$(tok "$out" wH:p1 title)"
 out=$(agents '{}' "$(fixture '.result.snapshot.agents[0].tokens.work = "MwF pipeline failed"')")
 check "the old agent work token is cleared" "" "$(tok "$out" wH:p1 work)"
 
@@ -264,7 +264,7 @@ check "a tab in the session becomes a space"  "│ Calc desc" "$(tok "$out" wB:p
 check "the last worktree title gets a corner" "└ orphan one" "$(tok "$out" wO:p1 title)"
 
 out=$(agents '{}' "$(fixture '.result.snapshot.workspaces |= map(if .workspace_id == "wB"
-  then .tokens = {watch_kind: "mine"} else . end)')")
+  then .tokens = {watch_role: "author"} else . end)')")
 check "a worktree with no title keeps the glyphs" "└ M" "$(tok "$out" wB:p2 title)"
 out=$(agents '{}')
 check "an idle agent seen first is fresh"     "○" "$(tok "$out" wR:p1 dot_idle_fresh)"

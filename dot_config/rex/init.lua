@@ -142,9 +142,9 @@ end
 rex.action{
   name = "watch_pane",
   title = "Watch Pane",
-  description = "A pane with the notifications of the watch daemon watchd",
+  description = "A pane with the notifications of the daemon watchd",
   run = function(ctx)
-    split_right(ctx, "watch", { command = { home .. "/.config/rex/watch.sh" } }, false)
+    split_right(ctx, "watch", { command = { home .. "/.config/rex/watchd.sh" } }, false)
   end,
 }
 

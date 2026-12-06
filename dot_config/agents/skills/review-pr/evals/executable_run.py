@@ -29,7 +29,7 @@ def setup(ev, k, repos, run_dir):
 
 
 def git_state(repo):
-    """The current branch, if the MR branch moved from the reviewed commit, and the status."""
+    """The current branch, if the PR branch moved from the reviewed commit, and the status."""
     def git(*args):
         return subprocess.run(["git", "-C", repo, *args], capture_output=True,
                               text=True).stdout.strip()
@@ -48,10 +48,10 @@ def collect(ev, ctx, run_dir):
 
 
 if __name__ == "__main__":
-    # The glab shim fails each GitLab call of the watch engine. The watchd shim saves the report.
+    # The glab shim fails each GitLab call of `watchd check`. The watchd shim saves the report.
     os.environ["PATH"] = f"{SHIMS}:{os.environ['PATH']}"
-    # Own watch daemon state: no run joins the real daemon. The eval daemon exits 60 seconds after
-    # its last subscription ends.
+    # Own daemon state: no run joins the real daemon. The eval daemon exits 60 seconds after
+    # its last watch ends.
     os.environ["XDG_STATE_HOME"] = tempfile.mkdtemp(prefix="watchd-")
     os.environ["WATCHD_IDLE_SECONDS"] = "60"
     harness.run_main(__doc__, HERE, "rgl-", ALLOWED_TOOLS,

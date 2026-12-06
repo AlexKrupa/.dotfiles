@@ -18,8 +18,8 @@ skill applies and commits the fix after the analysis.
 
 An empty argument means "the failed pipeline on the current branch".
 
-At the start, run `watchd kind debug`. It sets the kind of work of the current worktree for the
-herdr sidebar. Outside a git repo, it does nothing.
+At the start, run `watchd role debug`. It sets the role of the current worktree for the herdr
+sidebar. Outside a git repo, it does nothing.
 
 ## Prerequisites
 
@@ -205,19 +205,19 @@ name the fix. If you must examine the repo, go to "Repo-context analysis".
 
 | Source branch state                                | Action                                                                                                                                  |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| The failed pipeline is on the default branch, the current branch is not the default branch, and it has no commits above the default branch | Edit in place. Do not check out a branch. The other rows and the checkout of "Repo-context analysis" do not apply. |
+| The failed pipeline is on trunk, the current branch is not trunk, and it has no commits above trunk | Edit in place. Do not check out a branch. The other rows and the checkout of "Repo-context analysis" do not apply. |
 | Checked out, the user is the majority author       | Edit in place.                                                                                                                          |
-| On `main` or the default branch                    | Create `fix/<short-cause>` from the default branch and check it out. Use `git-spice branch create <name> --target <default-branch> --no-commit --no-prompt`. Use the repo convention if `CONTRIBUTING.md` or `.gitlab/` has one. |
+| On `main` or trunk                                 | Create `fix/<short-cause>` from trunk and check it out. Use `git-spice branch create <name> --target <trunk> --no-commit --no-prompt`. Use the repo convention if `CONTRIBUTING.md` or `.gitlab/` has one. |
 | Not checked out, the user is the majority author   | Check it out as in "Repo-context analysis", then edit in place.                                                                         |
 | The user is not the majority author                | Refuse. Print "branch belongs to @<author>; ask before fixing" and stop.                                                                |
 
-To find the first row, run `git rev-list --count origin/<default-branch>..HEAD`. The output `0`
-means that the current branch has no commits above the default branch.
+To find the first row, run `git rev-list --count origin/<trunk>..HEAD`. The output `0`
+means that the current branch has no commits above trunk.
 
 ## Repo-context analysis (when the log is not sufficient)
 
-If the failed pipeline is on the default branch, the current branch is not the default branch,
-and it has no commits above the default branch, do not check out. Start at step 4
+If the failed pipeline is on trunk, the current branch is not trunk,
+and it has no commits above trunk, do not check out. Start at step 4
 in the current worktree.
 
 1. Run `git status --porcelain`. If the output is not empty, stop and tell the user: "uncommitted

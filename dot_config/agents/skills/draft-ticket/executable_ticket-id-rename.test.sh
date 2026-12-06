@@ -168,7 +168,7 @@ check "failed rename: message" "ticket-id-rename: git-spice branch rename failed
   "$(cat "$tmp/err")"
 
 # Fake herdr: logs each call. The worktree of AB-0/feat is open in workspace w9, and its pane has
-# an agent of the kind fake.
+# an agent of the harness fake.
 mkdir -p "$tmp/bin"
 cat >"$tmp/bin/herdr" <<'EOF'
 #!/bin/sh

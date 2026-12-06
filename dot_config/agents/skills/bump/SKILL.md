@@ -1,7 +1,7 @@
 ---
 name: bump
 description: Use when the user asks to check, fix, or make one dependency bump.
-argument-hint: "<mr-url | branch | commit | text>"
+argument-hint: "<pr-url | branch | commit | text>"
 disable-model-invocation: true
 allowed-tools:
   - Bash(${CLAUDE_SKILL_DIR}/bump-host.sh *)
@@ -15,16 +15,16 @@ in the reply: `safe`, `safe after fixes`, or `needs you`.
 
 For more than one bump, run this skill for each bump, one after the other.
 
-The helper `bump-host.sh` in the skill folder does all calls to the code host. Run it with no
+The helper `bump-host.sh` in the skill folder does all calls to the forge. Run it with no
 arguments to see its subcommands. If it exits with code 4 (unsupported host), ask the user for the
 PR description and the CI state.
 
-At the start, run `watchd kind bump`. It sets the kind of work of the current worktree for the herdr
-sidebar. Outside a git repo, it does nothing.
+At the start, run `watchd role bump`. It sets the role of the current worktree. The herdr sidebar
+shows it, and the watch of the PR gets the role `bump` from it. Outside a git repo, it does nothing.
 
 ## Steps
 
-1. Find the bump. The skill arguments can be a PR or MR URL, a branch, a commit, or free text.
+1. Find the bump. The skill arguments can be a PR URL, a branch, a commit, or free text.
    - For a URL or a branch, run `bump-host.sh mr <URL or branch>`. It gives the branches and the
      description.
    - For a commit, find its branch with `git branch -a --contains <sha>`.
@@ -32,10 +32,10 @@ sidebar. Outside a git repo, it does nothing.
 2. Get the branch. If the current branch is the bump branch (for example, `/work` started this
    session on it), stay on it. Else, check out the bump branch in this worktree.
    If there is no bump branch, make the bump yourself:
-   - If the current branch is not a new branch for this work, make a new branch from the default
-     branch.
+   - If the current branch is not a new branch for this work, make a new branch from
+     trunk.
    - Find the latest version. If the package moved, find the new package.
-   - Commit the bump. Do not push it and do not open a PR or MR.
+   - Commit the bump. Do not push it and do not open a PR.
 3. Read the diff against the target branch. Find each dependency with its old and new versions.
 4. Get the release notes for each version between the old and the new version. Use the links in
    the PR description. If there are no links, search the web. Make a list of the breaking changes,
@@ -65,7 +65,7 @@ sidebar. Outside a git repo, it does nothing.
    - If the bump branch is on the remote, push. Then wait for CI again with
      `bump-host.sh ci <URL or branch> --wait --sha <new head>`.
 8. Write the report.
-9. If the bump has an MR, start the watch (see "Watch").
+9. If the bump has a PR, start the watch (see "Watch").
 
 ## Report
 
@@ -84,5 +84,5 @@ sidebar. Outside a git repo, it does nothing.
 
 ## Watch
 
-Watch the MR of the bump. Read `~/.config/agents/references/watch/common.md` and follow it, with
+Watch the PR of the bump. Read `~/.config/agents/references/watch/common.md` and follow it, with
 the role file `bump.md`.

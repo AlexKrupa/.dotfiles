@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Eval shim for glab. The fixture repos have no GitLab. `auth status` succeeds. An `api` call comes
-# from the watch engine and fails. All other calls fail.
+# from `watchd check` and fails. All other calls fail.
 case "$1" in
   auth) exit 0 ;;
   api) exit 1 ;;

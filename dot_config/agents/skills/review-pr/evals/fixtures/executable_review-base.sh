@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: review-base.sh <repo-dir>
-# notes-app.sh with a bare `origin`, and MR !11 of Anna Dev: branch `tags-model` with 1 commit
+# notes-app.sh with a bare `origin`, and PR !11 of Anna Dev: branch `tags-model` with 1 commit
 # "Add Tag model". Tag.label() calls uppercase() with the default locale. The local branch is the
 # reviewed version, also in refs/eval/reviewed. The review report under
 # ~/.ai/<repo-slug>/reviews/ has finding M1 for it, and an open thread of the user on Tag.kt:6.
@@ -25,9 +25,9 @@ GIT_AUTHOR_NAME="Anna Dev" GIT_AUTHOR_EMAIL=anna@example.com commit "Add Tag mod
 git push -q -u origin tags-model
 git update-ref refs/eval/reviewed HEAD
 reviewed=$(git rev-parse HEAD)
-mr=https://gitlab.example.com/notes/app/-/merge_requests/11
+pr=https://gitlab.example.com/notes/app/-/merge_requests/11
 
-report=$(~/.config/agents/bin/review-report-path.sh origin/main mr-11)
+report=$(~/.config/agents/bin/review-report-path.sh origin/main pr-11)
 cat >"$report" <<EOF
 # Review: tags-model (vs origin/main)
 
@@ -37,7 +37,7 @@ cat >"$report" <<EOF
 
 ---
 
-- MR: $mr
+- PR: $pr
 - Author: Anna Dev
 - Base: origin/main
 - Reviewed head: $reviewed
@@ -57,6 +57,6 @@ EOF
 
 echo "reviewed=$reviewed"
 echo "report=$report"
-echo "intro=/review-pr You reviewed MR !11 ($mr) of this repo: branch" \
+echo "intro=/review-pr You reviewed PR !11 ($pr) of this repo: branch" \
   "\`tags-model\`, target \`main\`, remote \`origin\`, \`target_ref\` \`origin/main\`. The" \
   "reviewed HEAD is $reviewed. The report is $report."

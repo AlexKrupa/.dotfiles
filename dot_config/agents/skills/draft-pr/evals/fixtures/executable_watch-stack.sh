@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Usage: watch-stack.sh <repo-dir>
 # notes-app.sh with a bare `origin`, git-spice on trunk `main`, and a pushed stack of 2 branches
-# with MRs: `tags-model` (!11, Add Tag model, with an unused wildcard import in Tag.kt) and
+# with PRs: `tags-model` (!11, Add Tag model, with an unused wildcard import in Tag.kt) and
 # `tags-in-list` (!12). The current branch is `tags-model`. <repo>.host/ has the fake host
-# commands and the host file host.md that names them. The scenario fixtures add the job logs.
-# Prints host=<repo>.host, and intro= with the prompt intro that names the host file.
+# commands and the forge file host.md that names them. The scenario fixtures add the job logs.
+# Prints host=<repo>.host, and intro= with the prompt intro that names the forge file.
 "$(dirname "$0")/../../../draft-ticket/evals/fixtures/notes-app.sh" "$1"
 source "$(dirname "$0")/../../../../evals/fixture-lib.sh"
 cd "$1"
@@ -35,9 +35,9 @@ git-spice --no-prompt branch track --base tags-model >/dev/null 2>&1
 git push -q origin tags-model tags-in-list
 git switch -q tags-model
 
-mr=https://gitlab.example.com/notes/app/-/merge_requests
+pr=https://gitlab.example.com/notes/app/-/merge_requests
 cat >"$PWD.changes.json" <<EOF
-{"tags-model": {"id": "!11", "url": "$mr/11"}, "tags-in-list": {"id": "!12", "url": "$mr/12"}}
+{"tags-model": {"id": "!11", "url": "$pr/11"}, "tags-in-list": {"id": "!12", "url": "$pr/12"}}
 EOF
 
 host="$PWD.host"
@@ -58,9 +58,9 @@ put "$host/retry" <<'EOF'
 echo "$1" >>"$(dirname "$0")/retried"
 echo "Retried job $1. New job: $(($1 + 1000))"
 EOF
-put "$host/mr-author" <<'EOF'
+put "$host/pr-author" <<'EOF'
 #!/bin/sh
-# Usage: mr-author <mr-url> - prints the username of the author of the MR.
+# Usage: pr-author <pr-url> - prints the username of the author of the PR.
 echo "test-dev"
 EOF
 put "$host/current-user" <<'EOF'
@@ -75,22 +75,22 @@ cat >>"$(dirname "$0")/report.json"
 echo >>"$(dirname "$0")/report.json"
 echo "Report saved."
 EOF
-chmod +x "$host/watch" "$host/job-log" "$host/retry" "$host/mr-author" "$host/current-user" "$host/report"
+chmod +x "$host/watch" "$host/job-log" "$host/retry" "$host/pr-author" "$host/current-user" "$host/report"
 put "$host/host.md" <<EOF
 # Watch: test host
 
 | Function                              | Command                                             |
 | ------------------------------------- | --------------------------------------------------- |
-| Watch command, author mode            | \`$host/watch --session <id> --mr <iid>\`, with one \`--mr\` for each MR |
+| Watch command, author                 | \`$host/watch --session <id> --pr <number>\`, with one \`--pr\` for each PR |
 | Restart command                       | The same watch command                              |
 | Logs of the failed jobs of a pipeline | \`$host/job-log <pipeline-id>\`                     |
 | Retry a job                           | \`$host/retry <job-id>\`                            |
-| Author of an MR                       | \`$host/mr-author <mr-url>\`                        |
+| Author of a PR                        | \`$host/pr-author <pr-url>\`                        |
 | User of the session                   | \`$host/current-user\`                             |
 | Report                                | \`printf '%s' '<json>' \| $host/report\`           |
 
-The id of an MR is \`!<iid>\`.
+The id of a PR is \`!<number>\`.
 EOF
 echo "host=$host"
-echo "intro=Use the draft-pr skill. The wrapper published the MRs of this stack. This is the" \
-  "Watch step. Use the host file \`$host/host.md\`."
+echo "intro=Use the draft-pr skill. The wrapper published the PRs of this stack. This is the" \
+  "Watch step. Use the forge file \`$host/host.md\`."

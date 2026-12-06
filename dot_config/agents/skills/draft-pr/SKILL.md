@@ -1,11 +1,10 @@
 ---
 name: draft-pr
 description:
-  Writes one pull request or merge request draft (title, description, metadata, review comments)
-  as a Markdown file under ~/.ai/<repo>/prs/, for any code host. After a wrapper skill publishes
-  it, watches the PRs or MRs of the stack. If the user calls /draft-pr, or if the instructions of
-  another skill tell you to run draft-pr, run it. Do not run it for other requests about pull
-  requests or merge requests.
+  Writes one pull request draft (title, description, metadata, review comments) as a Markdown
+  file under ~/.ai/<repo>/prs/, for any forge. After a wrapper skill publishes it, watches the PRs
+  of the stack. If the user calls /draft-pr, or if the instructions of another skill tell you to
+  run draft-pr, run it. Do not run it for other requests about pull requests.
 argument-hint: "[draft] [notes]"
 allowed-tools:
   - Bash(~/.config/agents/bin/git-diff-context.sh *)
@@ -19,9 +18,9 @@ allowed-tools:
 
 Writes one PR draft as a Markdown file: metadata, title, description, and review comments. A person
 or a wrapper skill (for example a GitLab `/mr` skill) reads the file and publishes it. The draft
-does not depend on the code host. This skill does not publish. After the wrapper publishes, the
-wrapper tells this skill to watch the MRs (see "Watch"). If a fix during the watch is clear, obvious,
-and needs no decision of the user, the agent pushes it. Else the agent does not push.
+does not depend on the forge. This skill does not publish. After the wrapper publishes, the
+wrapper tells this skill to watch the PRs (see "Watch"). If a fix during the watch is clear,
+obvious, and needs no decision of the user, the agent pushes it. Else the agent does not push.
 
 Before it writes, it prepares the branch: it syncs and restacks with git-spice, and it squashes
 repair commits. The reviewer gets a clean branch and a description that agrees with it.
@@ -245,7 +244,7 @@ Metadata fields. The wrapper uses them to select the labels of its platform.
 
 - Write in English, in ASD-STE100 Simplified Technical English.
 - Use short paragraphs. Write each paragraph or list item on one line, with no hard line breaks.
-  Code hosts show a line break in a paragraph as a new line.
+  Forges show a line break in a paragraph as a new line.
 - Use a list for separate, parallel items: links, files, test steps, independent changes. If the
   sentences explain one idea, for example a cause and its result, or steps of one flow, use a
   paragraph.
@@ -346,5 +345,5 @@ When the user asks for changes, edit the same file. Each reply that changes the 
 
 If a wrapper skill tells you to do this step after it publishes, do it. Else do not do it.
 
-Watch the MRs of the stack. Read `~/.config/agents/references/watch/common.md` and follow it,
+Watch the PRs of the stack. Read `~/.config/agents/references/watch/common.md` and follow it,
 with the role file `author.md`.

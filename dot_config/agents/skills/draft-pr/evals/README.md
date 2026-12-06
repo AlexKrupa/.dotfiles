@@ -12,7 +12,7 @@ reply of the first turn, and the transcript.
   base repo is `draft-ticket`'s `notes-app.sh`.
 - `run.py` - builds the repos, runs `claude -p`, copies the PR file from `~/.ai/<repo-slug>/prs/`
   to `outputs/prs/`, writes `outputs/git-state.txt`, deletes `~/.ai/<repo-slug>/`, and grades.
-  The runs use a temp `XDG_STATE_HOME`, so their watch daemon is not the real daemon.
+  The runs use a temp `XDG_STATE_HOME`, so their daemon is not the real daemon.
 - `shims/git-spice` - `run.py` puts it on PATH. In the fixture repos, `submit` pushes to the local
   bare `origin`, and `log --json` gets `change` objects from `<repo>.changes.json`.
 - `grade.py` - PR and branch-state check types. Writes `grading.json` for skill-creator's viewer.
@@ -34,7 +34,7 @@ Use Opus with `--effort medium`. It is the usual setup for PR work.
 setup, track, sync, restack, squash). They have no `repo_unchanged` check. Their `state_*` checks test the branch state.
 
 The `watch-*` evals test the Watch step. Each prompt has the output of one watch result. Each
-fixture has fake host commands and a host file in `<repo>.host/`. They have `"common": false`, because they
+fixture has fake host commands and a forge file in `<repo>.host/`. They have `"common": false`, because they
 write no PR file. `watch-lint` and `watch-obvious-fix` change the fixture repo on purpose.
 
 `run.py` needs `claude -p` with `--permission-mode dontAsk` and an allowlist (`ALLOWED_TOOLS`).

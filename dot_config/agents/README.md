@@ -38,7 +38,7 @@ The script makes these links:
 The script installs the plugins that have the value `true` in `enabledPlugins` of
 `~/.claude/settings.json`. Before that, it adds each marketplace of `extraKnownMarketplaces`. It
 does not install other plugins. The `local-pins` marketplace is in `~/.claude/local-marketplace/`.
-Its `watchd` plugin is a symlink to `daemon/integrations/claude-code/`. The plugin has no `version`,
+Its `watchd` plugin is a symlink to `watchd/integrations/claude-code/`. The plugin has no `version`,
 and its command hooks run the live `wait.sh` and `context.sh`. Its hooks module `hooks/band.tsx`
 draws the watch view in a band above the prompt. If the installed plugin is a copy that
 differs from the source, the script uninstalls it and installs it again, one time. It removes no
@@ -57,7 +57,7 @@ folder name is the `skills` CLI agent name. The first apply on a new machine als
 
 Some skills are only useful in one kind of repo. The script keeps them in a set, for example
 `android`. To install a set into a repo, run `install-skills.sh <agent> android` in its main
-checkout. The skills go into `.claude/skills/`, and the script adds `.claude/skills/` and
+worktree. The skills go into `.claude/skills/`, and the script adds `.claude/skills/` and
 `skills-lock.json` to `.git/info/exclude`. The script links each skill into the existing worktrees.
 The herdr worktree-links plugin links both into new worktrees.
 
@@ -70,6 +70,7 @@ The core is `instructions-agents.md`, `skills/`, `references/`, `bin/`, and `ins
 has no agent-specific text, except the evals and `mine-claude-sessions`. A new agent is one new
 folder in `integrations/`.
 
+- GLOSSARY.md - the terms of watchd, its skills, and its integrations
 - `integrations/claude-code/` - the Claude Code integration: the installer `install.sh` and
   `CLAUDE.md`, the Claude notes for the skills.
 - `integrations/<agent>/agent.sh` - the runtime adapter. In the core, it is the only place with the
@@ -85,25 +86,25 @@ folder in `integrations/`.
   a script, search the skills for the script name.
 - `bin/git-lib.sh`, `bin/gitlab-lib.sh` - the shared functions of the git scripts and of the
   GitLab scripts. The scripts source these files.
-- `bin/agent-lib.sh` - finds the agent kind of a pane or of the only adapter, and the `agent.sh`
-  adapter of that kind. The scripts that send agent actions source it.
+- `bin/agent-lib.sh` - finds the harness of a pane or of the only adapter, and the `agent.sh`
+  adapter of that harness. The scripts that send agent actions source it.
 - `bin/mux.sh` - the multiplexer interface. It runs `bin/mux/herdr.sh` in herdr and
   `bin/mux/rex.sh` in Rex. Only these backends call `herdr` or `rex`. The other scripts call
   `mux.sh` and do not read `HERDR_*` or `REX_*`.
 - `bin/repo-slug.sh` - gives the `~/.ai/<repo-name>/` slug of a repo. `instructions-agents.md`,
   the skills, and the fish configuration use it.
-- `daemon/` - the GitLab watch: one Rust program, `watchd`, with the daemon (one process for each
-  machine), the check engine, and the client commands. `daemon/build.sh` builds it and installs it
+- `watchd/` - `watchd`: one Rust program, with the daemon (one process for each machine), the
+  forge checks, and the client commands. `watchd/build.sh` builds it and installs it
   to `~/.local/bin/watchd`. `hub`, `draft-pr`, `review-pr`, `bump`, and `debug-gitlab` use it. The
-  herdr plugin `watch` and the Rex watch pane (`~/.config/rex/watch.sh`) read its event log with
+  herdr plugin `watchd` and the Rex watch pane (`~/.config/rex/watchd.sh`) read its event log with
   `watchd follow`.
 - `bin/watch/watch-lib.sh` - the sleep, wake, and network rules of `skills/hub/hub-retry.sh`.
 - `bin/watch/notify.jq` - the notification of a group of `watchd` log lines. The herdr plugin
   `watch` and the Rex watch pane use it. `notify.json` has its configuration.
 - `references/` - the rules that two or more skills read by absolute path
   (`~/.config/agents/references/...`). The installers do not make symlinks for them.
-- `references/watch/` - the watch rules. `common.md` contains the shared rules. A host file
-  (`gitlab.md`) contains the commands of a code host. Each skill has one role file with its events
+- `references/watch/` - the watch rules. `common.md` contains the shared rules. A forge file
+  (`gitlab.md`) contains the commands of a forge. Each skill has one role file with its events
   and actions.
 - `evals/` - the shared eval code: `harness.py` (run, isolation, timing, common checks),
   `compare.py`, `snapshot.sh`, `fixture-lib.sh`. An eval run loads `instructions-agents.md` and
@@ -128,12 +129,12 @@ scripts, the scripts have no `--help`, no prompts, and no color.
 - The exit codes are 0 and 1. If a skill must act on a different code, use a code from the shared
   list: 2 not found, 3 ambiguous, 4 missing dependency, auth, or multiplexer, 5 network, 6 timeout.
   These scripts give some codes a different meaning:
-  - `watchd engine`: 4 network, 5 permanent error.
+  - `watchd check`: 4 network, 5 permanent error.
   - `skills/draft-ticket/ticket-id-rename.sh`: 2 the branches are pushed, 3 the restack failed.
   - `integrations/claude-code/start-claude`: 2 bad arguments.
   - `integrations/claude-code/agent.sh`: 2 usage error, 3 the agent has no such action.
-  - `install-skills.sh`: 2 no agent name, an unknown set, or not in a main checkout.
-  - `daemon/integrations/claude-code/wait.sh`: 2 wake Claude (the `asyncRewake` code).
+  - `install-skills.sh`: 2 no agent name, an unknown set, or not in a main worktree.
+  - `watchd/integrations/claude-code/wait.sh`: 2 wake Claude (the `asyncRewake` code).
 - Before a script rewrites commits, it saves a backup ref. If a conflict or a failure occurs, the
   script resets to the backup and does not leave a partial rebase.
 
@@ -148,8 +149,8 @@ support the macOS `/bin/bash` 3.2. Exception: `bin/mux.sh`, `bin/mux/*.sh` and
   `bash <file>`.
 - After a change, do only the tests of the changed scripts. Use the default bash.
 - Each test file uses its own temporary folder. Start independent test files at the same time.
-- The tests of `watchd` are `cargo` tests: the unit tests in `daemon/src/`, the engine and daemon
-  tests in `daemon/tests/`. Start them with `daemon/test.sh`, which starts all test binaries at the
+- The tests of `watchd` are `cargo` tests: the unit tests in `watchd/src/`, the forge and daemon
+  tests in `watchd/tests/`. Start them with `watchd/test.sh`, which starts all test binaries at the
   same time and takes about 45 seconds. A test binary starts one test daemon at a time.
 
 ## Editing conventions

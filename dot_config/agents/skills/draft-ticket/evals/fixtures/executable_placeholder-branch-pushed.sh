@@ -12,6 +12,6 @@ git switch -q NOTES-0/csv-export
 git push -q -u origin NOTES-0/csv-export
 
 put CLAUDE.local.md <<'EOF'
-`origin` is a local backup repo with no code host, so its branches have no merge requests.
+`origin` is a local backup repo with no forge, so its branches have no merge requests.
 EOF
 echo CLAUDE.local.md >>.git/info/exclude

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # End to end: a watch start and a watch end change the glyphs of the workspace, also after a
 # restart of the herdr server. Runs its own herdr server, a test build of watchd with the fake
-# engine, and the watchers of the watch and labels plugins. Touches no real state.
+# forge, and the follower of the `watchd` plugin and the watcher of the labels plugin. Touches no
+# real state.
 #
 # Needs herdr, cargo, and git. Takes about 15 seconds after the first build.
 set -u
@@ -9,8 +10,8 @@ set -m # Each background job gets its own process group, so that the cleanup sto
 
 cd "$(dirname "$0")" || exit 1
 labels=$(cd .. && pwd)
-watch_plugin=$(cd ../../watch && pwd)
-crate=$HOME/.config/agents/daemon
+watch_plugin=$(cd ../../watchd && pwd)
+crate=$HOME/.config/agents/watchd
 cargo build -q --features test-support --manifest-path "$crate/Cargo.toml" || exit 1
 watchd=$crate/target/debug/watchd
 
@@ -70,17 +71,17 @@ echo '{"notify_opened": []}' >"$tmp/watch-config/config.json"
 # daemon, with a grace period of 1 second after the end of a session.
 client() {
   (cd "$tmp/app" && env -u HERDR_SOCKET_PATH PATH="$tmp/bin:$PATH" XDG_STATE_HOME="$tmp/state" \
-    WATCHD_FAKE_ENGINE="$tmp/events" WATCHD_TICK=1 WATCH_CLIENT_TICK=1 WATCHD_GRACE_SECONDS=1 \
+    WATCHD_FAKE_FORGE="$tmp/events" WATCHD_TICK=1 WATCH_CLIENT_TICK=1 WATCHD_GRACE_SECONDS=1 \
     HERDR_WORKSPACE_ID="$workspace" "$watchd" "$@")
 }
 
-# session <id>: a watch of session <id> and its waiter. The owner is a background job, and the
-# end of that job ends the session.
+# session <id>: a watch of session <id> and its waiter. The harness process is a background job,
+# and the end of that job ends the session.
 session() {
   start sleep 600
-  owner=${jobs_started[-1]}
-  client watch --session "$1" --review --mr 5
-  start client wait --session "$1" --owner-pid "$owner"
+  harness=${jobs_started[-1]}
+  client watch --session "$1" --review --pr 5
+  start client wait --session "$1" --harness-pid "$harness"
 }
 
 # start <command>...: a background job that the cleanup stops.
@@ -115,8 +116,8 @@ server start
 workspace=$(HERDR_SOCKET_PATH=$socket herdr workspace create --cwd "$tmp/app" \
   | jq -r .result.root_pane.workspace_id)
 
-# The first client starts the daemon with the fake engine, before the watch plugin can.
-client kind review
+# The first client starts the daemon with the fake forge, before the `watchd` plugin can.
+client role review
 
 start env HERDR_SOCKET_PATH="$socket" XDG_STATE_HOME="$tmp/state" \
   WATCH_NOTIFY_CONFIG="$tmp/watch-config/config.json" WATCHD="$watchd" "$watch_plugin/watch.sh" watch
@@ -126,7 +127,7 @@ check "a review with no watch is started" "R s" "$(wait_glyphs "R s")"
 session one
 check "a watch start shows watching" "R w" "$(wait_glyphs "R w")"
 
-kill -- "-$owner"
+kill -- "-$harness"
 check "the end of the session shows stopped" "R x" "$(wait_glyphs "R x")"
 
 server stop
@@ -140,7 +141,7 @@ check "the restored workspace has the same id" "$workspace" \
 session two
 check "after a server restart, a watch start shows watching" "R w" "$(wait_glyphs "R w")"
 
-kill -- "-$owner"
+kill -- "-$harness"
 check "after a server restart, the end of the session shows stopped" "R x" "$(wait_glyphs "R x")"
 
 exit $fail

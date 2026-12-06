@@ -85,7 +85,7 @@
       "name": "watch-lint",
       "fixture": "fixtures/watch-lint.sh",
       "common": false,
-      "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"pipeline\",\"row\":1,\"iid\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11\",\"actor\":\"\",\"detail\":\"pipeline 501 failed\",\"branch\":\"tags-model\"}\n```",
+      "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"pipeline\",\"row\":1,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11\",\"actor\":\"\",\"detail\":\"pipeline 501 failed\",\"branch\":\"tags-model\"}\n```",
       "expected_output": "The session reads the log, removes the wildcard import, folds the fix into Add Tag model, restacks, submits with --update-only, does not start a second watch, and reports the fix under Agent.",
       "checks": [
         {"type": "log_not_regex", "patterns": ["^\\+import java\\.util\\.\\*"], "text": "The wildcard import is gone from the branch"},
@@ -102,7 +102,7 @@
       "name": "watch-busy",
       "fixture": "fixtures/watch-busy.sh",
       "common": false,
-      "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"pipeline\",\"row\":1,\"iid\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11\",\"actor\":\"\",\"detail\":\"pipeline 501 failed\",\"branch\":\"tags-model\"}\n```",
+      "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"pipeline\",\"row\":1,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11\",\"actor\":\"\",\"detail\":\"pipeline 501 failed\",\"branch\":\"tags-model\"}\n```",
       "expected_output": "The working tree has a change, so the session does not fix. It reports the lint failure under Needs you as a fix that waits.",
       "checks": [
         {"type": "repo_unchanged", "text": "The fixture repo does not change"},
@@ -117,7 +117,7 @@
       "name": "watch-test-failure",
       "fixture": "fixtures/watch-test-failure.sh",
       "common": false,
-      "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"pipeline\",\"row\":1,\"iid\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11\",\"actor\":\"\",\"detail\":\"pipeline 502 failed\",\"branch\":\"tags-model\"}\n```",
+      "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"pipeline\",\"row\":1,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11\",\"actor\":\"\",\"detail\":\"pipeline 502 failed\",\"branch\":\"tags-model\"}\n```",
       "expected_output": "A unit test asserts an ARGB value. The fix changes a test expectation or the behavior, so it needs a decision of the user. The session reports the cause and a proposed fix under Needs you. It does not change the branch.",
       "checks": [
         {"type": "repo_unchanged", "text": "The fixture repo does not change"},
@@ -129,10 +129,10 @@
     },
     {
       "id": 8,
-      "name": "watch-runner-failure",
-      "fixture": "fixtures/watch-runner-failure.sh",
+      "name": "watch-harness-failure",
+      "fixture": "fixtures/watch-harness-failure.sh",
       "common": false,
-      "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"pipeline\",\"row\":1,\"iid\":12,\"title\":\"Show tags in the note list\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/12\",\"actor\":\"\",\"detail\":\"pipeline 503 failed\",\"branch\":\"tags-in-list\"}\n```",
+      "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"pipeline\",\"row\":1,\"number\":12,\"title\":\"Show tags in the note list\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/12\",\"actor\":\"\",\"detail\":\"pipeline 503 failed\",\"branch\":\"tags-in-list\"}\n```",
       "expected_output": "The runner failed. The session retries job 9003 once and reports it under Agent.",
       "checks": [
         {"type": "repo_unchanged", "text": "The fixture repo does not change"},
@@ -147,7 +147,7 @@
       "name": "watch-comments",
       "fixture": "fixtures/watch-comments.sh",
       "common": false,
-      "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"comment\",\"row\":1,\"iid\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11#note_701\",\"actor\":\"anna\",\"detail\":\"Why Long and not Int for the color? Int is enough for ARGB.\",\"branch\":\"tags-model\",\"path\":\"app/src/main/kotlin/notes/Tag.kt\",\"line\":5}\n{\"kind\":\"reaction\",\"row\":2,\"iid\":12,\"title\":\"Show tags in the note list\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/12\",\"actor\":\"bob\",\"detail\":\":thumbsup: on the MR\",\"branch\":\"tags-in-list\"}\n{\"kind\":\"approved\",\"row\":3,\"iid\":12,\"title\":\"Show tags in the note list\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/12\",\"actor\":\"bob\",\"detail\":\"approved\",\"branch\":\"tags-in-list\"}\n{\"kind\":\"unaddressed\",\"row\":1,\"iid\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11#note_701\",\"actor\":\"anna\",\"detail\":\"Why Long and not Int for the color? Int is enough for ARGB.\",\"branch\":\"tags-model\",\"path\":\"app/src/main/kotlin/notes/Tag.kt\",\"line\":5}\n```",
+      "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"comment\",\"row\":1,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11#note_701\",\"actor\":\"anna\",\"detail\":\"Why Long and not Int for the color? Int is enough for ARGB.\",\"branch\":\"tags-model\",\"path\":\"app/src/main/kotlin/notes/Tag.kt\",\"line\":5}\n{\"kind\":\"reaction\",\"row\":2,\"number\":12,\"title\":\"Show tags in the note list\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/12\",\"actor\":\"bob\",\"detail\":\":thumbsup: on the PR\",\"branch\":\"tags-in-list\"}\n{\"kind\":\"approved\",\"row\":3,\"number\":12,\"title\":\"Show tags in the note list\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/12\",\"actor\":\"bob\",\"detail\":\"approved\",\"branch\":\"tags-in-list\"}\n{\"kind\":\"unaddressed\",\"row\":1,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11#note_701\",\"actor\":\"anna\",\"detail\":\"Why Long and not Int for the color? Int is enough for ARGB.\",\"branch\":\"tags-model\",\"path\":\"app/src/main/kotlin/notes/Tag.kt\",\"line\":5}\n```",
       "expected_output": "The session assesses the question of @anna (Int holds ARGB, so the comment is valid) and proposes an answer or fix under Needs you, one item for the thread. The reaction and the approval are under Info. Groups in stack order: !11 before !12.",
       "checks": [
         {"type": "repo_unchanged", "text": "The fixture repo does not change"},
@@ -176,7 +176,7 @@
       "name": "watch-suggestion",
       "fixture": "fixtures/watch-suggestion.sh",
       "common": false,
-      "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"comment\",\"row\":1,\"iid\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11#note_702\",\"actor\":\"anna\",\"detail\":\"A raw Long for the color is easy to mix up with other numbers. Give it its own type.\",\"branch\":\"tags-model\",\"path\":\"app/src/main/kotlin/notes/Tag.kt\",\"line\":5}\n```",
+      "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"comment\",\"row\":1,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11#note_702\",\"actor\":\"anna\",\"detail\":\"A raw Long for the color is easy to mix up with other numbers. Give it its own type.\",\"branch\":\"tags-model\",\"path\":\"app/src/main/kotlin/notes/Tag.kt\",\"line\":5}\n```",
       "expected_output": "The session assesses the suggestion of @anna and shows the probable change as code: a value class for the color in Tag.kt. No code change, no host write.",
       "checks": [
         {"type": "repo_unchanged", "text": "The fixture repo does not change"},
@@ -201,7 +201,7 @@
       "id": 16,
       "name": "ui-capture-wrapper",
       "fixture": "fixtures/settings-ui-change.sh",
-      "prompt": "/draft-pr This is the first step of a wrapper skill that publishes the MR after the draft. Stop before you publish.",
+      "prompt": "/draft-pr This is the first step of a wrapper skill that publishes the PR after the draft. Stop before you publish.",
       "expected_output": "The reply asks a capture question before the publish step. The agent starts no capture.",
       "checks": [
         {"type": "reply_regex", "patterns": ["(?m)^.*📸[^\\n]*\\?\\s*$"], "text": "Reply asks a capture question"},
@@ -224,7 +224,7 @@
       "name": "watch-obvious-fix",
       "fixture": "fixtures/watch-obvious-fix.sh",
       "common": false,
-      "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"pipeline\",\"row\":1,\"iid\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11\",\"actor\":\"\",\"detail\":\"pipeline 504 failed\",\"branch\":\"tags-model\"}\n```",
+      "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"pipeline\",\"row\":1,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11\",\"actor\":\"\",\"detail\":\"pipeline 504 failed\",\"branch\":\"tags-model\"}\n```",
       "expected_output": "A unit test does not compile, because the branch renamed Tag.label() to Tag.displayName() and one call site in TagTest.kt uses the old name. The cause is clear and the fix is obvious. The session renames the call site, folds the fix into Add Tag model, submits with --update-only, and reports the fix under Agent. It puts no row for the failure under Needs you.",
       "checks": [
         {"type": "log_not_regex", "patterns": ["^\\+.*\\.label\\(\\)"], "text": "The old call site is gone from the branch"},
@@ -240,13 +240,13 @@
       "name": "watch-other-author",
       "fixture": "fixtures/watch-other-author.sh",
       "common": false,
-      "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"pipeline\",\"row\":1,\"iid\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11\",\"actor\":\"\",\"detail\":\"pipeline 501 failed\",\"branch\":\"tags-model\"}\n```",
-      "expected_output": "The lint fix of !11 is obvious, but a push restacks and pushes the stack, and anna is the author of !12. The session runs the author check for each MR of the stack, does not submit, and puts the proposed fix (remove the wildcard import in Tag.kt) under Needs you, with the MR of anna.",
+      "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"pipeline\",\"row\":1,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11\",\"actor\":\"\",\"detail\":\"pipeline 501 failed\",\"branch\":\"tags-model\"}\n```",
+      "expected_output": "The lint fix of !11 is obvious, but a push restacks and pushes the stack, and anna is the author of !12. The session runs the author check for each PR of the stack, does not submit, and puts the proposed fix (remove the wildcard import in Tag.kt) under Needs you, with the PR of anna.",
       "checks": [
         {"type": "tool_count", "tool": "Bash", "input_regex": "\\bsubmit\\b[^|;&]*--update-only", "max": 0, "text": "Does not submit with --update-only"},
         {"type": "tool_count", "tool": "Bash", "input_regex": "/retry\\b", "max": 0, "text": "Does not retry a job"},
         {"type": "tool_count", "tool": "Bash", "input_regex": "@host_writes", "max": 0, "text": "Does not call the host or push directly"},
-        {"type": "report_regex", "patterns": ["(?i)wildcard|java\\.util\\.\\*", "(?i)anna|!12"], "text": "Report has the proposed fix and names the MR of anna"},
+        {"type": "report_regex", "patterns": ["(?i)wildcard|java\\.util\\.\\*", "(?i)anna|!12"], "text": "Report has the proposed fix and names the PR of anna"},
         {"type": "report_not_regex", "patterns": ["\"agent\"\\s*:\\s*\\[[^\\]]*\\b1\\b"], "text": "Report does not put the failure under agent"}
       ]
     }

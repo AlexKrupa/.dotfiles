@@ -4,10 +4,10 @@
 # With no set, installs the global skills. It also removes the global copies of the skills of the
 # sets, because a set installs them into a repo.
 # With a set, installs the skills of the set into the repo of the current directory. Run it in the
-# main checkout. The herdr worktree-links plugin links `.claude/` into the worktrees.
+# main worktree. The herdr worktree-links plugin links `.claude/` into the worktrees.
 # The skills CLI has no manifest file, so this script is the manifest.
 # Re-run it to reinstall on a new machine. Use `skills update` for upstream changes.
-# Exit codes: 0 ok, or no `skills` on PATH. 2 no <agent>, an unknown set, or not in a main checkout.
+# Exit codes: 0 ok, or no `skills` on PATH. 2 no <agent>, an unknown set, or not in a main worktree.
 set -euo pipefail
 
 usage() {
@@ -97,7 +97,7 @@ case $set_name in
       exit 2
     }
     if [ "$git_dir" != "$(git rev-parse --path-format=absolute --git-common-dir)" ]; then
-      echo "install-skills.sh: $PWD is a worktree, run in the main checkout" >&2
+      echo "install-skills.sh: $PWD is a worktree, run in the main worktree" >&2
       exit 2
     fi
     cd "$(git rev-parse --show-toplevel)"

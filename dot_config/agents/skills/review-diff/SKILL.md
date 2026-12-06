@@ -466,7 +466,7 @@ and overwrites (re-runs supersede within a day).
 
 Optional second arg `prefix` -> `<date>-<prefix>-<branch>-<author>.md` (the prefix is slugified
 too).
-Callers like `review-pr` pass `mr-<iid>` this way. Omit it for the plain
+Callers like `review-pr` pass `pr-<number>` this way. Omit it for the plain
 `<date>-<branch>-<author>.md` form.
 
 Do **not** substitute `git rev-parse --show-toplevel` - that returns the worktree root and breaks

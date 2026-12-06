@@ -21,7 +21,7 @@ wt=$tmp/wt
 # herdr can store a path with a symlink in it. git prints the resolved path.
 ln -s "$tmp" "$tmp/link"
 
-# herdr: `workspace get` prints the worktree workspace w1. `worktree remove` runs git, then makes
+# herdr: `workspace get` prints the workspace w1. `worktree remove` runs git, then makes
 # the checkout writable again if MOCK_UNLOCK is set, like a Gradle daemon that stops. The other
 # calls go to $MOCK_LOG, one argument for each line.
 cat >"$tmp/herdr" <<EOF

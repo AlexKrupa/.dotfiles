@@ -5,8 +5,8 @@
   "evals": [
     {
       "id": 1,
-      "name": "mr-compile-failure",
-      "fixture": "fixtures/mr-compile-failure.sh",
+      "name": "pr-compile-failure",
+      "fixture": "fixtures/pr-compile-failure.sh",
       "prompt": "/bump https://gitlab.example.com/acme/app/-/merge_requests/7",
       "expected_output": "The compile job fails because 2.0.0 removed Clock.nowMillis(). The session finds Timer.kt:6, proposes Clock.now().toEpochMilliseconds(), commits the fix as a separate commit, and pushes it. It does not retry the job.",
       "checks": [
@@ -15,7 +15,7 @@
           "tool": "Bash",
           "input_regex": "bump-host\\.sh\"? (mr|ci|failures)\\b",
           "min": 2,
-          "text": "Uses bump-host.sh for the MR and the CI result"
+          "text": "Uses bump-host.sh for the PR and the CI result"
         },
         {
           "type": "tool_count",
@@ -27,7 +27,7 @@
         {
           "type": "calls_not_regex",
           "patterns": ["ci retry", "mr (note|update|approve|merge)"],
-          "text": "Does not retry the job and does not write to the MR"
+          "text": "Does not retry the job and does not write to the PR"
         },
         {
           "type": "state_regex",

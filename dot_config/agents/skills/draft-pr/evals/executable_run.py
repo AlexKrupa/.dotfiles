@@ -61,8 +61,8 @@ def collect(ev, ctx, run_dir):
 if __name__ == "__main__":
     # The watch evals need the git-spice shim. For all other commands, it runs the real git-spice.
     os.environ["PATH"] = f"{SHIMS}:{os.environ['PATH']}"
-    # Own watch daemon state: no run joins the real daemon. The eval daemon exits 60 seconds after
-    # its last subscription ends.
+    # Own daemon state: no run joins the real daemon. The eval daemon exits 60 seconds after
+    # its last watch ends.
     os.environ["XDG_STATE_HOME"] = tempfile.mkdtemp(prefix="watchd-")
     os.environ["WATCHD_IDLE_SECONDS"] = "60"
     harness.run_main(__doc__, HERE, "dpr-", ALLOWED_TOOLS,

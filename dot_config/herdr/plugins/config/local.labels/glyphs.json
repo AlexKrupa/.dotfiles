@@ -1,5 +1,5 @@
 {
-  "mine": "",
+  "author": "",
   "review": "",
   "bump": "",
   "debug": "",
@@ -8,14 +8,14 @@
   "watching": "",
   "stopped": "",
   "done": "󰃢",
-  "failed": "",
+  "pipeline-failed": "",
   "conflict": "",
-  "reply": "",
-  "requested_changes": "󰹆",
-  "commits": "",
-  "ready": "",
+  "unaddressed": "",
+  "changes-requested": "󰹆",
+  "new-commits": "",
+  "mergeable": "",
   "draft": "",
   "todo": "",
-  "main-failed": "",
+  "trunk-failed": "",
   "stack": ""
 }

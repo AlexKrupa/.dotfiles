@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fake glab for the bump evals. Answers from <repo>.host/ of the fixture and logs each call to
-# <repo>.host/calls.log. A call that it does not know fails. `api graphql` comes only from the
-# watch engine and fails.
+# <repo>.host/calls.log. A call that it does not know fails. `api graphql` comes only from
+# `watchd check` and fails.
 top=$(git rev-parse --show-toplevel)
 host="$top.host"
 echo "glab $*" >>"$host/calls.log"

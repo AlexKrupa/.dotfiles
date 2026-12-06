@@ -158,7 +158,7 @@ If the two conditions are true, do these steps. Do not ask before you start.
 
 3. Exit `2`: the branches are pushed. Each `pushed:` line gives a branch and its upstream. If
    git-spice knows the MR of the branch, the line also gives the MR URL. Look for an open MR in
-   the line, or with the code host tool from the project instructions.
+   the line, or with the forge tool from the project instructions.
    - If a branch has an open MR, stop and ask the user. After a rename, the MR stays on the old
      remote branch.
    - If no branch has an open MR, run the same command again with `--push`.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Code host calls for the bump skill. Only GitLab works now. A second host gets its own branch
+# Forge calls for the bump skill. Only GitLab works now. A second host gets its own branch
 # in each subcommand.
 # Subcommands: mr | ci | failures | retry
 # Exit codes: 0 ok, 1 usage/other, 2 not found, 4 unsupported host / missing dep / auth,
@@ -15,7 +15,7 @@ host() {
   if command -v glab >/dev/null && glab repo view >/dev/null 2>&1; then
     echo gitlab
   else
-    die "unsupported code host (only GitLab works now); ask the user for the CI state" 4
+    die "unsupported forge (only GitLab works now); ask the user for the CI state" 4
   fi
 }
 
@@ -88,7 +88,7 @@ case "${1-}" in
   retry)    shift; cmd_retry "$@" ;;
   *)
     cat <<'USAGE'
-bump-host.sh - code host calls for the bump skill (GitLab only now).
+bump-host.sh - forge calls for the bump skill (GitLab only now).
 
 Usage:
   bump-host.sh mr       <PR/MR URL | branch>
