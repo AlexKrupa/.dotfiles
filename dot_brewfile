@@ -127,8 +127,7 @@ brew "uv" # also manages Python versions (`uv python install`)
 brew "rbenv"
 
 # Rust
-brew "rust" # builds watchd in ~/.config/agents/watchd
-
+brew "rust"
 
 # Mac apps
 # Some apps go stale when brew replaces the binary while running (accessibility/input-monitoring

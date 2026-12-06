@@ -187,8 +187,8 @@
     "superpowers@local-pins": true,
     "swift-lsp@claude-plugins-official": false,
     "typescript-lsp@claude-plugins-official": false,
-    "watchd@agents": true,
-    "kotlin-lsp-android@kotlin-lsp-android": true
+    "kotlin-lsp-android@kotlin-lsp-android": true,
+    "watchd@agents": true
   },
   "extraKnownMarketplaces": {
     "simple-english": {
