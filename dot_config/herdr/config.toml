@@ -40,24 +40,13 @@ rows = [["state_icon", "$idx", "workspace"]]
 
 # Rows from the labels plugin, which also sets the panel order.
 # Line 1 - repo name, only above worktrees whose checkout runs no agent
-# Line 2 - state dot, rank for the 1-9 focus binding, workspace. Worktrees are indented.
-#          The dot fades after 15 min idle, and again after 1 h.
+# Line 2 - state icon, rank for the 1-9 focus binding, workspace
 # Line 3 - the session title reported by the Claude Code statusline script. A worktree row
 #          starts with a tree line, `│` or `└` for the last worktree of the group.
 [ui.sidebar.agents]
 rows = [
   [{ token = "$group_parent", bold = true }],
-  [
-    { token = "$dot_working", fg = "#f1fa8c", dim = false },
-    { token = "$dot_blocked", fg = "#ff5555", dim = false },
-    { token = "$dot_done", fg = "#8be9fd", dim = false },
-    { token = "$dot_idle_fresh", fg = "#50fa7b", dim = false },
-    { token = "$dot_idle", fg = "#50fa7b", dim = true },
-    { token = "$dot_idle_stale", fg = "#6272a4", dim = false },
-    { token = "$dot_unknown", fg = "#6272a4", dim = false },
-    "$rank",
-    "workspace",
-  ],
+  ["state_icon", "$rank", "workspace"],
   ["$title"],
 ]
 

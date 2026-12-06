@@ -88,7 +88,7 @@ sweep() {
   # the user broke shows no glyphs, not no labels.
   glyphs=$(jq -c 'objects' "$glyphs_file" 2>/dev/null) || glyphs=
   out=$(jq -r --slurpfile st "$state" --argjson fg "$(programs "$snap")" \
-    --argjson now "$(date +%s)" --argjson glyphs "${glyphs:-{\}}" \
+    --argjson glyphs "${glyphs:-{\}}" \
     -f "$root/policy.jq" <<<"$snap") || return 0
   [ -n "$out" ] || return 0
   first=${out%%$'\n'*}
@@ -150,8 +150,7 @@ subscribe_req() { # subscribe_req <pane_id>...
 # `sleep` in a pipeline instead outlives nc, and the read loop then blocks for ever on a
 # dead connection rather than seeing EOF and reconnecting.
 #
-# A read that times out after 60 s is the clock for idle fading. A new or gone agent changes
-# the subscription list, so the watcher connects again.
+# A new or gone agent changes the subscription list, so the watcher connects again.
 watch() {
   sweep
   local subscribed rc start
@@ -167,10 +166,8 @@ watch() {
     # shellcheck disable=SC2086 # one argument per pane
     subscribe_req $subscribed >&"$writer"
     while :; do
-      IFS= read -t 60 -r _; rc=$?
-      if (( rc > 128 )); then
-        sweep
-      elif (( rc == 0 )); then
+      IFS= read -r _; rc=$?
+      if (( rc == 0 )); then
         start=${EPOCHREALTIME/./}
         while read -t 0.15 -r _; do
           (( ${EPOCHREALTIME/./} - start > 500000 )) && break
@@ -185,7 +182,7 @@ watch() {
     # bash unsets the coprocess pid as soon as it reaps it, which is most of the time here.
     [ -n "${conn_PID:-}" ] && wait "$conn_PID" 2>/dev/null
     # EOF: the server restarted, or the socket went away.
-    (( rc == 0 || rc > 128 )) || sleep 1
+    (( rc == 0 )) || sleep 1
   done
 }
 

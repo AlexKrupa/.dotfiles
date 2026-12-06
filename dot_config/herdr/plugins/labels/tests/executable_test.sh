@@ -37,7 +37,7 @@ glyphs='{"author":"M","review":"R","hub":"H","started":"s","watching":"w","done"
 run() {
   printf '%s' "$1" >"$tmp/state.json"
   if [ -n "${2:-}" ]; then jq "$2" snapshot.json; else cat snapshot.json; fi |
-    jq -r --slurpfile st "$tmp/state.json" --argjson fg "$fg" --argjson now 10000 \
+    jq -r --slurpfile st "$tmp/state.json" --argjson fg "$fg" \
       --argjson glyphs "$glyphs" -f ../policy.jq |
     jq -cRn '[inputs] | { state:  (.[0] | fromjson),
                           rename: (.[1:] | map(split("\t"))
@@ -101,7 +101,7 @@ second='.result.snapshot.panes += [{pane_id: "wA:p6", tab_id: "wA:t3", agent: "c
 titles() {
   printf '%s' "$1" >"$tmp/state.json"
   jq "$second | ${2:-.}" snapshot.json |
-    jq -r --slurpfile st "$tmp/state.json" --argjson fg "$fg" --argjson now 10000 \
+    jq -r --slurpfile st "$tmp/state.json" --argjson fg "$fg" \
       --argjson glyphs "$glyphs" -f ../policy.jq |
     jq -cRn '[inputs] | { state: (.[0] | fromjson),
       titles: (.[1:] | map(split("\t")) | map(select(.[0] == "pane" and (.[2] | startswith("@title="))))
@@ -146,7 +146,7 @@ slot() {
         {workspace_id: "wD", number: 4, worktree: {repo_key: "s", is_linked_worktree: true}}]
       | .result.snapshot.agents = []' \
     snapshot.json | jq "${2:-.}" |
-    jq -r --slurpfile st "$tmp/state.json" --argjson fg "$fg" --argjson now 10000 \
+    jq -r --slurpfile st "$tmp/state.json" --argjson fg "$fg" \
       --argjson glyphs "$glyphs" -f ../policy.jq |
     awk -F'\t' -v w="$1" '$1 == "workspace" && $2 == w { sub("^idx=", "", $3); print $3 }'
 }
@@ -190,13 +190,12 @@ check "an agent keeps the role of its space" "2 R s" "$(slot wC "$agent | $(watc
   '{"watch_role": "review"}')")"
 
 # The agents panel, from a fixture with two repo groups and one plain workspace.
-Z=$'​'
 
 # agents <state-json> [fixture-path] -> {state, panes: {pane_id: {token: value}}}, with only
 # the tokens the run changes.
 agents() {
   printf '%s' "$1" >"$tmp/state.json"
-  jq -r --slurpfile st "$tmp/state.json" --argjson fg '{}' --argjson now 10000 \
+  jq -r --slurpfile st "$tmp/state.json" --argjson fg '{}' \
     --argjson glyphs "$glyphs" -f ../policy.jq "${2:-agents.json}" |
     jq -cRn '[inputs] | { state: (.[0] | fromjson),
       panes: (.[1:] | map(split("\t")) | map(select(.[0] == "pane"))
@@ -219,9 +218,6 @@ check "worktrees rank by their own activity"       "003" "$(tok "$out" wO:p1 ord
 check "the checkout heads its own group"           "004" "$(tok "$out" wR:p1 ord)"
 check "agents of one worktree rank by activity"    "007" "$(tok "$out" wB:p2 ord)"
 check "an agent shows its rank"                    "1"   "$(tok "$out" wH:p1 rank)"
-check "a root dot has no lead"                     "●"   "$(tok "$out" wH:p1 dot_working)"
-check "a worktree dot is indented"                 "${Z}  ●" "$(tok "$out" wA:p1 dot_blocked)"
-check "under a repo header the dot has no lead"    "●"   "$(tok "$out" wP:p1 dot_working)"
 check "a group with no checkout agent gets a header" "orphan" "$(tok "$out" wP:p1 group_parent)"
 check "other agents get no header"                 "<none>" "$(tok "$out" wA:p1 group_parent)"
 check "the old agent idx token is cleared"         ""    "$(tok "$out" wH:p1 idx)"
@@ -232,7 +228,6 @@ check "equal activity ranks by pane id"            "006" "$(tok "$out" wB:p1 ord
 
 out=$(agents '{}' "$(fixture '.result.snapshot.agents +=
   [{pane_id: "wX:p1", workspace_id: "wX", state_change_seq: 60}]')")
-check "an agent with no known workspace is a root" "·" "$(tok "$out" wX:p1 dot_unknown)"
 check "a root agent with no title and no role has no title" "<none>" "$(tok "$out" wX:p1 title)"
 
 out=$(agents '{}' "$(fixture '.result.snapshot.agents +=
@@ -267,32 +262,6 @@ out=$(agents '{}' "$(fixture '.result.snapshot.workspaces |= map(if .workspace_i
   then .tokens = {watch_role: "author"} else . end)')")
 check "a worktree with no title shows only the tree line" "└" "$(tok "$out" wB:p2 title)"
 out=$(agents '{}')
-check "an idle agent seen first is fresh"     "○" "$(tok "$out" wR:p1 dot_idle_fresh)"
-check "idle_since starts at now"              "10000" "$(jq -r '.state.idle_since["wR:p1"]' <<<"$out")"
-check "a working agent has no idle_since"     "null"  "$(jq -r '.state.idle_since["wH:p1"]' <<<"$out")"
-
-# fade <idle_since of wR:p1> -> the one dot token it sets, at now = 10000
-fade() {
-  agents "{\"idle_since\":{\"wR:p1\":$1}}" |
-    jq -r '.panes["wR:p1"] | to_entries[]
-           | select((.key | startswith("dot_")) and .value != "") | .key'
-}
-check "idle for 899 s is fresh"  "dot_idle_fresh" "$(fade 9101)"
-check "idle for 900 s is idle"   "dot_idle"       "$(fade 9100)"
-check "idle for 3600 s is idle"  "dot_idle"       "$(fade 6400)"
-check "idle for 3601 s is stale" "dot_idle_stale" "$(fade 6399)"
-
-out=$(agents '{"idle_since":{"wR:p1":5000}}')
-check "idle_since keeps its first value" "5000" "$(jq -r '.state.idle_since["wR:p1"]' <<<"$out")"
-
-out=$(agents '{"idle_since":{"gone:p1":1,"wA:p1":1}}')
-check "idle_since drops a gone pane"      "null" "$(jq -r '.state.idle_since["gone:p1"]' <<<"$out")"
-check "idle_since drops a busy agent"     "null" "$(jq -r '.state.idle_since["wA:p1"]' <<<"$out")"
-
-out=$(agents '{}' "$(fixture '.result.snapshot.agents |=
-  map(if .pane_id == "wA:p1" then .tokens = {dot_idle: "x"} else . end)')")
-check "a new state clears the old dot"    "" "$(tok "$out" wA:p1 dot_idle)"
-
 out=$(agents '{}' "$(fixture '.result.snapshot.agents[0].tokens.session = "a=b \\ c"')")
 check "a title keeps = and backslash"     'a=b \ c' "$(tok "$out" wH:p1 title)"
 

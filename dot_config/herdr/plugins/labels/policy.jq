@@ -2,7 +2,6 @@
 #
 #   in:  snapshot JSON on stdin, --slurpfile st <state.json>,
 #        --argjson fg {pane_id: foreground program}, a shell name for an idle pane,
-#        --argjson now <epoch seconds>,
 #        --argjson glyphs <glyph table, see work.jq>
 #   out: with `jq -r`, line 1 is the new state as JSON, every line after is
 #        "<kind>\t<id>\t...". It is one text stream. The caller needs no second jq to
@@ -47,7 +46,6 @@ def label_of($pane; $program):
 | (if $state | has("tabs") then $state.tabs else $state end) as $owned
 | .result.snapshot as $s
 | agent_rows($s) as $rows
-| ($state.idle_since // {}) as $since
 | ($s.panes   | map({key: .pane_id, value: .})           | from_entries) as $pane
 | ($s.layouts | map({key: .tab_id,  value: .focused_pane_id}) | from_entries) as $focus
 # In a tab with more than one agent, each agent pane shows its label on its border. herdr
@@ -74,7 +72,6 @@ def label_of($pane; $program):
     | { tab_id: $t.tab_id, mode: $mode, current: $t.label, base: $newbase,
         label: (($pos | tostring) + " • " + $newbase) } ]
 | ({ tabs: (map(select(.mode == "auto") | {key: .tab_id, value: .base}) | from_entries),
-     idle_since: idle_since($rows; $since; $now),
      titled: ($titles | map_values(true)) }
    | tojson),
   # Not @tsv: it writes `\` as `\\`, and `read -r` keeps both.
@@ -103,7 +100,7 @@ def label_of($pane; $program):
    | select((.tokens.idx // "") != $idx)
    | ["workspace", .workspace_id, "idx=" + $idx] | @tsv),
   # This plugin sets the panel order: herdr sorts by `ord`, and `focus_agent` counts the panel.
-  ($rows[] | pane_line($since; $now)),
+  ($rows[] | pane_line),
   # The snapshot title can come from another reporter, so only a title in state is cleared.
   ($s.panes[]
    | .pane_id as $id
