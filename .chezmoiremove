@@ -35,3 +35,4 @@
 .config/rex/watchd.test.sh
 .config/agents/bin/watch/notify.jq
 .config/agents/bin/watch/notify.json
+.config/agents/watchd/lib/notify/notify.json

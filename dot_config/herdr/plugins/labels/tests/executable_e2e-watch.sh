@@ -54,7 +54,7 @@ trap cleanup EXIT
 
 # The daemon checks the network with nc and pmset. These fakes are for the watchd clients only:
 # the labels watcher needs the real nc.
-mkdir -p "$tmp/bin" "$tmp/events" "$tmp/watch-config" "$tmp/labels"
+mkdir -p "$tmp/bin" "$tmp/events" "$tmp/labels"
 printf '#!/bin/sh\nexit 0\n' >"$tmp/bin/nc"
 printf '#!/bin/sh\necho "Current System Capabilities are: CPU Graphics Audio Network"\n' \
   >"$tmp/bin/pmset"
@@ -65,7 +65,6 @@ git init -q "$tmp/app"
 git -C "$tmp/app" remote add origin https://gitlab.example.com/group/app.git
 echo '{"review": "R", "started": "s", "watching": "w", "stopped": "x", "done": "d"}' \
   >"$tmp/glyphs.json"
-echo '{"notify_opened": []}' >"$tmp/watch-config/config.json"
 
 # client <watchd argument>...: a watchd client in the workspace. The first client starts the
 # daemon, with a grace period of 1 second after the end of a session.
@@ -119,8 +118,8 @@ workspace=$(HERDR_SOCKET_PATH=$socket herdr workspace create --cwd "$tmp/app" \
 # The first client starts the daemon with the fake forge, before the `watchd` plugin can.
 client role review
 
-start env HERDR_SOCKET_PATH="$socket" XDG_STATE_HOME="$tmp/state" \
-  WATCH_NOTIFY_CONFIG="$tmp/watch-config/config.json" WATCHD="$watchd" "$watch_plugin/watch.sh" watch
+start env HERDR_SOCKET_PATH="$socket" XDG_STATE_HOME="$tmp/state" WATCHD="$watchd" \
+  "$watch_plugin/watch.sh" watch
 
 check "a review with no watch is started" "R s" "$(wait_glyphs "R s")"
 
