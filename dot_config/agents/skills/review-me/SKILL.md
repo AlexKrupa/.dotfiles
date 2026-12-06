@@ -3,7 +3,8 @@ name: review-me
 description:
   Self-review of the current branch, or of a chezmoi dotfiles change. Applies the fixes in code
   that the branch added and folds them into branch commits. Asks before changes to code that
-  existed before the branch, and before large drift from the spec.
+  existed before the branch, and before large drift from the spec. If the spec or plan asks for a
+  clear bug, fixes it with no prompt.
 argument-hint: "[plan or spec path] [open findings path] [stack [<bottom branch>]]"
 disable-model-invocation: true
 allowed-tools:
@@ -103,9 +104,15 @@ The severities are the `review-diff` severities: `critical`, `high`, `medium`, `
 
 Small drift from the plan does not block these fixes.
 
+If a fix differs from the spec or the plan, it goes to this group only when it is obviously and
+objectively better. For example, the spec asks for behavior that is a clear bug, and the review
+found it only now. Correct behavior always wins over a bug in the spec or the plan. If a reviewer
+can argue for the spec or the plan, ask first.
+
 ### Ask first - one grouped prompt
 
-- Large drift from the spec. The spec or the code can be wrong, and only the user knows which.
+- Large drift from the spec, and a fix that differs from the spec or the plan and is not obviously
+  better. The spec or the code can be wrong, and only the user knows which.
 - A change to code that this branch did not add (out-of-scope cleanup), also an `(adjacent)`
   finding.
 
@@ -263,7 +270,8 @@ Skipped:
 
 The `Auto-fixed:` line counts all fixes of `## Fixes applied` in the report. The report keeps the
 full list. Write a "Check these fixes:" item for each `critical` and `high` fix, and for each fix
-that changes behavior that a user sees. With no such fix, omit the block.
+that changes behavior that a user sees or differs from the spec or the plan. With no such fix, omit
+the block.
 
 Add a line only in these cases:
 
@@ -278,6 +286,8 @@ Add a line only in these cases:
 ## Red flags - stop and think again
 
 - You auto-fix code that this branch did not add, or large drift from the spec. Ask.
+- You keep a clear bug because the spec or the plan asks for it. Fix it with no prompt.
+- You auto-fix a change against the spec or the plan that is not obviously better. Ask.
 - You edit files outside `<parent>...HEAD` and did not ask first. Out-of-scope cleanup, also an
   `(adjacent)` finding, needs a confirmation for each item.
 - You skip the re-review after fixes. Then the report on disk is wrong.
