@@ -176,13 +176,19 @@ edited - one hop catches that, a plain changed-files list does not.
 that got a behavior change, run the full checklist. On a file that got only typo, lint, dead-code,
 or comment fixes, run Dead code, Docs & comments, and Style & consistency only.
 
-**Keep old findings.** Copy every unresolved finding from the previous report into the new one -
-text, severity, and **id** unchanged. A scoped pass did not read that code. It cannot clear it.
-Give new findings the next free ordinal in their severity section. Never renumber a copied id. The
-caller already told the user "`H2` unresolved", and a pass that renumbers makes that reference point
+**Keep old findings.** Copy every finding from the previous report into the new one - text,
+severity, and **id** unchanged. A scoped pass did not read that code. It cannot clear it. Give new
+findings the next free ordinal in their severity section. Never renumber a copied id. The caller
+already told the user "`H2` unresolved", and a pass that renumbers makes that reference point
 somewhere else. Dropping a copied finding is a silent regression - the caller reads the new report
 as complete. If the previous report has a `## Fixes applied` section (written by `review-me`), copy
 it as is.
+
+**Mark fixed findings.** A finding is fixed if the `## Fixes applied` section or the caller names
+its id, and the scoped pass shows that the problem is gone. Add `(fixed)` after its id, e.g.
+`- **M1** (fixed) \`Totals.kt:4\` - fold reinvents sumOf`. Keep its text. If the fix is not
+complete, do not mark the finding, and add a line to its What text that tells what is left. A
+finding that the previous report marked stays marked.
 
 ### Full audit
 
@@ -439,8 +445,7 @@ limit of 5. It goes first, together with the files that have invasive or high-ri
 
 For a simple change, the guide is one line: `Simple change - no file needs special focus.`
 
-In re-review mode, copy the previous report's guide. Remove the finding ids that the new report does
-not have.
+In re-review mode, copy the previous report's guide. Remove the ids of the fixed findings.
 
 ## Report file
 
@@ -522,6 +527,8 @@ later letters (High always starts at `H1`). Callers cite these ids.
 
 Conventions & docs findings cite the doc they derive from inline, e.g.
 `(violates docs/testing.md:L20)` appended to the What/Fix text.
+
+In re-review mode, a fixed finding has `(fixed)` after its id (see "Re-review mode").
 
 Simplicity findings outside the diff take the `(adjacent)` suffix in the title and sit in the
 `medium` or `low` section, e.g. `**M1** \`Repo.kt:88\` - single-impl interface (adjacent)`.
