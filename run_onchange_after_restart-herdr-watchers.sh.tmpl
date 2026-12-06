@@ -1,4 +1,17 @@
 #!/bin/sh
-# source hash: {{ output "sh" "-c" "cd \"$1\" && find plugins/watchd plugins/labels plugins/caffeinate bin/executable_restart-watchers.sh -type f -not -path '*/tests/*' | sort | xargs shasum | shasum" "sh" (joinPath .chezmoi.sourceDir "dot_config/herdr") }}
+# source hash: {{ output "sh" "-c" "cd \"$1\" && find dot_config/agents/watchd/integrations/herdr dot_config/herdr/plugins/labels dot_config/herdr/plugins/caffeinate dot_config/herdr/bin/executable_restart-watchers.sh -type f -not -path '*/tests/*' | sort | xargs shasum | shasum" "sh" .chezmoi.sourceDir }}
 plugins=$HOME/.config/herdr/plugins
-exec "$HOME/.config/herdr/bin/restart-watchers.sh" "$plugins/watchd" "$plugins/labels" "$plugins/caffeinate"
+watchd_plugin=$HOME/.config/agents/watchd/integrations/herdr
+# A watcher of the old plugin folder holds the lock, so the new watcher cannot start.
+old="$plugins/watchd/watch.sh watch"
+if pids=$(pgrep -f "$old"); then
+  pkill -P "$(echo $pids | tr ' ' ',')"
+  kill $pids 2>/dev/null
+  tries=0
+  while pgrep -f "$old" >/dev/null && [ "$tries" -lt 50 ]; do
+    sleep 0.1
+    tries=$((tries + 1))
+  done
+  "$watchd_plugin/watch.sh" ensure
+fi
+exec "$HOME/.config/herdr/bin/restart-watchers.sh" "$watchd_plugin" "$plugins/labels" "$plugins/caffeinate"

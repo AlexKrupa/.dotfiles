@@ -30,3 +30,8 @@
 .config/herdr/bin/tuicr.sh
 .config/herdr/plugins/watch/notify.jq
 .config/herdr/plugins/config/local.watch/config.json
+.config/herdr/plugins/watchd
+.config/rex/watchd.sh
+.config/rex/watchd.test.sh
+.config/agents/bin/watch/notify.jq
+.config/agents/bin/watch/notify.json
