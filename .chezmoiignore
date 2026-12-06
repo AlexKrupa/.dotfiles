@@ -1,4 +1,4 @@
 **/.DS_Store
 **/__pycache__
 **/.claude/.cc-writes
-.config/agents/daemon/target
+.config/agents/watchd/target

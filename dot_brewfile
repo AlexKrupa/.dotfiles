@@ -127,7 +127,7 @@ brew "uv" # also manages Python versions (`uv python install`)
 brew "rbenv"
 
 # Rust
-brew "rust" # builds the watch daemon in ~/.config/agents/daemon
+brew "rust" # builds watchd in ~/.config/agents/watchd
 
 
 # Mac apps

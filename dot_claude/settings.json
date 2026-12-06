@@ -218,7 +218,7 @@
     "agents": {
       "source": {
         "source": "directory",
-        "path": "/Users/alexkrupa/.config/agents/daemon/integrations"
+        "path": "/Users/alexkrupa/.config/agents/watchd/integrations"
       }
     },
     "kotlin-lsp-android": {
