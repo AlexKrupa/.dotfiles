@@ -176,6 +176,7 @@ cask "omnidisksweeper" # disk space visualizer and cleaner
 # cask "onyx" # system maintenance
 # cask "rapidapi" # API client (Postman alternative)
 cask "raycast" # productivity tool, Spotlight replacement # restart-on-upgrade: Raycast:com.raycast.macos
+# cask "rex-app" # terminal multiplexer with persistent sessions
 # cask "shortcat" # click anything on the screen, alt: homerow # restart-on-upgrade: Shortcat:com.sproutcube.Shortcat
 cask "shottr" # screenshot tool
 # cask "slack"
