@@ -16,10 +16,10 @@ def work_stage:
 # The status values, in priority order.
 def work_status: .watch_status // "" | split(",") | map(select(. != ""));
 
-# The status values win over a local conflict. With `$all_status` false, the first one only. The
-# space after a glyph lets the terminal draw it 2 cells wide.
-def work_glyphs($glyphs; $all_status):
-  (work_status | if $all_status then . else .[:1] end) as $status
+# The first status value wins over a local conflict. The space after a glyph lets the terminal
+# draw it 2 cells wide.
+def work_glyphs($glyphs):
+  work_status[:1] as $status
   | [.watch_role // "", (if .watch_stack == "1" then "stack" else "" end), work_stage,
       ($status[] // (if .watch_conflict == "1" then "conflict" else "" end))]
   | map($glyphs[.] // "")

@@ -176,7 +176,7 @@ check "a written idx is not written again" "" "$(slot wC "$(watch \
   '{"idx": "2 M", "watch_role": "author"}')")"
 agent='.result.snapshot.agents = [{pane_id: "wC:p1", workspace_id: "wC"}]'
 check "an agent with no role: no glyph" "2" "$(slot wC "$agent")"
-work() { jq -r --argjson glyphs "$glyphs" 'include "work" {search: "../"}; work_glyphs($glyphs; false)' <<<"$1"; }
+work() { jq -r --argjson glyphs "$glyphs" 'include "work" {search: "../"}; work_glyphs($glyphs)' <<<"$1"; }
 check "glyphs: stack after role" "R S w" \
   "$(work '{"watch_role": "review", "watch_stage": "watching", "watch_stack": "1"}')"
 check "glyphs: stack first with no role" "S" "$(work '{"watch_stack": "1"}')"
