@@ -434,16 +434,28 @@ function claude-upgrade --description 'Upgrade the cask and plugins, quit intera
     claude-restart $argv
 end
 
+# --run <command>: runs the command after all sessions quit and before they relaunch, for an
+# upgrade that must not run under live sessions. The sessions relaunch also when it fails.
 function claude-restart --description 'Quit interactive claude sessions, relaunch each resuming its conversation'
     set -l dry_run 0
-    for arg in $argv
-        switch $arg
+    set -l run_command
+    set -l index 1
+    while test $index -le (count $argv)
+        switch $argv[$index]
             case --dry-run -n
                 set dry_run 1
+            case --run
+                set index (math $index + 1)
+                if test $index -gt (count $argv)
+                    echo "claude-restart: --run needs a command" >&2
+                    return 2
+                end
+                set run_command $argv[$index]
             case '*'
-                echo "claude-restart: unknown argument: $arg" >&2
+                echo "claude-restart: unknown argument: $argv[$index]" >&2
                 return 2
         end
+        set index (math $index + 1)
     end
 
     if not type -q jq
@@ -548,6 +560,10 @@ function claude-restart --description 'Quit interactive claude sessions, relaunc
         for s in $skipped
             echo "  skip: $s"
         end
+        if test -n "$run_command"; and test $dry_run -eq 0
+            eval $run_command
+            return
+        end
         return 0
     end
 
@@ -588,7 +604,9 @@ function claude-restart --description 'Quit interactive claude sessions, relaunc
         return 0
     end
 
-    read -l -P "Quit these $n session(s) and relaunch? [y/N] " reply
+    set -l question "Quit these $n session(s) and relaunch?"
+    test -z "$run_command"; or set question "Quit these $n session(s), run $run_command, and relaunch?"
+    read -l -P "$question [y/N] " reply
     if not string match -rqi '^y(es)?$' -- $reply
         echo "Aborted."
         return 1
@@ -629,6 +647,13 @@ function claude-restart --description 'Quit interactive claude sessions, relaunc
         end
     end
 
+    set -l run_status 0
+    if test -n "$run_command"
+        eval $run_command
+        set run_status $status
+        test $run_status -eq 0; or echo "claude-restart: $run_command failed with exit $run_status" >&2
+    end
+
     # Relaunch each successfully-quit session, resuming its conversation.
     for i in $quit_ok
         __claude_pane_send $mux $rec_pane[$i] "claude --resume $rec_sid[$i]"
@@ -644,4 +669,5 @@ function claude-restart --description 'Quit interactive claude sessions, relaunc
             echo "claude-restart: ask $where to continue its work" >&2
         end
     end
+    return $run_status
 end
