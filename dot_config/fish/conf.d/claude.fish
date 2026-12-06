@@ -274,7 +274,7 @@ function __claude_upgrade_plugins
     echo "Updating plugins..."
     # Skip session (CLAUDE_CODE_PLUGIN_DIRS), synced (claude.ai account), and builtin (in the cask)
     # plugins: no CLI update.
-    for line in (command claude plugin list --json | jq -r '.[] | select(.scope | IN("user", "project", "local", "managed")) | select(.id | endswith("@builtin") | not) | "\(.id) \(.scope)"')
+    for line in (command claude plugin list --json | jq -r '[.[] | select(.scope | IN("user", "project", "local", "managed")) | select(.id | endswith("@builtin") | not) | "\(.id) \(.scope)"] | unique | .[]')
         set -l parts (string split ' ' -- $line)
         command claude plugin update $parts[1] --scope $parts[2]
         or echo "claude-upgrade: plugin update failed: $parts[1]" >&2
