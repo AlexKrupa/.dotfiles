@@ -1,7 +1,8 @@
 #!/bin/sh
 # project <n>
 # Line <n> of ~/.config/herdr/projects.local is the project path. If the file or
-# the line is missing, the script does nothing.
+# the line is missing, the script does nothing. A press in the workspace of the
+# project goes back to the workspace of the last press from another workspace.
 #
 # POSIX sh, not fish: this runs on every alt+y/u/i/o/p press and fish spends
 # ~110ms sourcing config.fish before the first line of the script runs.
@@ -28,6 +29,20 @@ dir=$(cd "$dir" && pwd -P) || exit 0
 id=$(herdr pane list 2>/dev/null | jq -r --arg d "$dir" '
   [.. | objects | select(.cwd? == $d) | .workspace_id?]
   | map(select(. != null)) | first // empty')
+
+focused=$(herdr workspace list 2>/dev/null | jq -r '
+  [.. | objects | select(.focused? == true) | .workspace_id?]
+  | map(select(. != null)) | first // empty')
+back=$HOME/.local/state/herdr/project-back
+
+if [ -n "$id" ] && [ "$id" = "$focused" ]; then
+  [ -f "$back" ] && herdr workspace focus "$(cat "$back")"
+  exit 0
+fi
+
+if [ -n "$focused" ]; then
+  mkdir -p "$(dirname "$back")" && printf '%s\n' "$focused" >"$back"
+fi
 
 if [ -n "$id" ]; then
   herdr workspace focus "$id"
