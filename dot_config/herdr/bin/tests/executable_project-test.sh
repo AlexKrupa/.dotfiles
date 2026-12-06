@@ -1,6 +1,4 @@
 #!/bin/sh
-# Tests bin/project. A fake herdr on PATH prints fixed pane and workspace lists, with the
-# workspace in $FOCUSED as the focused one, and logs focus and create calls.
 script=$(cd "$(dirname "$0")/.." && pwd)/project
 tmp=$(cd "$(mktemp -d)" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT

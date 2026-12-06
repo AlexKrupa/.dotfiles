@@ -32,8 +32,8 @@ slot numbers in the sidebar use it too.
 
 `alt+y`, `alt+u`, `alt+i`, `alt+o` and `alt+p` run `bin/project 1` through `bin/project 5`. Each
 key focuses the workspace of its line in `projects.local`, or creates it. A second press in that
-workspace goes back to the workspace of the first press. `$HOME/.local/state/herdr/project-back`
-has its ID. `bin/tests/project-test.sh` tests it.
+workspace goes back to the workspace of the first press, from the ID in
+`$HOME/.local/state/herdr/project-back`. `bin/tests/project-test.sh` tests it.
 
 `prefix+alt+q` runs `bin/remove-worktree.sh`. After it removes the worktree,
 `bin/delete-merged-branch.sh` deletes the branch if the default branch of origin has its changes.
