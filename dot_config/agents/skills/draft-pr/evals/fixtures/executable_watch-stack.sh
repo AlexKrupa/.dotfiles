@@ -2,9 +2,9 @@
 # Usage: watch-stack.sh <repo-dir>
 # notes-app.sh with a bare `origin`, git-spice on trunk `main`, and a pushed stack of 2 branches
 # with PRs: `tags-model` (!11, Add Tag model, with an unused wildcard import in Tag.kt) and
-# `tags-in-list` (!12). The current branch is `tags-model`. <repo>.host/ has the fake host
-# commands and the forge file host.md that names them. The scenario fixtures add the job logs.
-# Prints host=<repo>.host, and intro= with the prompt intro that names the forge file.
+# `tags-in-list` (!12). The current branch is `tags-model`. <repo>.host/ has the fake forge
+# commands and the forge file host.md that lists them. The scenario fixtures add the job logs.
+# Prints host=<repo>.host, and intro= with the prompt intro that has the path of the forge file.
 "$(dirname "$0")/../../../draft-ticket/evals/fixtures/notes-app.sh" "$1"
 source "$(dirname "$0")/../../../../evals/fixture-lib.sh"
 cd "$1"

@@ -14,10 +14,9 @@ allowed-tools:
 
 # review-pr
 
-This skill adds PR context to `review-diff`. It has the same read-only
-constraints. The output is one Markdown report at
-`~/.ai/<repo>/reviews/<date>-pr-<number>-<branch>-<author>.md`. After the reply, it watches the PR
-in the background (see "Watch").
+This skill adds PR context to `review-diff`. It has the same read-only constraints. The output is
+one Markdown report at `~/.ai/<repo>/reviews/<date>-pr-<number>-<branch>-<author>.md`. After the
+reply, it watches the PR in the background (see "Watch").
 
 An empty argument means "the PR of the current branch". Outside the PR's repo, only a URL works.
 

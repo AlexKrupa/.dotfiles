@@ -70,7 +70,7 @@ The core is `instructions-agents.md`, `skills/`, `references/`, `bin/`, and `ins
 has no agent-specific text, except the evals and `mine-claude-sessions`. A new agent is one new
 folder in `integrations/`.
 
-- GLOSSARY.md - the terms of watchd, its skills, and its integrations
+- `GLOSSARY.md` - the terms of watchd, its skills, and its integrations
 - `integrations/claude-code/` - the Claude Code integration: the installer `install.sh` and
   `CLAUDE.md`, the Claude notes for the skills.
 - `integrations/<agent>/agent.sh` - the runtime adapter. In the core, it is the only place with the
@@ -93,14 +93,14 @@ folder in `integrations/`.
   `mux.sh` and do not read `HERDR_*` or `REX_*`.
 - `bin/repo-slug.sh` - gives the `~/.ai/<repo-name>/` slug of a repo. `instructions-agents.md`,
   the skills, and the fish configuration use it.
-- `watchd/` - `watchd`: one Rust program, with the daemon (one process for each machine), the
-  forge checks, and the client commands. `watchd/build.sh` builds it and installs it
-  to `~/.local/bin/watchd`. `hub`, `draft-pr`, `review-pr`, `bump`, and `debug-gitlab` use it. The
+- `watchd/` - one Rust program, `watchd`, with the daemon (one process for each user), the forge
+  checks, and the client commands. `watchd/build.sh` builds it and installs it to
+  `~/.local/bin/watchd`. `hub`, `draft-pr`, `review-pr`, `bump`, and `debug-gitlab` use it. The
   herdr plugin `watchd` and the Rex watch pane (`~/.config/rex/watchd.sh`) read its event log with
   `watchd follow`.
 - `bin/watch/watch-lib.sh` - the sleep, wake, and network rules of `skills/hub/hub-retry.sh`.
 - `bin/watch/notify.jq` - the notification of a group of `watchd` log lines. The herdr plugin
-  `watch` and the Rex watch pane use it. `notify.json` has its configuration.
+  `watchd` and the Rex watch pane use it. `notify.json` has its configuration.
 - `references/` - the rules that two or more skills read by absolute path
   (`~/.config/agents/references/...`). The installers do not make symlinks for them.
 - `references/watch/` - the watch rules. `common.md` contains the shared rules. A forge file

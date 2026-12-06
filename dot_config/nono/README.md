@@ -174,7 +174,7 @@ Claude can write a profile draft to `~/.config/nono/profile-drafts/`. Apply it w
   `herdr agent list` shows it with its state. In Herdr, the launcher sets the pane title
   `nono sandbox starting`. Herdr shows the pane as working until Claude Code starts. Thus
   `herdr agent start` waits for the Claude Code prompt, and `/work` delivers its prompt.
-- In the sandbox, `/exec` and `/work` next mode run their helper as a Claude Code background
+- In the sandbox, `/exec` and `/work` stack mode run their helper as a Claude Code background
   task. `nono` blocks `herdr` calls from a detached process ("caller ancestry did not reach
   session root").
 
@@ -185,7 +185,7 @@ input to an agent that runs already, with `herdr agent prompt` and `herdr agent 
 Herdr limits:
 
 - Each sandboxed start shows one `working` to `done` change, also with no prompt.
-- When the helper of `/exec` or `/work` next mode ends, the new session gets a message about the
+- When the helper of `/exec` or `/work` stack mode ends, the new session gets a message about the
   background task. If the session is idle, this message can start one short turn.
 - After a Herdr restart, Herdr cannot resume a sandboxed session. The Herdr hook of Claude Code
   cannot connect to the Herdr socket.

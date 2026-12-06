@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Forge calls for the bump skill. Only GitLab works now. A second host gets its own branch
+# Forge calls for the bump skill. Only GitLab works now. A second forge gets its own branch
 # in each subcommand.
-# Subcommands: mr | ci | failures | retry
+# Subcommands: pr | ci | failures | retry
 # Exit codes: 0 ok, 1 usage/other, 2 not found, 4 unsupported host / missing dep / auth,
 # 5 network, 6 wait timeout
 set -euo pipefail
@@ -19,16 +19,16 @@ host() {
   fi
 }
 
-# mr <PR/MR URL | branch>: the MR as JSON, with source_branch, target_branch, web_url,
+# pr <PR URL | branch>: the PR as JSON, with source_branch, target_branch, web_url,
 # description.
-cmd_mr() {
-  [[ -n "${1-}" ]] || die "usage: mr <PR/MR URL | branch>"
+cmd_pr() {
+  [[ -n "${1-}" ]] || die "usage: pr <PR URL | branch>"
   case "$HOST" in
     gitlab) "$BIN/fetch-gitlab-mr.sh" resolve "$1" ;;
   esac
 }
 
-# ci <PR/MR URL | branch> [--wait] [--sha SHA]: the latest pipeline as JSON, with
+# ci <PR URL | branch> [--wait] [--sha SHA]: the latest pipeline as JSON, with
 # pipeline_id, sha, status, web_url, project_path.
 # --wait: poll every 60 s until the pipeline is done. With --sha, also wait until the pipeline
 # is for that commit. Stops with exit 6 after 90 min.
@@ -42,7 +42,7 @@ cmd_ci() {
     esac
     shift
   done
-  [[ -n "$target" ]] || die "usage: ci <PR/MR URL | branch> [--wait] [--sha SHA]"
+  [[ -n "$target" ]] || die "usage: ci <PR URL | branch> [--wait] [--sha SHA]"
   while :; do
     if json=$("$BIN/gitlab-pipeline.sh" resolve "$target" 2>/dev/null); then
       status=$(jq -r .status <<<"$json")
@@ -78,11 +78,11 @@ cmd_retry() {
 }
 
 case "${1-}" in
-  mr|ci|failures|retry) HOST=$(host) ;;
+  pr|ci|failures|retry) HOST=$(host) ;;
 esac
 
 case "${1-}" in
-  mr)       shift; cmd_mr "$@" ;;
+  pr)       shift; cmd_pr "$@" ;;
   ci)       shift; cmd_ci "$@" ;;
   failures) shift; cmd_failures "$@" ;;
   retry)    shift; cmd_retry "$@" ;;
@@ -91,8 +91,8 @@ case "${1-}" in
 bump-host.sh - forge calls for the bump skill (GitLab only now).
 
 Usage:
-  bump-host.sh mr       <PR/MR URL | branch>
-  bump-host.sh ci       <PR/MR URL | branch> [--wait] [--sha SHA]
+  bump-host.sh pr       <PR URL | branch>
+  bump-host.sh ci       <PR URL | branch> [--wait] [--sha SHA]
   bump-host.sh failures <pipeline_id> [project_path]
   bump-host.sh retry    <job_id> [project_path]
 

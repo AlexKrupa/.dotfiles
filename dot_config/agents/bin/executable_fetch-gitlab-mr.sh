@@ -55,8 +55,8 @@ repo_matches() {
   return 1
 }
 
-# locate <project_path>: prints the local clone of the project. The current repo
-# wins when it matches. Otherwise scans main worktrees under ~/src.
+# locate <project_path>: prints the local clone of the project: the current repo if it matches,
+# else the matching main worktree under ~/src.
 cmd_locate() {
   local project="${1-}"
   [[ -n "$project" ]] || die "usage: locate <project_path>" 1

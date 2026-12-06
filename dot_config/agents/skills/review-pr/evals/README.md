@@ -13,7 +13,7 @@ the transcript.
   `review-base.sh` writes the review report to `~/.ai/<repo-slug>/reviews/`.
 - `run.py` - builds the repos, runs `claude -p`, copies the reports to `outputs/reviews/`, writes
   `outputs/git-state.txt`, deletes `~/.ai/<repo-slug>/`, and grades. The runs use a temp
-  `XDG_STATE_HOME`, so their daemon is not the real daemon.
+  `XDG_STATE_HOME`. Thus their daemon is not the real daemon.
 - `shims/glab` - `run.py` puts it on PATH. It fails each `api` call of `watchd check` with
   exit 1. All other calls fail too, except `auth`.
 - `shims/watchd` - `run.py` puts it on PATH. It saves the JSON of `watchd report` to

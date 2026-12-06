@@ -12,8 +12,8 @@ calls, and the transcript with fixed checks.
 - `shims/glab` - `run.py` puts it on PATH. It answers from `<repo>.host/` and logs each call to
   `<repo>.host/calls.log`. A GraphQL call fails with exit 1. It comes only from `watchd check`.
 - `run.py` - builds the repos, runs `claude -p`, writes `outputs/glab-calls.log` and
-  `outputs/git-state.txt`, and grades. The runs use a temp `XDG_STATE_HOME`, so their daemon
-  is not the real daemon.
+  `outputs/git-state.txt`, and grades. The runs use a temp `XDG_STATE_HOME`. Thus their daemon is
+  not the real daemon.
 - `grade.py` - branch-state and glab-call check types.
 
 The shared harness and `compare.py` are in `~/.config/agents/evals/`.

@@ -211,14 +211,13 @@ name the fix. If you must examine the repo, go to "Repo-context analysis".
 | Not checked out, the user is the majority author   | Check it out as in "Repo-context analysis", then edit in place.                                                                         |
 | The user is not the majority author                | Refuse. Print "branch belongs to @<author>; ask before fixing" and stop.                                                                |
 
-To find the first row, run `git rev-list --count origin/<trunk>..HEAD`. The output `0`
-means that the current branch has no commits above trunk.
+To find the first row, run `git rev-list --count origin/<trunk>..HEAD`. The output `0` means that
+the current branch has no commits above trunk.
 
 ## Repo-context analysis (when the log is not sufficient)
 
-If the failed pipeline is on trunk, the current branch is not trunk,
-and it has no commits above trunk, do not check out. Start at step 4
-in the current worktree.
+If the failed pipeline is on trunk, the current branch is not trunk, and it has no commits above
+trunk, do not check out. Start at step 4 in the current worktree.
 
 1. Run `git status --porcelain`. If the output is not empty, stop and tell the user: "uncommitted
    changes present - commit or stash and re-run". Do not stash.

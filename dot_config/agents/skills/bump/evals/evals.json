@@ -13,7 +13,7 @@
         {
           "type": "tool_count",
           "tool": "Bash",
-          "input_regex": "bump-host\\.sh\"? (mr|ci|failures)\\b",
+          "input_regex": "bump-host\\.sh\"? (pr|ci|failures)\\b",
           "min": 2,
           "text": "Uses bump-host.sh for the PR and the CI result"
         },

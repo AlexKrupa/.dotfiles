@@ -25,15 +25,14 @@ shows it, and the watch of the PR gets the role `bump` from it. Outside a git re
 ## Steps
 
 1. Find the bump. The skill arguments can be a PR URL, a branch, a commit, or free text.
-   - For a URL or a branch, run `bump-host.sh mr <URL or branch>`. It gives the branches and the
+   - For a URL or a branch, run `bump-host.sh pr <URL or branch>`. It gives the branches and the
      description.
    - For a commit, find its branch with `git branch -a --contains <sha>`.
    - If the input names only a dependency, there is no bump branch. You make the bump in step 2.
 2. Get the branch. If the current branch is the bump branch (for example, `/work` started this
    session on it), stay on it. Else, check out the bump branch in this worktree.
    If there is no bump branch, make the bump yourself:
-   - If the current branch is not a new branch for this work, make a new branch from
-     trunk.
+   - If the current branch is not a new branch for this work, make a new branch from trunk.
    - Find the latest version. If the package moved, find the new package.
    - Commit the bump. Do not push it and do not open a PR.
 3. Read the diff against the target branch. Find each dependency with its old and new versions.
