@@ -11,8 +11,21 @@
 #
 # Pure: no herdr calls, no clock, no files.
 
-include "agents" {search: "./"};
 include "work" {search: "./"};
+
+# No binding reaches a 10th row, so those stay bare. No bullet either: herdr puts its own
+# separator between the tokens of a sidebar row.
+def slot: if . <= 9 then tostring else "" end;
+
+# A token value as herdr stores it. A value that differs from the stored one is written
+# again on every sweep.
+def herdr_text: gsub("[\u0000-\u001f\u007f-\u009f]"; "") | trim | .[0:80] | trim;
+
+# The name of an agent pane in its tab label and on its border: the session title, or else
+# the agent name. The terminal title of an agent is its own product name.
+def agent_label:
+  (.tokens.session // "" | gsub("[\t\r\n]"; " ") | herdr_text) as $session
+  | if $session == "" then .agent else $session end;
 
 def ignored: ["ls","cd","cat","echo","clear","git","jj","rm","cp","mv","grep","rg","fd",
               "which","type","printf","test"];
@@ -45,7 +58,6 @@ def label_of($pane; $program):
 # The state was a bare {tab_id: base} map before it held more than tabs.
 | (if $state | has("tabs") then $state.tabs else $state end) as $owned
 | .result.snapshot as $s
-| agent_rows($s) as $rows
 | ($s.panes   | map({key: .pane_id, value: .})           | from_entries) as $pane
 | ($s.layouts | map({key: .tab_id,  value: .focused_pane_id}) | from_entries) as $focus
 # In a tab with more than one agent, each agent pane shows its label on its border. herdr
@@ -99,8 +111,6 @@ def label_of($pane; $program):
    | ([$slot, $work] | map(select(. != "")) | join(" ")) as $idx
    | select((.tokens.idx // "") != $idx)
    | ["workspace", .workspace_id, "idx=" + $idx] | @tsv),
-  # This plugin sets the panel order: herdr sorts by `ord`, and `focus_agent` counts the panel.
-  ($rows[] | pane_line),
   # The snapshot title can come from another reporter, so only a title in state is cleared.
   ($s.panes[]
    | .pane_id as $id

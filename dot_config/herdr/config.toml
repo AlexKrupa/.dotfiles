@@ -38,17 +38,9 @@ window_title = "{workspace} • {tab}"   # default
 [ui.sidebar.spaces]
 rows = [["state_icon", "$idx", "workspace"]]
 
-# Rows from the labels plugin, which also sets the panel order.
-# Line 1 - repo name, only above worktrees whose checkout runs no agent
-# Line 2 - state icon, rank for the 1-9 focus binding, workspace
-# Line 3 - the session title reported by the Claude Code statusline script. A worktree row
-#          starts with a tree line, `│` or `└` for the last worktree of the group.
+# `$session` is the session title that the Claude Code statusline script reports.
 [ui.sidebar.agents]
-rows = [
-  [{ token = "$group_parent", bold = true }],
-  ["state_icon", "$rank", "workspace"],
-  ["$title"],
-]
+rows = [["state_icon", "workspace"], ["$session"]]
 
 [ui.sound]
 enabled = true

@@ -33,10 +33,6 @@ check "sweep leaves a workspace whose token already matches" \
   "" "$(grep '^workspace wB' <<<"$out")"
 check "sweep clears the token of a workspace past the ninth slot" \
   "workspace wZ -> idx=" "$(grep '^workspace wZ' <<<"$out")"
-check "sweep ranks an agent" \
-  "pane wA:p3 -> ord=001 rank=1" "$(grep '^pane wA:p3' <<<"$out")"
-check "sweep ranks the next agent and clears its old idx" \
-  "pane wB:p9 -> ord=002 rank=2 idx=" "$(grep '^pane wB:p9' <<<"$out")"
 
 check "sweep created the state file" \
   "herdr" "$(jq -r '.tabs["wA:t1"] // "null"' "$LABELS_STATE")"
@@ -56,9 +52,6 @@ check "missing state file is not fatal" "0" "$(
 log="$tmp/calls.log"
 LABELS_DRY='' HERDR_MOCK_LOG="$log" LABELS_STATE="$tmp/applied.json" \
   ../watch.sh sweep >/dev/null
-check "apply sets and clears pane tokens in one call" \
-  "pane report-metadata wB:p9 --source labels --token ord=002 --token rank=2 --clear-token idx" \
-  "$(grep '^pane report-metadata wB:p9' "$log")"
 jq '.result.snapshot.panes += [{pane_id: "wA:p6", tab_id: "wA:t3", agent: "codex",
   tokens: {session: "Review the diff"}}]' snapshot.json >"$tmp/two-agents.json"
 jq '.result.snapshot.panes[-1].label = "mine"' "$tmp/two-agents.json" >"$tmp/labeled.json"

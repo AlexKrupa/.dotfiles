@@ -2,7 +2,7 @@ id = "local.labels"
 name = "Labels"
 version = "0.3.0"
 min_herdr_version = "0.7.0"
-description = "Name each tab after its focused pane, number every tab and workspace, and group the agents panel by repo"
+description = "Name each tab after its focused pane, and number every tab and workspace"
 platforms = ["macos"]
 
 # herdr's docs call startup entries one-shot initialization, not supervised daemons, so

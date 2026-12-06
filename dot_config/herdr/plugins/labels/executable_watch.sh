@@ -77,13 +77,9 @@ meta() { # meta <kind> <id> <name=value>...
   herdr "$kind" report-metadata "$id" --source labels "${args[@]}"
 }
 
-# The agent panes of the last sweep. Each one needs its own status subscription.
-agent_panes=
-
 sweep() {
   local snap out first f glyphs
   snap=$(snapshot) || return 0
-  agent_panes=$(jq -r '[.result.snapshot.agents[]?.pane_id] | sort | join(" ")' <<<"$snap")
   # Read on each sweep, so that a change of the table shows at the next sweep. A table that
   # the user broke shows no glyphs, not no labels.
   glyphs=$(jq -c 'objects' "$glyphs_file" 2>/dev/null) || glyphs=
@@ -114,32 +110,16 @@ sweep() {
   done <<<"${out#*$'\n'}"
 }
 
-# While this is set, herdr sorts the agents panel by the `ord` token and turns off its own
-# grouped/priority toggle. The server forgets it on restart, so every connection sets it
-# again. The server answers one request and hangs up, so it has its own connection.
-view_req=$(jq -nc '{
-  id: "labels-view", method: "agent.view.set",
-  params: { source: "labels", label: "grouped",
-            sort: [ { field: { token: "ord" }, order: "asc" } ] }
+subscribe_req=$(jq -nc '{
+  id: "labels", method: "events.subscribe",
+  params: { subscriptions: (
+    [ "pane.updated", "pane.focused", "pane.exited", "pane.closed",
+      "pane.agent_detected", "layout.updated",
+      "tab.created", "tab.closed", "tab.moved", "tab.renamed",
+      "workspace.created", "workspace.closed", "workspace.moved", "workspace.reordered",
+      "workspace.metadata_updated"
+    ] | map({type: .})) }
 }')
-
-set_view() { printf '%s\n' "$view_req" | nc -U "$socket" >/dev/null 2>&1; }
-
-# An agent status change fires no pane.updated. Only a subscription to the pane itself
-# reports it, so the list depends on the agents of the last sweep.
-subscribe_req() { # subscribe_req <pane_id>...
-  jq -nc '{
-    id: "labels", method: "events.subscribe",
-    params: { subscriptions: (
-      ([ "pane.updated", "pane.focused", "pane.exited", "pane.closed",
-         "pane.agent_detected", "layout.updated",
-         "tab.created", "tab.closed", "tab.moved", "tab.renamed",
-         "workspace.created", "workspace.closed", "workspace.moved", "workspace.reordered",
-         "workspace.metadata_updated"
-       ] | map({type: .}))
-      + ($ARGS.positional | map({type: "pane.agent_status_changed", pane_id: .}))) }
-  }' --args "$@"
-}
 
 # Sweep once per burst, not once per event: driving yazi produces a pane.updated every
 # ~100ms, and every event in a burst yields the same labels. Without the 500ms cap on the
@@ -149,22 +129,17 @@ subscribe_req() { # subscribe_req <pane_id>...
 # the connection is a coprocess and this shell holds the write end open. Holding it with a
 # `sleep` in a pipeline instead outlives nc, and the read loop then blocks for ever on a
 # dead connection rather than seeing EOF and reconnecting.
-#
-# A new or gone agent changes the subscription list, so the watcher connects again.
 watch() {
   sweep
-  local subscribed rc start
+  local rc start
   while :; do
-    set_view
-    subscribed=$agent_panes
     coproc conn { nc -U "$socket"; }
     # A connection that fails at once, for example during a server restart, is reaped before
     # this line: bash unsets `conn` or closes its fds. Then the read loop does not run, and the
     # EOF value of `rc` connects again.
     local reader=${conn[0]:-} writer=${conn[1]:-}
     rc=1
-    # shellcheck disable=SC2086 # one argument per pane
-    subscribe_req $subscribed >&"$writer"
+    printf '%s\n' "$subscribe_req" >&"$writer"
     while :; do
       IFS= read -r _; rc=$?
       if (( rc == 0 )); then
@@ -176,7 +151,6 @@ watch() {
       else
         break
       fi
-      [ "$agent_panes" = "$subscribed" ] || break
     done <&"$reader"
     exec {reader}<&- {writer}>&-
     # bash unsets the coprocess pid as soon as it reaps it, which is most of the time here.
