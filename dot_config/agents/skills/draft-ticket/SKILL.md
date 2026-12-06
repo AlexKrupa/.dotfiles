@@ -141,7 +141,7 @@ Conditions for these steps:
 
 - The caller gives the real id of the ticket that you wrote.
 - The name of the current branch starts with the placeholder ticket id and `/`, for example
-  `ABC-0/`. The project instructions give the placeholder id.
+  `ABC-0/`. `watchd config get ticket.placeholder` in the repo prints the placeholder id.
 
 If the two conditions are true, do these steps. Do not ask before you start.
 

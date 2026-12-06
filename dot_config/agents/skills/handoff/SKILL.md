@@ -23,7 +23,7 @@ Input: the skill arguments are optional free text.
 ## Steps
 
 1. Get the file path. The topic is 2 to 5 English words about the work. If the branch name starts
-   with an issue key, that key is the ticket id:
+   with a ticket id, pass that id:
 
    ```sh
    <skill folder>/handoff.sh path '<topic>' [<ticket-id>]
