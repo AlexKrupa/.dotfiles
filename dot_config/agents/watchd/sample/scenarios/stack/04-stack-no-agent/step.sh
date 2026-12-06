@@ -1,0 +1,7 @@
+# When the agent session is gone for the grace period, the comment goes to the hub as a pending
+# item.
+agent stop stack
+wait_until "the watch of the stack ends" watch_gone stack
+event stack '{"kind": "comment", "number": 4, "title": "Add part B",
+  "url": "https://gitlab.example.com/sample/repo/-/merge_requests/4#note_21", "actor": "anna",
+  "detail": "Please add a test for part B.", "branch": "feature-b", "item": "thread:d21"}'

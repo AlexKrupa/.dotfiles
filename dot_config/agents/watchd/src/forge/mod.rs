@@ -1,0 +1,668 @@
+//! Usage: watchd check [--repo PATH] [--fresh] [--review] [--pr NUMBER]... [--skip-pr NUMBER]...
+//!                     [--item-pr NUMBER]...
+//!        watchd check --lookup BRANCH [--repo PATH]
+//! One check of the forge. It prints one JSON line for each new event: kind, number, title,
+//! url, actor, detail, branch. With no state file, the check only saves the state. A value that the
+//! saved state does not have gives no event at its first check. Exception: for the author role, the
+//! first check of an open PR reports a failed pipeline and a conflict.
+//! --fresh: delete the state file before the check.
+//! --skip-pr: hub role, a PR with a review watch.
+//! --item-pr: hub role, a PR with a pending item of the hub. The state saves the end time of a
+//! merged or closed PR.
+//! --lookup: print the open PR of BRANCH, with no check.
+//! WATCH_PR_CACHE=DIR: a fetched PR goes to DIR/<project>-<number>.json, and a later fetch of the PR
+//! reads it. Two clones with the same directory name share one DIR.
+//!
+//! The hub role (no --pr) watches the project of the repo, for the hub. Events:
+//!   kind            when                                          except
+//!   todo            a new pending to-do item on a PR             on a PR of the user
+//!   opened          a new open PR, of the newest 100              a PR of the user
+//!   note            a new comment on a PR of a different         a comment of the user, a system
+//!                   person that the user commented on (14 days)   note
+//!   reaction        a new reaction on a comment of the user       a reaction of the user
+//!   trunk-failed    a new failed trunk pipeline                   a pipeline id below the saved id,
+//!                                                                 for example during a job retry
+//! A PR of --skip-pr gives only the review_requested to-do item and the opened event. The agent of
+//! the review watch reports the other events.
+//! opened: actor is the PR author. todo and opened: author is the PR author, absent if GitLab does
+//! not give it. trunk-failed: number and title are null, previous is the status of the saved
+//! trunk pipeline or null, and jobs are the names of the failed jobs.
+//! A review_requested to-do item gives draft, the draft state of the PR. Later, the first check
+//! that sees the PR as not a draft gives a second todo event with waited: true.
+//!
+//! The author role (--pr, one for each PR, `!` prefix allowed) watches the PRs of a worktree.
+//! The review role (--review and one --pr) watches one PR for its reviewer. The two roles give the
+//! same events. The daemon keeps the events of each role: see `src/core/filter.rs`. Events:
+//!   kind                     when                                       except
+//!   pipeline                 the head pipeline failed or passed. A failed
+//!                            pipeline has jobs: the names of the failed jobs
+//!   comment                  a new comment                              a comment of the user
+//!   own-comment              a new comment of the user
+//!   reaction                 a new reaction, on the PR or a comment     a reaction of the user
+//!   approved, unapproved     an approval added or removed               the user
+//!   draft, ready             the draft state changed                    a change of the user
+//!   title                    the title changed (detail: new title)      a change of the user
+//!   description              the description changed                    a change of the user
+//!   labels                   the labels changed (detail: +new, -gone)   a change of the user
+//!   conflict                 a merge conflict started
+//!   mergeable                the PR became mergeable
+//!   merged, closed           the PR was merged or closed                none (the user: own true)
+//!   unaddressed              after the other events: each open thread   a thread that the user
+//!                            whose last comment is not of the user and  answered last
+//!                            has no reaction of the user. you_commented:
+//!                            true if the thread has a comment of the user
+//!   pushed                   the head changed (old_base, old_head, new_base, new_head). The
+//!                            daemon adds local: true if the local branch or its
+//!                            reflog has new_head
+//!   resolved                 a different user resolved a thread that the user started
+//!   no-pipeline              the open PR has no usable pipeline for its head (new_head): no
+//!                            pipeline of the head, or a manual, skipped, or canceled one while
+//!                            the merge status is ci_must_pass. Only if the head is the same as at
+//!                            the last check, and once for each head
+//! Comments, reactions, and threads on a diff line also have path and line. The actor of a change
+//! is the author of the newest system note of that change, or empty.
+//!
+//! Pending items. An event that opens an item for the user has the item key in `item`. The
+//! `present` list of the state file has the item keys whose cause GitLab still shows. The daemon
+//! removes the other items.
+//!   item                     event                        present while
+//!   todo:<to-do id>          todo                         the to-do item is pending
+//!   note:<note id>           note                         the PR is open, the note is not
+//!                                                         resolved, the user has no reaction on
+//!                                                         it, and the user has no later note on
+//!                                                         the PR (at the last notes fetch)
+//!   trunk-failed:<branch>    trunk-failed                 the newest trunk pipeline
+//!                                                         failed
+//!   thread:<discussion id>   comment (only if the thread  the open PR has the thread in
+//!                            is unaddressed), unaddressed unaddressed
+//!   pipeline:<number>           failed pipeline              the head pipeline of the open PR failed
+//!   conflict:<number>           conflict                     the merge status of the open PR is
+//!                                                         conflict or need_rebase
+//!   no-pipeline:<number>        no-pipeline                  the open PR has no usable pipeline for
+//!                                                         its head
+//!
+//! An author watch has its own state for each worktree. A review watch has its own state for each PR.
+//! Exit codes: 0 check done, 1 error, 4 network error, 5 permanent error (HTTP 401 or 403, a
+//! GraphQL error, an unknown PR, unreadable comments, no glab authentication).
+
+pub mod event;
+#[cfg(feature = "test-support")]
+pub mod fake;
+pub mod hub;
+pub mod lookup;
+pub mod prs;
+pub mod state;
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use serde::de::DeserializeOwned;
+
+use self::event::{Event, EventKind, FailedJob};
+use crate::core::role::Role;
+use crate::glab;
+use crate::key::{digits, watch_key};
+use crate::paths::StateDirs;
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CheckArgs {
+    pub repo: Option<PathBuf>,
+    pub fresh: bool,
+    pub review: bool,
+    pub prs: Vec<u64>,
+    pub skip_prs: Vec<u64>,
+    pub item_prs: Vec<u64>,
+    /// With no key, the repo and the role give the key of the forge state.
+    pub key: Option<String>,
+    pub lookup: Option<String>,
+}
+
+impl CheckArgs {
+    /// Callers compare the error texts.
+    pub fn parse(args: Vec<String>) -> Result<CheckArgs, String> {
+        let mut parsed = CheckArgs::default();
+        let mut args = args.into_iter();
+        while let Some(arg) = args.next() {
+            match arg.as_str() {
+                "--repo" => {
+                    parsed.repo = Some(args.next().ok_or("--repo needs a path")?.into());
+                }
+                "--pr" => parsed.prs.push(pr_number(args.next()).ok_or("--pr needs a PR number")?),
+                "--skip-pr" => parsed
+                    .skip_prs
+                    .push(pr_number(args.next()).ok_or("--skip-pr needs a PR number")?),
+                "--item-pr" => parsed
+                    .item_prs
+                    .push(pr_number(args.next()).ok_or("--item-pr needs a PR number")?),
+                "--review" => parsed.review = true,
+                "--lookup" => parsed.lookup = Some(args.next().ok_or("--lookup needs a branch")?),
+                "--fresh" => parsed.fresh = true,
+                _ => return Err(format!("unexpected argument: {arg}")),
+            }
+        }
+        if parsed.review && parsed.prs.len() != 1 {
+            return Err("--review needs exactly one --pr".to_string());
+        }
+        Ok(parsed)
+    }
+
+    fn role(&self) -> Role {
+        match (self.review, self.prs.is_empty()) {
+            (true, _) => Role::Review,
+            (false, false) => Role::Author,
+            (false, true) => Role::Hub,
+        }
+    }
+}
+
+pub fn pr_number(arg: Option<String>) -> Option<u64> {
+    let arg = arg?;
+    let number = arg.strip_prefix('!').unwrap_or(&arg);
+    match digits(number) {
+        true => number.parse().ok(),
+        false => None,
+    }
+}
+
+#[derive(Debug)]
+pub enum ForgeError {
+    Permanent(String),
+    Network(String),
+    Other(String),
+}
+
+impl ForgeError {
+    pub fn exit_code(&self) -> i32 {
+        match self {
+            ForgeError::Permanent(_) => 5,
+            ForgeError::Network(_) => 4,
+            ForgeError::Other(_) => 1,
+        }
+    }
+
+    pub fn message(&self) -> &str {
+        match self {
+            ForgeError::Permanent(message) | ForgeError::Network(message) | ForgeError::Other(message) => message,
+        }
+    }
+}
+
+impl From<glab::ApiError> for ForgeError {
+    fn from(error: glab::ApiError) -> ForgeError {
+        match error {
+            glab::ApiError::Auth { .. } => ForgeError::Permanent(error.to_string()),
+            glab::ApiError::Network(message) => ForgeError::Network(message),
+            glab::ApiError::Other(message) => ForgeError::Other(message),
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct CheckContext {
+    pub args: CheckArgs,
+    pub repo: PathBuf,
+    pub state: PathBuf,
+    pub project: String,
+    pub project_ref: String,
+    pub cache: Option<Arc<PrCache>>,
+}
+
+pub type CheckFuture<'a> = std::pin::Pin<Box<dyn Future<Output = Result<Vec<Event>, ForgeError>> + Send + 'a>>;
+
+pub type LookupFuture<'a> = std::pin::Pin<Box<dyn Future<Output = Result<Option<u64>, ForgeError>> + Send + 'a>>;
+
+pub type JobFuture<'a> = std::pin::Pin<Box<dyn Future<Output = Result<JobStatus, ForgeError>> + Send + 'a>>;
+
+#[derive(Clone, Debug, PartialEq, serde::Deserialize)]
+pub struct JobStatus {
+    pub id: u64,
+    pub name: String,
+    pub status: String,
+    pub failure_reason: Option<String>,
+}
+
+pub trait Forge: Send + Sync {
+    fn check(&self, args: CheckArgs, cache: Arc<PrCache>) -> CheckFuture<'_>;
+
+    fn lookup(&self, repo: PathBuf, branch: String) -> LookupFuture<'_>;
+
+    /// Retries a job of the project of the repo, and gives the new job.
+    fn retry_job(&self, repo: PathBuf, job_id: u64) -> JobFuture<'_>;
+
+    fn job(&self, repo: PathBuf, job_id: u64) -> JobFuture<'_>;
+}
+
+fn project_ref_of(repo: &Path) -> Result<String, ForgeError> {
+    let remote = tokio::task::block_in_place(|| remote_url(repo))
+        .ok_or_else(|| ForgeError::Other(format!("no git remote in {}", repo.display())))?;
+    Ok(uri_encode(&project_of_url(&remote)))
+}
+
+pub struct Gitlab {
+    pub dirs: StateDirs,
+}
+
+impl Forge for Gitlab {
+    fn check(&self, args: CheckArgs, cache: Arc<PrCache>) -> CheckFuture<'_> {
+        Box::pin(async move {
+            let result = match preflight(args, &self.dirs, Some(cache)).await {
+                Ok(ctx) => run_check(&ctx).await,
+                Err(error) => Err(error),
+            };
+            result.map_err(|error| {
+                let text = format!("watchd: {}\n", error.message());
+                match error {
+                    ForgeError::Permanent(_) => ForgeError::Permanent(text),
+                    ForgeError::Network(_) => ForgeError::Network(text),
+                    ForgeError::Other(_) => ForgeError::Other(text),
+                }
+            })
+        })
+    }
+
+    fn lookup(&self, repo: PathBuf, branch: String) -> LookupFuture<'_> {
+        Box::pin(async move { lookup::lookup_pr(&repo, &branch).await })
+    }
+
+    fn retry_job(&self, repo: PathBuf, job_id: u64) -> JobFuture<'_> {
+        Box::pin(async move {
+            let path = format!("projects/{}/jobs/{job_id}/retry", project_ref_of(&repo)?);
+            let call = Call {
+                dir: repo,
+                args: args(&[&path, "--method", "POST"]),
+            };
+            api_json(call).await
+        })
+    }
+
+    fn job(&self, repo: PathBuf, job_id: u64) -> JobFuture<'_> {
+        Box::pin(async move {
+            let path = format!("projects/{}/jobs/{job_id}", project_ref_of(&repo)?);
+            api_json(Call {
+                dir: repo,
+                args: args(&[&path]),
+            })
+            .await
+        })
+    }
+}
+
+/// The checks of one PR wait for each other, so that the PR has one fetch in a forge round.
+pub struct PrCache {
+    pub dir: PathBuf,
+    locks: std::sync::Mutex<std::collections::HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
+}
+
+impl PrCache {
+    pub fn new(dir: PathBuf) -> PrCache {
+        PrCache {
+            dir,
+            locks: std::sync::Mutex::default(),
+        }
+    }
+
+    pub async fn lock(&self, name: &str) -> tokio::sync::OwnedMutexGuard<()> {
+        let lock = {
+            let mut locks = self.locks.lock().expect("the lock map is never poisoned");
+            locks.entry(name.to_string()).or_default().clone()
+        };
+        lock.lock_owned().await
+    }
+}
+
+/// The order of the checks selects the error of a setup with more than one problem.
+pub async fn preflight(
+    args: CheckArgs,
+    dirs: &StateDirs,
+    cache: Option<Arc<PrCache>>,
+) -> Result<CheckContext, ForgeError> {
+    let other = |message: String| ForgeError::Other(message);
+    if !on_path("glab") {
+        return Err(other("glab is not installed".to_string()));
+    }
+    let current = std::env::current_dir().map_err(|error| other(error.to_string()))?;
+    let repo = match &args.repo {
+        Some(repo) => current.join(repo),
+        None => current,
+    };
+    let shown = args.repo.clone().unwrap_or_else(|| repo.clone());
+    if !tokio::task::block_in_place(|| git_ok(&repo, &["rev-parse", "--git-dir"])) {
+        return Err(other(format!("not a git repo: {}", shown.display())));
+    }
+    let key = match &args.key {
+        Some(key) => key.clone(),
+        None => {
+            tokio::task::block_in_place(|| watch_key(&repo, args.role(), args.prs.first().copied())).map_err(other)?
+        }
+    };
+    let state = dirs.forge_state(&key);
+    std::fs::create_dir_all(&dirs.forge).map_err(|error| other(format!("{}: {error}", dirs.forge.display())))?;
+    let authenticated = glab::run(&repo, &["auth", "status"])
+        .await
+        .is_ok_and(|out| out.status.success());
+    if !authenticated {
+        return Err(ForgeError::Permanent(
+            "glab is not authenticated, run: glab auth login".to_string(),
+        ));
+    }
+    if args.fresh {
+        let _ = std::fs::remove_file(&state);
+    }
+    let remote = tokio::task::block_in_place(|| remote_url(&repo))
+        .ok_or_else(|| other(format!("no git remote in {}", shown.display())))?;
+    let project = project_of_url(&remote);
+    let project_ref = uri_encode(&project);
+    Ok(CheckContext {
+        args,
+        repo,
+        state,
+        project,
+        project_ref,
+        cache,
+    })
+}
+
+fn on_path(program: &str) -> bool {
+    std::env::var_os("PATH").is_some_and(|path| {
+        std::env::split_paths(&path).any(|dir| {
+            std::fs::metadata(dir.join(program)).is_ok_and(|meta| {
+                meta.is_file() && std::os::unix::fs::PermissionsExt::mode(&meta.permissions()) & 0o111 != 0
+            })
+        })
+    })
+}
+
+fn git(repo: &Path, args: &[&str]) -> Option<String> {
+    crate::local::git(repo, args)
+        .ok()
+        .map(|text| text.trim_end().to_string())
+}
+
+fn git_ok(repo: &Path, args: &[&str]) -> bool {
+    git(repo, args).is_some()
+}
+
+pub fn remote_url(repo: &Path) -> Option<String> {
+    git(repo, &["remote", "get-url", "origin"]).or_else(|| {
+        let remotes = git(repo, &["remote"])?;
+        git(repo, &["remote", "get-url", remotes.lines().next()?])
+    })
+}
+
+pub fn split_remote(url: &str) -> Option<(&str, &str)> {
+    if let Some((scheme, rest)) = url.split_once("://")
+        && !scheme.is_empty()
+        && scheme.bytes().all(|byte| byte.is_ascii_lowercase() || byte == b'+')
+    {
+        let (authority, path) = rest.split_once('/')?;
+        let host = authority.split_once('@').map_or(authority, |(_, host)| host);
+        let host = host.split(':').next().unwrap_or_default();
+        return (!host.is_empty()).then_some((host, path));
+    }
+    let (user, rest) = url.split_once('@')?;
+    if user.is_empty() || user.contains(['/', ':']) {
+        return None;
+    }
+    let (host, path) = rest.split_once(':')?;
+    (!host.is_empty()).then_some((host, path))
+}
+
+pub fn project_of_url(url: &str) -> String {
+    let url = url.strip_suffix(".git").unwrap_or(url);
+    split_remote(url).map_or(url, |(_, path)| path).to_string()
+}
+
+pub fn uri_encode(text: &str) -> String {
+    text.bytes()
+        .map(|byte| match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (byte as char).to_string(),
+            _ => format!("%{byte:02X}"),
+        })
+        .collect()
+}
+
+pub struct Call {
+    pub dir: PathBuf,
+    pub args: Vec<String>,
+}
+
+impl CheckContext {
+    pub fn call(&self, items: &[&str]) -> Call {
+        Call {
+            dir: self.repo.clone(),
+            args: args(items),
+        }
+    }
+}
+
+pub async fn api_json<T: DeserializeOwned>(call: Call) -> Result<T, ForgeError> {
+    let output = glab::api(&call.dir, &call.args).await?;
+    serde_json::from_slice(&output).map_err(|error| bad_json(&call.args, error))
+}
+
+/// With `--paginate`, `glab` prints one array for each page.
+pub async fn api_pages<T: DeserializeOwned>(call: Call) -> Result<Vec<T>, ForgeError> {
+    let output = glab::api(&call.dir, &call.args).await?;
+    let mut items = Vec::new();
+    for page in serde_json::Deserializer::from_slice(&output).into_iter::<Vec<T>>() {
+        items.extend(page.map_err(|error| bad_json(&call.args, error))?);
+    }
+    Ok(items)
+}
+
+fn bad_json(args: &[String], error: serde_json::Error) -> ForgeError {
+    let path = args.first().map(String::as_str).unwrap_or_default();
+    ForgeError::Other(format!("{path}: unexpected JSON: {error}"))
+}
+
+pub fn args(items: &[&str]) -> Vec<String> {
+    items.iter().map(|item| item.to_string()).collect()
+}
+
+pub fn all_ok<T>(results: Vec<Result<T, ForgeError>>) -> Result<Vec<T>, ForgeError> {
+    results.into_iter().collect()
+}
+
+#[derive(serde::Deserialize)]
+struct Job {
+    id: u64,
+    name: String,
+    failure_reason: Option<String>,
+}
+
+/// Call this before the state is saved, so that a failed call gives the events again.
+pub async fn add_jobs(ctx: &CheckContext, project: &str, mut events: Vec<Event>) -> Result<Vec<Event>, ForgeError> {
+    let mut calls = Vec::new();
+    for (index, event) in events.iter().enumerate() {
+        let failed = match event.kind {
+            EventKind::Pipeline | EventKind::TrunkFailed => failed_pipeline(&event.detail),
+            _ => None,
+        };
+        if let Some(id) = failed {
+            let path = format!("projects/{project}/pipelines/{id}/jobs?scope[]=failed&per_page=100");
+            calls.push((index, path));
+        }
+    }
+    let tasks = calls
+        .iter()
+        .map(|(_, path)| {
+            let call = ctx.call(&[path]);
+            Box::pin(async move { api_pages::<Job>(call).await }) as glab::Task<_>
+        })
+        .collect();
+    let jobs: Vec<Vec<Job>> = all_ok(glab::parallel(tasks).await)?;
+    for ((index, _), mut jobs) in calls.into_iter().zip(jobs) {
+        jobs.sort_by(|left, right| (&left.name, left.id).cmp(&(&right.name, right.id)));
+        let mut names: Vec<String> = jobs.iter().map(|job| job.name.clone()).collect();
+        names.dedup();
+        events[index].jobs = Some(names);
+        let failed = jobs
+            .into_iter()
+            .map(|job| FailedJob {
+                id: job.id,
+                name: job.name,
+                failure_reason: job.failure_reason,
+            })
+            .collect();
+        events[index].failed = Some(failed);
+    }
+    Ok(events)
+}
+
+fn failed_pipeline(detail: &str) -> Option<&str> {
+    let id = detail.strip_prefix("pipeline ")?.strip_suffix(" failed")?;
+    match digits(id) {
+        true => Some(id),
+        false => None,
+    }
+}
+
+pub async fn run_check(ctx: &CheckContext) -> Result<Vec<Event>, ForgeError> {
+    match ctx.args.prs.is_empty() {
+        true => hub::check_hub(ctx).await,
+        false => prs::check_prs(ctx).await,
+    }
+}
+
+/// The check runs on a copy of the state, so that a debug run takes no events from the daemon.
+async fn debug_check(args: CheckArgs, cache: Option<Arc<PrCache>>) -> Result<Vec<Event>, ForgeError> {
+    // `WATCHD_FORGE_SAVE`: the forge tests run several checks on one saved state.
+    #[cfg(feature = "test-support")]
+    if std::env::var_os("WATCHD_FORGE_SAVE").is_some_and(|value| !value.is_empty()) {
+        let ctx = preflight(args, &StateDirs::from_env(), cache).await?;
+        return run_check(&ctx).await;
+    }
+    // A process that ended before the cleanup can leave the folder of a reused PID.
+    let base = std::env::temp_dir().join(format!("watchd-forge-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let result = async {
+        let ctx = preflight(args, &StateDirs::from_base(&base), cache).await?;
+        copy_state(&ctx)?;
+        run_check(&ctx).await
+    }
+    .await;
+    let _ = std::fs::remove_dir_all(&base);
+    result
+}
+
+fn copy_state(ctx: &CheckContext) -> Result<(), ForgeError> {
+    if ctx.args.fresh {
+        return Ok(());
+    }
+    let name = ctx.state.file_name().expect("a state file name");
+    let saved = StateDirs::from_env().forge.join(name);
+    match std::fs::copy(&saved, &ctx.state) {
+        Ok(_) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(ForgeError::Other(format!("{}: {error}", saved.display()))),
+    }
+}
+
+pub async fn main(args: Vec<String>) -> i32 {
+    let result = match CheckArgs::parse(args) {
+        Ok(CheckArgs {
+            lookup: Some(branch),
+            repo,
+            ..
+        }) => {
+            let current = std::env::current_dir().unwrap_or_default();
+            let repo = repo.map_or(current.clone(), |repo| current.join(repo));
+            return match lookup::lookup_pr(&repo, &branch).await {
+                Ok(number) => {
+                    if let Some(number) = number {
+                        println!("{number}");
+                    }
+                    0
+                }
+                Err(error) => {
+                    eprintln!("watchd: {}", error.message());
+                    error.exit_code()
+                }
+            };
+        }
+        Ok(args) => {
+            let cache = std::env::var_os("WATCH_PR_CACHE").filter(|dir| !dir.is_empty());
+            let cache = cache.map(|dir| Arc::new(PrCache::new(PathBuf::from(dir))));
+            debug_check(args, cache).await
+        }
+        Err(message) => Err(ForgeError::Other(message)),
+    };
+    match result {
+        Ok(events) => {
+            for event in events {
+                println!("{}", serde_json::to_string(&event).expect("an event serializes"));
+            }
+            0
+        }
+        Err(error) => {
+            eprintln!("watchd: {}", error.message());
+            error.exit_code()
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(args: &[&str]) -> Result<CheckArgs, String> {
+        CheckArgs::parse(args.iter().map(|a| a.to_string()).collect())
+    }
+
+    #[test]
+    fn forge_args_reject_review_without_exactly_one_pr() {
+        assert_eq!(parse(&["--review"]).unwrap_err(), "--review needs exactly one --pr");
+        assert_eq!(
+            parse(&["--review", "--pr", "5", "--pr", "6"]).unwrap_err(),
+            "--review needs exactly one --pr"
+        );
+    }
+
+    #[test]
+    fn split_remote_gives_the_host_and_the_path_of_https_ssh_and_scp_urls() {
+        assert_eq!(
+            split_remote("https://gitlab.example.com/g/a.git"),
+            Some(("gitlab.example.com", "g/a.git"))
+        );
+        assert_eq!(
+            split_remote("ssh://git@gitlab.example.com:22/g/a.git"),
+            Some(("gitlab.example.com", "g/a.git"))
+        );
+        assert_eq!(
+            split_remote("git@gitlab.example.com:g/a.git"),
+            Some(("gitlab.example.com", "g/a.git"))
+        );
+        assert_eq!(split_remote("/tmp/repo"), None);
+    }
+
+    #[test]
+    fn remote_url_falls_back_to_the_first_remote() {
+        let repo = std::env::temp_dir().join(format!("watchd-remote-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&repo);
+        std::fs::create_dir_all(&repo).unwrap();
+        git(&repo, &["init", "-q"]).unwrap();
+        git(&repo, &["remote", "add", "upstream", "git@gitlab.example.com:g/a.git"]).unwrap();
+
+        assert_eq!(remote_url(&repo).as_deref(), Some("git@gitlab.example.com:g/a.git"));
+    }
+
+    #[test]
+    fn project_of_url_handles_https_ssh_and_scp_urls() {
+        assert_eq!(
+            project_of_url("https://gitlab.example.com/group/sub/app.git"),
+            "group/sub/app"
+        );
+        assert_eq!(project_of_url("ssh://git@gitlab.example.com:22/g/a.git"), "g/a");
+        assert_eq!(
+            project_of_url("git@gitlab.example.com:group/sub/app.git"),
+            "group/sub/app"
+        );
+        assert_eq!(uri_encode("group/sub app"), "group%2Fsub%20app");
+    }
+
+    #[test]
+    fn forge_args_strip_the_bang_prefix_of_pr() {
+        assert_eq!(parse(&["--pr", "!12"]).unwrap().prs, vec![12]);
+        assert_eq!(parse(&["--pr", "x"]).unwrap_err(), "--pr needs a PR number");
+    }
+}

@@ -1,0 +1,192 @@
+//! The socket protocol between the client commands and the daemon: one JSON object per line, one
+//! request, and one response, except for `follow`.
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+use tokio::io::{AsyncBufReadExt, AsyncWrite, AsyncWriteExt, BufReader};
+
+use crate::core::eventlog::RouteAction;
+use crate::core::items::{Items, RowEvent};
+use crate::core::role::Role;
+use crate::core::watches::{HubMode, Session, SessionKey, Watch, default_max_interval_seconds};
+use crate::core::worktrees::WorktreeState;
+use crate::forge::event::EventKind;
+use crate::report::ReportInput;
+use crate::view::{ArtifactBranch, View};
+
+/// A line of an older client has no folder.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Envelope {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<PathBuf>,
+    #[serde(flatten)]
+    pub request: Request,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Request {
+    Watch(WatchRequest),
+    Wait {
+        session: String,
+        harness_pid: u32,
+        /// The live session of the same harness process gives its watches to this session.
+        #[serde(default)]
+        inherit_watches: bool,
+    },
+    /// The request of an older client. The daemon answers it with an error.
+    Subscribe(serde_json::Value),
+    Unwatch {
+        key: String,
+        slug: String,
+        role: Role,
+        session: String,
+    },
+    Status,
+    Role {
+        role: Role,
+    },
+    Route {
+        key: String,
+        number: u64,
+        action: RouteAction,
+    },
+    Report {
+        key: String,
+        role: Role,
+        prs: Vec<u64>,
+        input: ReportInput,
+    },
+    DebugState,
+    Follow {
+        after: Option<u64>,
+    },
+    View {
+        key: String,
+    },
+    /// An artifact of the worktree of the folder.
+    Artifact {
+        kind: String,
+        target: String,
+        branch: ArtifactBranch,
+    },
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct WatchRequest {
+    pub key: String,
+    pub slug: String,
+    pub repo: PathBuf,
+    pub role: Role,
+    pub prs: Vec<u64>,
+    #[serde(default = "default_max_interval_seconds")]
+    pub max_interval_seconds: u64,
+    pub session: String,
+    pub reset: bool,
+    /// Empty means all kinds of the role.
+    #[serde(default)]
+    pub events: Vec<EventKind>,
+    #[serde(default)]
+    pub hub_mode: HubMode,
+}
+
+/// An event of one watch of a session, which can have more than one watch.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct KeyedEvent {
+    pub key: String,
+    pub role: Role,
+    #[serde(flatten)]
+    pub routed: RowEvent,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Response {
+    Events {
+        events: Vec<KeyedEvent>,
+        /// The keys that a different session took.
+        #[serde(default)]
+        replaced: Vec<SessionKey>,
+    },
+    /// The text for stderr, with its newline.
+    Error {
+        text: String,
+    },
+    Replaced,
+    Status(StatusReport),
+    Ok,
+    Report {
+        text: String,
+    },
+    State(Box<DebugState>),
+    View {
+        view: Option<View>,
+    },
+}
+
+/// The memory fields are `None` when no daemon runs.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct DebugState {
+    pub pid: Option<u32>,
+    pub watches: BTreeMap<String, Watch>,
+    pub inbox: BTreeMap<String, Vec<RowEvent>>,
+    pub errors: BTreeMap<String, String>,
+    pub items: BTreeMap<String, Items>,
+    pub forge: BTreeMap<String, serde_json::Value>,
+    pub worktrees: BTreeMap<String, WorktreeState>,
+    pub sessions: BTreeMap<String, Session>,
+    pub repos: Option<BTreeMap<String, RepoTimes>>,
+    pub rounds: Option<BTreeMap<String, u64>>,
+    /// The number of the connected waiter of each session.
+    pub waiters: Option<BTreeMap<String, u64>>,
+    pub followers: Option<usize>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RepoTimes {
+    pub last_round: i64,
+    pub next_round: Option<i64>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct StatusReport {
+    pub pid: Option<u32>,
+    pub repos: Vec<RepoRound>,
+    pub watches: Vec<WatchStatus>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RepoRound {
+    pub slug: String,
+    pub last_round: i64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct WatchStatus {
+    pub watch: Watch,
+    pub live: bool,
+    pub inbox_lines: usize,
+}
+
+pub async fn send<W: AsyncWrite + Unpin, T: Serialize>(writer: &mut W, value: &T) -> std::io::Result<()> {
+    let mut line = serde_json::to_string(value).map_err(std::io::Error::other)?;
+    line.push('\n');
+    writer.write_all(line.as_bytes()).await?;
+    writer.flush().await
+}
+
+/// Returns `None` when the other side closed the socket.
+pub async fn receive<R, T>(reader: &mut BufReader<R>) -> std::io::Result<Option<T>>
+where
+    R: tokio::io::AsyncRead + Unpin,
+    T: DeserializeOwned,
+{
+    let mut line = String::new();
+    match reader.read_line(&mut line).await? {
+        0 => Ok(None),
+        _ => serde_json::from_str(&line).map(Some).map_err(std::io::Error::other),
+    }
+}

@@ -1,0 +1,777 @@
+//! The client commands. `watch` saves the watch of a session and exits. `wait` waits for the events
+//! of the watches of the session, with the exit codes 0 for events or no watch, and 1 for an error.
+
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use tokio::io::BufReader;
+use tokio::net::UnixStream;
+
+use crate::core::eventlog::RouteAction;
+use crate::core::filter::kinds;
+use crate::core::role::Role;
+use crate::core::watches::{DEFAULT_MAX_INTERVAL_SECONDS, HubMode};
+use crate::daemon::store::Store;
+use crate::forge::event::EventKind;
+use crate::forge::pr_number;
+use crate::key::{digits, repo_slug, watch_key, worktree_top};
+use crate::local::{git, repo_of, shared_refs};
+use crate::paths::{ClientDirs, StateDirs, session_id};
+use crate::platform::{local_time, process_alive, spawn_detached};
+use crate::protocol::{Envelope, Request, Response, StatusReport, WatchRequest, receive, send};
+use crate::view::{ArtifactBranch, view_text};
+
+fn die(message: &str) -> i32 {
+    eprintln!("watchd: {message}");
+    1
+}
+
+#[derive(Default)]
+struct WatchArgs {
+    repo: Option<PathBuf>,
+    max_interval_seconds: u64,
+    session: Option<String>,
+    reset: bool,
+    review: bool,
+    prs: Vec<u64>,
+    manual: bool,
+    /// Unchecked, because the role comes from the target.
+    events: Vec<String>,
+}
+
+impl WatchArgs {
+    fn parse(args: Vec<String>) -> Result<WatchArgs, String> {
+        let mut parsed = WatchArgs {
+            max_interval_seconds: DEFAULT_MAX_INTERVAL_SECONDS,
+            ..WatchArgs::default()
+        };
+        let mut args = args.into_iter();
+        while let Some(arg) = args.next() {
+            match arg.as_str() {
+                "--repo" => parsed.repo = Some(args.next().ok_or("--repo needs a path")?.into()),
+                "--max-interval" => {
+                    parsed.max_interval_seconds = args
+                        .next()
+                        .filter(|value| digits(value))
+                        .and_then(|value| value.parse::<u64>().ok())
+                        .filter(|minutes| *minutes > 0)
+                        .and_then(|minutes| minutes.checked_mul(60))
+                        .ok_or("--max-interval needs minutes")?;
+                }
+                // The fixed interval of older watch commands, which sessions still run.
+                "--interval" => {
+                    args.next();
+                }
+                "--session" => parsed.session = Some(session_id(args.next())?),
+                "--reset" => parsed.reset = true,
+                "--review" => parsed.review = true,
+                "--manual" => parsed.manual = true,
+                "--pr" => parsed.prs.push(pr_number(args.next()).ok_or("--pr needs a PR number")?),
+                "--events" => {
+                    let names = args.next().unwrap_or_default();
+                    parsed.events = names
+                        .split(',')
+                        .filter(|name| !name.is_empty())
+                        .map(str::to_string)
+                        .collect();
+                    if parsed.events.is_empty() {
+                        return Err("--events needs kinds".to_string());
+                    }
+                }
+                _ => return Err(format!("unexpected argument: {arg}")),
+            }
+        }
+        if parsed.review && parsed.prs.len() != 1 {
+            return Err("--review needs exactly one --pr".to_string());
+        }
+        Ok(parsed)
+    }
+}
+
+fn kind_name(kind: EventKind) -> String {
+    serde_json::to_value(kind)
+        .ok()
+        .and_then(|value| value.as_str().map(str::to_string))
+        .unwrap_or_default()
+}
+
+fn hub_mode_of(manual: bool, role: Role) -> Result<HubMode, String> {
+    match (manual, role) {
+        (false, _) => Ok(HubMode::Auto),
+        (true, Role::Hub) => Ok(HubMode::Manual),
+        (true, Role::Author | Role::Review | Role::Bump | Role::Debug) => {
+            Err(format!("--manual applies only to a hub watch, not {}", role.as_str()))
+        }
+    }
+}
+
+fn chosen_kinds(names: &[String], role: Role) -> Result<Vec<EventKind>, String> {
+    if role == Role::Hub && !names.is_empty() {
+        return Err("--events: a hub watch has no event kinds".to_string());
+    }
+    let allowed = kinds(role);
+    names
+        .iter()
+        .map(|name| {
+            serde_json::from_value::<EventKind>(serde_json::Value::String(name.clone()))
+                .ok()
+                .filter(|kind| allowed.contains(kind))
+                .ok_or_else(|| {
+                    let list: Vec<String> = allowed.iter().copied().map(kind_name).collect();
+                    format!(
+                        "--events {name}: not a kind of the {} role. Kinds: {}",
+                        role.as_str(),
+                        list.join(", ")
+                    )
+                })
+        })
+        .collect()
+}
+
+struct Target {
+    top: PathBuf,
+    slug: String,
+    key: String,
+    role: Role,
+}
+
+/// A linked worktree, or the main worktree on a branch that is not trunk.
+fn is_author_worktree(top: &Path) -> bool {
+    let main = repo_of(top);
+    if main.is_some() && main != top.canonicalize().ok() {
+        return true;
+    }
+    let branch = git(top, &["symbolic-ref", "--short", "-q", "HEAD"]).ok();
+    let branch = branch.as_deref().map(str::trim_end);
+    let trunk = shared_refs(top).trunk;
+    branch.is_some() && trunk.is_some() && branch != trunk.as_deref()
+}
+
+fn target(args: &WatchArgs) -> Result<Target, String> {
+    let current = std::env::current_dir().map_err(|error| error.to_string())?;
+    let repo = args.repo.as_ref().map_or(current.clone(), |repo| current.join(repo));
+    let shown = args.repo.clone().unwrap_or(current);
+    let not_a_repo = || format!("not a git repo: {}", shown.display());
+    let git_dir = std::process::Command::new("git")
+        .arg("-C")
+        .arg(&repo)
+        .args(["rev-parse", "--git-dir"])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status();
+    if !git_dir.is_ok_and(|status| status.success()) {
+        return Err(not_a_repo());
+    }
+    let top = worktree_top(&repo)?;
+    let slug = repo_slug(&repo)?;
+    // An author watch with no `--pr` waits for the events of all PRs of the worktree.
+    let role = match (args.review, args.prs.is_empty()) {
+        (true, _) if worktree_role(&top) == Some(Role::Bump) => Role::Bump,
+        (true, _) => Role::Review,
+        (false, false) => Role::Author,
+        (false, true) if is_author_worktree(&top) => Role::Author,
+        (false, true) => Role::Hub,
+    };
+    let key = watch_key(&top, role, args.prs.first().copied())?;
+    Ok(Target { top, slug, key, role })
+}
+
+/// The role that `watchd role` or an earlier watch gave the worktree.
+fn worktree_role(top: &Path) -> Option<Role> {
+    let top = top.canonicalize().ok()?;
+    Store::new(StateDirs::for_client(&top).dirs).worktree(&top)?.role
+}
+
+fn current_client() -> ClientDirs {
+    StateDirs::for_client(&std::env::current_dir().unwrap_or_default())
+}
+
+async fn connect(client: &ClientDirs, start: bool) -> Result<UnixStream, String> {
+    let dirs = &client.dirs;
+    if let Ok(stream) = UnixStream::connect(dirs.socket()).await {
+        return Ok(stream);
+    }
+    if !client.start {
+        let base = dirs.watchd.parent().unwrap_or(&dirs.watchd);
+        return Err(format!(
+            "no watchd daemon in {}, run: watchd/sample/sample start",
+            base.display()
+        ));
+    }
+    // A daemon that cannot make its state folder has no log.
+    let failed = || match dirs.log().exists() {
+        true => format!("the daemon did not start, see {}", dirs.log().display()),
+        false => format!(
+            "the daemon did not start, and it has no log in {}",
+            dirs.watchd.display()
+        ),
+    };
+    if !start {
+        return Err(failed());
+    }
+    let exe = std::env::current_exe().map_err(|error| error.to_string())?;
+    spawn_detached(&exe, &["daemon"]).map_err(|error| format!("{}: {error}", failed()))?;
+    for _ in 0..50 {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        if let Ok(stream) = UnixStream::connect(dirs.socket()).await {
+            return Ok(stream);
+        }
+    }
+    Err(failed())
+}
+
+fn envelope(request: Request) -> Envelope {
+    Envelope {
+        folder: std::env::current_dir().ok(),
+        request,
+    }
+}
+
+async fn ask(client: &ClientDirs, request: &Request, start: bool) -> Result<Response, String> {
+    let stream = connect(client, start).await?;
+    let (read, mut write) = stream.into_split();
+    send(&mut write, &envelope(request.clone()))
+        .await
+        .map_err(|error| error.to_string())?;
+    match receive(&mut BufReader::new(read)).await {
+        Ok(Some(response)) => Ok(response),
+        Ok(None) => Err("the daemon closed the socket".to_string()),
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+pub async fn watch(args: Vec<String>) -> i32 {
+    let args = match WatchArgs::parse(args) {
+        Ok(args) => args,
+        Err(message) => return die(&message),
+    };
+    let Some(session) = args.session.clone() else {
+        return die("watch needs --session");
+    };
+    let target = match target(&args) {
+        Ok(target) => target,
+        Err(message) => return die(&message),
+    };
+    let hub_mode = match hub_mode_of(args.manual, target.role) {
+        Ok(hub_mode) => hub_mode,
+        Err(message) => return die(&message),
+    };
+    let events = match chosen_kinds(&args.events, target.role) {
+        Ok(events) => events,
+        Err(message) => return die(&message),
+    };
+    let client = StateDirs::for_client(&target.top);
+    let request = Request::Watch(WatchRequest {
+        key: target.key,
+        slug: target.slug,
+        repo: target.top,
+        role: target.role,
+        prs: args.prs,
+        max_interval_seconds: args.max_interval_seconds,
+        session,
+        reset: args.reset,
+        events,
+        hub_mode,
+    });
+    ask_ok(&client, &request).await
+}
+
+pub async fn wait(args: Vec<String>) -> i32 {
+    let mut session = None;
+    let mut harness_pid = None;
+    let mut inherit_watches = false;
+    let mut args = args.into_iter();
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--session" => match session_id(args.next()) {
+                Ok(id) => session = Some(id),
+                Err(message) => return die(&message),
+            },
+            "--harness-pid" => match args
+                .next()
+                .filter(|value| digits(value))
+                .and_then(|value| value.parse().ok())
+            {
+                Some(pid) => harness_pid = Some(pid),
+                None => return die("--harness-pid needs a PID"),
+            },
+            "--inherit-watches" => inherit_watches = true,
+            _ => return die(&format!("unexpected argument: {arg}")),
+        }
+    }
+    let Some(session) = session else {
+        return die("wait needs --session");
+    };
+    let Some(harness_pid) = harness_pid else {
+        return die("wait needs --harness-pid");
+    };
+    let tick = std::env::var("WATCH_CLIENT_TICK")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .map_or(Duration::from_secs(3), Duration::from_secs);
+    let client = current_client();
+    // No session record means no watch, and a stopped daemon has no watch of any session.
+    let start = inherit_watches || client.dirs.session(&session).exists();
+    let request = envelope(Request::Wait {
+        session,
+        harness_pid,
+        inherit_watches,
+    });
+    loop {
+        // A gone harness process reads no events: they stay in the inbox for the next waiter.
+        if !process_alive(harness_pid) {
+            return 0;
+        }
+        let stream = match connect(&client, start).await {
+            Ok(stream) => stream,
+            Err(_) if !start => return 0,
+            Err(message) => return die(&message),
+        };
+        let (read, mut write) = stream.into_split();
+        if send(&mut write, &request).await.is_ok() {
+            let mut reader = BufReader::new(read);
+            let receiving = receive(&mut reader);
+            tokio::pin!(receiving);
+            let mut ticks = tokio::time::interval(tick);
+            ticks.tick().await;
+            let received = loop {
+                // An answer that came is not lost: the daemon took its events from the inbox.
+                tokio::select! {
+                    biased;
+                    received = &mut receiving => break received,
+                    _ = ticks.tick() => {
+                        if !process_alive(harness_pid) {
+                            return 0;
+                        }
+                    }
+                }
+            };
+            if let Ok(Some(response)) = received {
+                return deliver(response);
+            }
+        }
+        // The daemon closed the socket, for example for a restart.
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+}
+
+fn deliver(response: Response) -> i32 {
+    match response {
+        Response::Events { events, replaced } => {
+            let replaced = replaced.iter().map(|key| {
+                let name = serde_json::to_string(&key.key).expect("a key serializes");
+                format!(r#"{{"kind":"replaced","key":{name},"role":"{}"}}"#, key.role.as_str())
+            });
+            let events = events
+                .iter()
+                .map(|event| serde_json::to_string(event).expect("an event serializes"));
+            let lines: String = replaced.chain(events).map(|line| line + "\n").collect();
+            match std::io::Write::write_all(&mut std::io::stdout(), lines.as_bytes()) {
+                Ok(()) => 0,
+                Err(error) => die(&format!("stdout: {error}")),
+            }
+        }
+        Response::Error { text } => {
+            eprint!("{text}");
+            1
+        }
+        Response::Replaced => 0,
+        Response::Status(_) | Response::Ok | Response::Report { .. } | Response::State(_) | Response::View { .. } => {
+            die("unexpected answer of the daemon")
+        }
+    }
+}
+
+pub async fn unwatch(args: Vec<String>) -> i32 {
+    let args = match WatchArgs::parse(args) {
+        Ok(args) => args,
+        Err(message) => return die(&message),
+    };
+    let Some(session) = args.session.clone() else {
+        return die("unwatch needs --session");
+    };
+    let target = match target(&args) {
+        Ok(target) => target,
+        Err(message) => return die(&message),
+    };
+    let client = StateDirs::for_client(&target.top);
+    let request = Request::Unwatch {
+        key: target.key,
+        slug: target.slug,
+        role: target.role,
+        session,
+    };
+    ask_ok(&client, &request).await
+}
+
+async fn ask_ok(client: &ClientDirs, request: &Request) -> i32 {
+    match ask(client, request, true).await {
+        Ok(Response::Ok) => 0,
+        Ok(Response::Error { text }) => die(&text),
+        Ok(_) => die("unexpected answer of the daemon"),
+        Err(message) => die(&message),
+    }
+}
+
+pub async fn role(args: Vec<String>) -> i32 {
+    let mut args = args.into_iter();
+    let Some(role) = args.next() else {
+        return die("role needs a role");
+    };
+    if let Some(arg) = args.next() {
+        return die(&format!("unexpected argument: {arg}"));
+    }
+    let Some(role) = Role::parse(&role) else {
+        return die(&format!("unknown role: {role}"));
+    };
+    ask_ok(&current_client(), &Request::Role { role }).await
+}
+
+pub async fn artifact(args: Vec<String>) -> i32 {
+    let mut args = args.into_iter();
+    let (Some(kind), Some(target)) = (args.next(), args.next()) else {
+        return die("artifact needs a kind and a target");
+    };
+    let mut branch = ArtifactBranch::CheckedOut;
+    while let Some(arg) = args.next() {
+        let next = match arg.as_str() {
+            "--branch" => match args.next() {
+                Some(name) => ArtifactBranch::Named(name),
+                None => return die("--branch needs a branch name"),
+            },
+            "--common" => ArtifactBranch::Common,
+            other => return die(&format!("unexpected argument: {other}")),
+        };
+        if branch != ArtifactBranch::CheckedOut {
+            return die("give one --branch or one --common");
+        }
+        branch = next;
+    }
+    let request = Request::Artifact { kind, target, branch };
+    ask_ok(&current_client(), &request).await
+}
+
+pub async fn route(args: Vec<String>) -> i32 {
+    let mut repo = None;
+    let mut number = None;
+    let mut action = None;
+    let mut args = args.into_iter();
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--repo" => match args.next() {
+                Some(path) => repo = Some(PathBuf::from(path)),
+                None => return die("--repo needs a path"),
+            },
+            "--pr" => match pr_number(args.next()) {
+                Some(parsed) => number = Some(parsed),
+                None => return die("--pr needs a PR number"),
+            },
+            "--action" => match args.next() {
+                Some(value) => action = Some(value),
+                None => return die("--action needs an action"),
+            },
+            // The forge file gives the flags of the watch command.
+            "--session" => {
+                if let Err(message) = session_id(args.next()) {
+                    return die(&message);
+                }
+            }
+            _ => return die(&format!("unexpected argument: {arg}")),
+        }
+    }
+    let Some(number) = number else {
+        return die("route needs --pr");
+    };
+    let action_text = action.unwrap_or_default();
+    let Some(action) = RouteAction::parse(&action_text) else {
+        return die(&format!("unknown action: {action_text}"));
+    };
+    let target = match target(&WatchArgs {
+        repo,
+        ..WatchArgs::default()
+    }) {
+        Ok(target) => target,
+        Err(message) => return die(&message),
+    };
+    let client = StateDirs::for_client(&target.top);
+    let request = Request::Route {
+        key: target.key,
+        number,
+        action,
+    };
+    ask_ok(&client, &request).await
+}
+
+/// The view of the target as text, for the agent. With no view, nothing.
+pub async fn rows(args: Vec<String>) -> i32 {
+    let args = match WatchArgs::parse(args) {
+        Ok(args) => args,
+        Err(message) => return die(&message),
+    };
+    let target = match target(&args) {
+        Ok(target) => target,
+        Err(message) => return die(&message),
+    };
+    let request = Request::View { key: target.key };
+    match ask(&StateDirs::for_client(&target.top), &request, true).await {
+        Ok(Response::View { view }) => {
+            if let Some(view) = view {
+                print!("{}", view_text(&view));
+            }
+            0
+        }
+        Ok(Response::Error { text }) => die(&text),
+        Ok(_) => die("unexpected answer of the daemon"),
+        Err(message) => die(&message),
+    }
+}
+
+/// With `--print`, the Markdown report goes to stdout. Else only errors print.
+pub async fn report(args: Vec<String>) -> i32 {
+    let print = args.iter().any(|arg| arg == "--print");
+    let args = args.into_iter().filter(|arg| arg != "--print").collect();
+    let args = match WatchArgs::parse(args) {
+        Ok(args) => args,
+        Err(message) => return die(&message),
+    };
+    let target = match target(&args) {
+        Ok(target) => target,
+        Err(message) => return die(&message),
+    };
+    let mut text = String::new();
+    let _ = std::io::Read::read_to_string(&mut std::io::stdin(), &mut text);
+    if text.trim().is_empty() {
+        text = "{}".to_string();
+    }
+    let value: serde_json::Value = match serde_json::from_str(&text) {
+        Ok(value @ serde_json::Value::Object(_)) => value,
+        _ => return die("report needs a JSON object on stdin"),
+    };
+    let input = match serde_json::from_value(value) {
+        Ok(input) => input,
+        Err(error) => return die(&format!("report: could not read the input: {error}")),
+    };
+    let request = Request::Report {
+        key: target.key,
+        role: target.role,
+        prs: args.prs.clone(),
+        input,
+    };
+    match ask(&StateDirs::for_client(&target.top), &request, true).await {
+        Ok(Response::Report { text }) => {
+            if print {
+                println!("{text}");
+            }
+            0
+        }
+        Ok(Response::Error { text }) => die(&text),
+        Ok(_) => die("unexpected answer of the daemon"),
+        Err(message) => die(&message),
+    }
+}
+
+pub async fn status() -> i32 {
+    let client = current_client();
+    let report = match ask(&client, &Request::Status, false).await {
+        Ok(Response::Status(report)) => report,
+        Err(message) if !client.start => return die(&message),
+        _ => StatusReport {
+            pid: None,
+            repos: Vec::new(),
+            watches: Store::new(client.dirs).watch_status(),
+        },
+    };
+    match report.pid {
+        Some(pid) => println!("daemon {pid}"),
+        None => println!("no daemon"),
+    }
+    for repo in &report.repos {
+        let (hour, minute, second) = local_time(repo.last_round);
+        println!("{} last round {hour:02}:{minute:02}:{second:02}", repo.slug);
+    }
+    for status in &report.watches {
+        let watch = &status.watch;
+        let prs: Vec<String> = watch.prs.iter().map(u64::to_string).collect();
+        let prs = if prs.is_empty() { "-".to_string() } else { prs.join(",") };
+        let live = if status.live { "live" } else { "away" };
+        println!(
+            "{}\t{}\t{prs}\t{live}\t{}",
+            watch.key,
+            watch.role.as_str(),
+            status.inbox_lines
+        );
+    }
+    0
+}
+
+/// Reads the state files, so that a hook starts no daemon: role, repo, and PRs, tab separated.
+pub fn watches(args: Vec<String>) -> i32 {
+    let mut session = None;
+    let mut args = args.into_iter();
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--session" => match session_id(args.next()) {
+                Ok(id) => session = Some(id),
+                Err(message) => return die(&message),
+            },
+            _ => return die(&format!("unexpected argument: {arg}")),
+        }
+    }
+    let Some(session) = session else {
+        return die("watches needs --session");
+    };
+    for watch in Store::new(current_client().dirs).watches() {
+        if watch.session == session {
+            let prs: Vec<String> = watch.prs.iter().map(u64::to_string).collect();
+            let prs = if prs.is_empty() { "-".to_string() } else { prs.join(",") };
+            println!("{}\t{}\t{prs}", watch.role.as_str(), watch.repo.display());
+        }
+    }
+    0
+}
+
+pub async fn debug_state() -> i32 {
+    let client = current_client();
+    let state = match ask(&client, &Request::DebugState, false).await {
+        Ok(Response::State(state)) => *state,
+        Err(message) if !client.start => return die(&message),
+        _ => Store::new(client.dirs).debug_disk(),
+    };
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&state).expect("the state serializes")
+    );
+    0
+}
+
+pub async fn follow(after: Option<u64>) -> i32 {
+    // A follower has no repo. The sample follower selects its daemon with `XDG_STATE_HOME`.
+    let client = ClientDirs {
+        dirs: StateDirs::from_env(),
+        start: true,
+    };
+    let stream = match connect(&client, true).await {
+        Ok(stream) => stream,
+        Err(message) => return die(&message),
+    };
+    let (read, mut write) = stream.into_split();
+    if let Err(error) = send(&mut write, &envelope(Request::Follow { after })).await {
+        return die(&error.to_string());
+    }
+    let mut reader = BufReader::new(read);
+    let mut line = String::new();
+    loop {
+        line.clear();
+        match tokio::io::AsyncBufReadExt::read_line(&mut reader, &mut line).await {
+            Ok(0) | Err(_) => return 0,
+            Ok(_) => {
+                use std::io::Write;
+                let mut stdout = std::io::stdout().lock();
+                if stdout.write_all(line.as_bytes()).and_then(|()| stdout.flush()).is_err() {
+                    return 0;
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pr_flag_takes_one_bang_prefix() {
+        let parse = |value: &str| WatchArgs::parse(vec!["--pr".into(), value.into()]).map(|args| args.prs);
+
+        assert_eq!(parse("!5"), Ok(vec![5]));
+        assert_eq!(parse("!!5"), Err("--pr needs a PR number".to_string()));
+    }
+
+    #[test]
+    fn max_interval_takes_minutes_and_stores_seconds() {
+        let parse = |flags: &[&str]| {
+            WatchArgs::parse(flags.iter().map(|flag| flag.to_string()).collect()).map(|args| args.max_interval_seconds)
+        };
+        let needs = Err("--max-interval needs minutes".to_string());
+
+        assert_eq!(parse(&[]), Ok(600));
+        assert_eq!(parse(&["--max-interval", "30"]), Ok(1800));
+        assert_eq!(parse(&["--max-interval", "0"]), needs);
+        assert_eq!(parse(&["--max-interval", "1m"]), needs);
+        assert_eq!(parse(&["--interval", "120"]), Ok(600));
+    }
+
+    fn parse_events(flags: &[&str]) -> Result<Vec<EventKind>, String> {
+        let args = WatchArgs::parse(flags.iter().map(|flag| flag.to_string()).collect())?;
+        chosen_kinds(&args.events, Role::Review)
+    }
+
+    #[test]
+    fn events_parses_kinds() {
+        let chosen = parse_events(&["--review", "--pr", "5", "--events", "pushed,comment"]);
+
+        assert_eq!(chosen, Ok(vec![EventKind::Pushed, EventKind::Comment]));
+    }
+
+    #[test]
+    fn events_needs_kinds() {
+        let needs = Err("--events needs kinds".to_string());
+        assert_eq!(parse_events(&["--review", "--pr", "5", "--events"]), needs);
+        assert_eq!(parse_events(&["--review", "--pr", "5", "--events", ""]), needs);
+    }
+
+    #[test]
+    fn events_rejects_a_kind_outside_the_role() {
+        let names: Vec<String> = kinds(Role::Review).iter().copied().map(kind_name).collect();
+
+        let chosen = parse_events(&["--review", "--pr", "5", "--events", "todo"]);
+
+        let expected = format!(
+            "--events todo: not a kind of the review role. Kinds: {}",
+            names.join(", ")
+        );
+        assert_eq!(chosen, Err(expected));
+    }
+
+    #[test]
+    fn events_on_a_hub_watch_has_its_own_error() {
+        let chosen = chosen_kinds(&["todo".to_string()], Role::Hub);
+
+        assert_eq!(chosen, Err("--events: a hub watch has no event kinds".to_string()));
+    }
+
+    #[test]
+    fn manual_on_an_author_watch_has_its_own_error() {
+        assert_eq!(
+            hub_mode_of(true, Role::Author),
+            Err("--manual applies only to a hub watch, not author".to_string())
+        );
+        assert_eq!(
+            hub_mode_of(true, Role::Review),
+            Err("--manual applies only to a hub watch, not review".to_string())
+        );
+    }
+
+    #[test]
+    fn manual_parses_for_the_report_and_rows_flags() {
+        let parse = |flags: &[&str]| WatchArgs::parse(flags.iter().map(|flag| flag.to_string()).collect()).unwrap();
+
+        let manual = parse(&["--session", "s", "--manual"]);
+        let plain = parse(&["--session", "s"]);
+
+        assert!(manual.manual);
+        assert_eq!(
+            (manual.repo, manual.review, manual.prs, manual.session),
+            (plain.repo, plain.review, plain.prs, plain.session)
+        );
+        assert_eq!(hub_mode_of(true, Role::Hub), Ok(HubMode::Manual));
+        assert_eq!(hub_mode_of(false, Role::Hub), Ok(HubMode::Auto));
+    }
+
+    #[test]
+    fn watch_flags_with_session_parse_for_report() {
+        let args = WatchArgs::parse(["--session", "s", "--pr", "5"].map(String::from).to_vec());
+
+        assert_eq!(args.map(|args| args.prs), Ok(vec![5]));
+    }
+}

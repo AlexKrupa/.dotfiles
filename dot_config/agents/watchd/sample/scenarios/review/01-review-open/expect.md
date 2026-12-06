@@ -1,0 +1,3 @@
+- Sidebar: a `review-7` workspace below `repo`, with the role `review` and the stage "watching".
+- Agent pane: `agent loop in .../repo-review: watchd watch --session <PID> --review --pr 7`.
+- `watchd status` in the repo: one live watch with the role `review` and PR 7.
