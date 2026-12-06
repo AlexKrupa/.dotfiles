@@ -243,7 +243,7 @@ check "a rank past 9 shows no number"              "<none>" "$(tok "$out" wZ:p1 
 out=$(agents '{}' "$(fixture '.result.snapshot.workspaces |= map(if .workspace_id == "wH"
   then .tokens = {watch_role: "author", watch_stage: "watching", watch_status: "pipeline-failed,unaddressed"}
   else . end)')")
-check "a title has all status glyphs" "M w F C · Herdr work" "$(tok "$out" wH:p1 title)"
+check "a title has no watch glyphs" "Herdr work" "$(tok "$out" wH:p1 title)"
 out=$(agents '{}' "$(fixture '.result.snapshot.agents[0].tokens.work = "MwF pipeline failed"')")
 check "the old agent work token is cleared" "" "$(tok "$out" wH:p1 work)"
 
@@ -265,7 +265,7 @@ check "the last worktree title gets a corner" "└ orphan one" "$(tok "$out" wO:
 
 out=$(agents '{}' "$(fixture '.result.snapshot.workspaces |= map(if .workspace_id == "wB"
   then .tokens = {watch_role: "author"} else . end)')")
-check "a worktree with no title keeps the glyphs" "└ M" "$(tok "$out" wB:p2 title)"
+check "a worktree with no title shows only the tree line" "└" "$(tok "$out" wB:p2 title)"
 out=$(agents '{}')
 check "an idle agent seen first is fresh"     "○" "$(tok "$out" wR:p1 dot_idle_fresh)"
 check "idle_since starts at now"              "10000" "$(jq -r '.state.idle_since["wR:p1"]' <<<"$out")"

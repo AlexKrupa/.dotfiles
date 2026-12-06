@@ -2,8 +2,6 @@
 #
 # Pure, like policy.jq, which includes it.
 
-include "work" {search: "./"};
-
 # No binding reaches a 10th row, so those stay bare. No bullet either: herdr puts its own
 # separator between the tokens of a sidebar row.
 def slot: if . <= 9 then tostring else "" end;
@@ -28,7 +26,6 @@ def agent_rows($s):
           status: (if (["working", "blocked", "done", "idle"] | index($status)) != null
                    then $status else "unknown" end),
           tokens: (.tokens // {}),
-          workspace_tokens: ($w.tokens // {}),
           title: (.tokens.session // .terminal_title_stripped // "" | gsub("[\t\r\n]"; " ")),
           seq: (.state_change_seq // 0),
           family: ($w.worktree.repo_key // ("workspace:" + .workspace_id)),
@@ -73,11 +70,9 @@ def dot_state($since; $now):
 
 # Every token this plugin owns on an agent pane. Empty means clear. config.toml sets the
 # dot color by the name of the one dot token.
-def wanted($since; $now; $glyphs):
+def wanted($since; $now):
   dot_state($since; $now) as $state
-  | ([(.workspace_tokens | work_glyphs($glyphs; true)), (.title | herdr_text)]
-     # The separator that herdr puts between the parts of a sidebar row.
-     | map(select(. != "")) | join(" · ")) as $title
+  | (.title | herdr_text) as $title
   | { ord: ("00" + (.rank | tostring))[-3:],
       rank: (.rank | slot),
       group_parent: (if .header then .repo else "" end),
@@ -97,9 +92,9 @@ def wanted($since; $now; $glyphs):
 
 # One line per pane with any token to change, so watch.sh makes one call for it. Only
 # differing tokens, so a write does not feed its own event back as more work.
-def pane_line($since; $now; $glyphs):
+def pane_line($since; $now):
   . as $r
-  | [ wanted($since; $now; $glyphs) | map_values(herdr_text) | to_entries[]
+  | [ wanted($since; $now) | map_values(herdr_text) | to_entries[]
       | select(.value != ($r.tokens[.key] // "")) ]
   | select(length > 0)
   | ["pane", $r.pane_id] + map("\(.key)=\(.value)")

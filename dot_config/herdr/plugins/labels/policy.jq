@@ -103,7 +103,7 @@ def label_of($pane; $program):
    | select((.tokens.idx // "") != $idx)
    | ["workspace", .workspace_id, "idx=" + $idx] | @tsv),
   # This plugin sets the panel order: herdr sorts by `ord`, and `focus_agent` counts the panel.
-  ($rows[] | pane_line($since; $now; $glyphs)),
+  ($rows[] | pane_line($since; $now)),
   # The snapshot title can come from another reporter, so only a title in state is cleared.
   ($s.panes[]
    | .pane_id as $id
