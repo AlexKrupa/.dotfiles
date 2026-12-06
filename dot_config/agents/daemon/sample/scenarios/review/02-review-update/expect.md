@@ -1,2 +1,0 @@
-- Sidebar: the `review-7` workspace shows the needs `commits,reply`.
-- Agent pane: the `pushed` and `comment` event lines. Then the loop runs `watchd wait` again.
