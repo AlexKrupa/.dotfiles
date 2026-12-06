@@ -52,6 +52,7 @@
       "Bash(rg *)",
       "Bash(tail *)",
       "Bash(unzip * ~/.gradle/caches/*)",
+      "Bash(watchd config get *)",
       "Bash(wc *)",
       "Bash(which *)",
       "Read(~/.ai/**)",

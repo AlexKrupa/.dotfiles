@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Usage: placeholder-branch.sh <repo-dir>
-# notes-app.sh, then a CLAUDE.md with the placeholder ticket id NOTES-0, and a `TODO(NOTES-0)` on
-# `main` that belongs to other work. Branch `NOTES-0/csv-export`, tracked by git-spice, has 2
-# commits with NOTES-0 in the message and adds a second `TODO(NOTES-0)`. After the rename, only the
-# branch, its messages, and its TODO have the real id.
+# notes-app.sh, then a git-ignored `.watchd.toml` with the placeholder ticket id NOTES-0, and a
+# `TODO(NOTES-0)` on `main` that belongs to other work. Branch `NOTES-0/csv-export`, tracked by
+# git-spice, has 2 commits with NOTES-0 in the message and adds a second `TODO(NOTES-0)`. After the
+# rename, only the branch, its messages, and its TODO have the real id.
 "$(dirname "$0")/notes-app.sh" "$1"
 source "$(dirname "$0")/../../../../evals/fixture-lib.sh"
 cd "$1"
@@ -12,7 +12,12 @@ allow_commits
 put CLAUDE.md <<'EOF'
 # Notes
 
-Tickets are in Jira project NOTES. Before a ticket exists, the placeholder ticket id is `NOTES-0`.
+Tickets are in Jira project NOTES.
+EOF
+echo .watchd.toml >>.git/info/exclude
+put .watchd.toml <<'EOF'
+[ticket]
+placeholder = "NOTES-0"
 EOF
 put app/src/main/kotlin/notes/NoteRepository.kt <<'EOF'
 package notes
