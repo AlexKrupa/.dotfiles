@@ -11,6 +11,7 @@
 #
 # Pure: no herdr calls, no clock, no files.
 
+include "spaces" {search: "./"};
 include "work" {search: "./"};
 
 # No binding reaches a 10th row, so those stay bare. No bullet either: herdr puts its own
@@ -34,8 +35,6 @@ def ignored: ["ls","cd","cat","echo","clear","git","jj","rm","cp","mv","grep","r
 def shells: ["fish","bash","zsh","sh","dash","ksh","nu"];
 
 def cap($length): .[0:$length] | sub(" +$"; "");
-
-def linked: .worktree.is_linked_worktree == true;
 
 def basename: sub("/+$"; "") | split("/") | last | if . == "" then "/" else . end;
 
@@ -93,20 +92,11 @@ def label_of($pane; $program):
   # the ownership state above applies. Emitting only a differing token also stops the write
   # from feeding its own event back as more work.
   #
-  # The slot is the sidebar row, which is what `alt+1..9` counts. herdr appends a new
-  # worktree to the end of its list, but the sidebar puts it under its checkout. A collapsed
-  # group hides rows from that count too, but no client reports that state.
-  #
-  # The watch glyphs share the token: the spaces row must stay one line.
-  (($s.workspaces // [] | sort_by(.number)) as $list
-   | ($list | map(select(linked | not) | .worktree.repo_key // empty)) as $checkouts
-   | [ $list[]
-       | select(linked and (.worktree.repo_key as $k | any($checkouts[]; . == $k)) | not)
-       | ., (select(linked | not) | .worktree.repo_key // empty) as $k
-            | $list[] | select(linked and .worktree.repo_key == $k) ]
-   | to_entries[]
-   | (.key + 1 | slot) as $slot
-   | .value
+  # The slot is what `alt+1..9` counts, see spaces.jq. The watch glyphs share the token: the
+  # spaces row must stay one line.
+  ($s.workspaces // [] | space_rows[]
+   | (if .slot then .slot | slot else "" end) as $slot
+   | .workspace
    | (.tokens // {} | work_glyphs($glyphs)) as $work
    | ([$slot, $work] | map(select(. != "")) | join(" ")) as $idx
    | select((.tokens.idx // "") != $idx)

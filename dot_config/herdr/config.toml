@@ -73,7 +73,6 @@ rename_workspace         = "prefix+shift+w"
 close_workspace          = "prefix+shift+d"
 previous_workspace       = "alt+e"                       # default: unset
 next_workspace           = "alt+r"                       # default: unset
-switch_workspace         = "alt+1..9"                    # default: unset
 
 # Worktrees
 new_worktree             = "prefix+shift+g"
@@ -269,6 +268,64 @@ key = "alt+d"
 type = "plugin_action"
 command = "local.nvim-sidebar.toggle"
 description = "nvim sidebar"
+
+# --- Custom commands: workspace slots ---
+# alt+1..9 count only the top-level rows of the spaces panel, not the worktrees under a
+# checkout. The built-in switch_workspace counts every row.
+
+[[keys.command]]
+key = "alt+1"
+type = "shell"
+command = "~/.config/herdr/plugins/labels/switch.sh 1"
+description = "switch to workspace slot 1"
+
+[[keys.command]]
+key = "alt+2"
+type = "shell"
+command = "~/.config/herdr/plugins/labels/switch.sh 2"
+description = "switch to workspace slot 2"
+
+[[keys.command]]
+key = "alt+3"
+type = "shell"
+command = "~/.config/herdr/plugins/labels/switch.sh 3"
+description = "switch to workspace slot 3"
+
+[[keys.command]]
+key = "alt+4"
+type = "shell"
+command = "~/.config/herdr/plugins/labels/switch.sh 4"
+description = "switch to workspace slot 4"
+
+[[keys.command]]
+key = "alt+5"
+type = "shell"
+command = "~/.config/herdr/plugins/labels/switch.sh 5"
+description = "switch to workspace slot 5"
+
+[[keys.command]]
+key = "alt+6"
+type = "shell"
+command = "~/.config/herdr/plugins/labels/switch.sh 6"
+description = "switch to workspace slot 6"
+
+[[keys.command]]
+key = "alt+7"
+type = "shell"
+command = "~/.config/herdr/plugins/labels/switch.sh 7"
+description = "switch to workspace slot 7"
+
+[[keys.command]]
+key = "alt+8"
+type = "shell"
+command = "~/.config/herdr/plugins/labels/switch.sh 8"
+description = "switch to workspace slot 8"
+
+[[keys.command]]
+key = "alt+9"
+type = "shell"
+command = "~/.config/herdr/plugins/labels/switch.sh 9"
+description = "switch to workspace slot 9"
 
 # --- Custom commands: tuicr ---
 # HERDR_ENV=1: tuicr.sh finds the multiplexer through bin/mux.sh.

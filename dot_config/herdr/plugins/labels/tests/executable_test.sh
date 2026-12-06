@@ -151,31 +151,33 @@ slot() {
     awk -F'\t' -v w="$1" '$1 == "workspace" && $2 == w { sub("^idx=", "", $3); print $3 }'
 }
 check "a checkout keeps its slot"                   "1" "$(slot wA)"
-check "a worktree follows its checkout"             "2" "$(slot wC)"
-check "a workspace after a worktree group moves down" "3" "$(slot wB)"
-check "a worktree with no open checkout keeps its place" "4" "$(slot wD)"
+check "a worktree under its checkout has no slot"   "" "$(slot wC)"
+check "a workspace after a worktree group takes the next slot" "2" "$(slot wB)"
+check "a worktree with no open checkout has a slot" "3" "$(slot wD)"
+check "a worktree under its checkout shows only glyphs" "M" "$(slot wC \
+  '.result.snapshot.workspaces[2].tokens = {watch_role: "author"}')"
 
-# watch <tokens-json> -> a slot filter that gives wC, slot 2, these tokens
-watch() { printf '.result.snapshot.workspaces[2].tokens = %s' "$1"; }
-check "no watch tokens: idx unchanged" "2" "$(slot wC)"
-check "role only: started" "2 R s" "$(slot wC "$(watch '{"watch_role": "review"}')")"
-check "own work with no watch: no stage" "2 M" "$(slot wC "$(watch '{"watch_role": "author"}')")"
-check "hub with no watch: no stage" "2 H" "$(slot wC "$(watch '{"watch_role": "hub"}')")"
-check "watching with status: first status glyph" "2 M w F" "$(slot wC "$(watch \
+# watch <tokens-json> -> a slot filter that gives wB, slot 2, these tokens
+watch() { printf '.result.snapshot.workspaces[1].tokens = %s' "$1"; }
+check "no watch tokens: idx unchanged" "2" "$(slot wB)"
+check "role only: started" "2 R s" "$(slot wB "$(watch '{"watch_role": "review"}')")"
+check "own work with no watch: no stage" "2 M" "$(slot wB "$(watch '{"watch_role": "author"}')")"
+check "hub with no watch: no stage" "2 H" "$(slot wB "$(watch '{"watch_role": "hub"}')")"
+check "watching with status: first status glyph" "2 M w F" "$(slot wB "$(watch \
   '{"watch_role": "author", "watch_stage": "watching", "watch_status": "pipeline-failed,unaddressed"}')")"
-check "done with status: first status glyph" "2 M d F" "$(slot wC "$(watch \
+check "done with status: first status glyph" "2 M d F" "$(slot wB "$(watch \
   '{"watch_role": "author", "watch_stage": "done", "watch_status": "pipeline-failed"}')")"
-check "role set again during a watch keeps the stage" "2 R w" "$(slot wC "$(watch \
+check "role set again during a watch keeps the stage" "2 R w" "$(slot wB "$(watch \
   '{"watch_role": "review", "watch_stage": "watching"}')")"
 check "slot 10 and up: glyphs only" "M w" "$(slot w11 '.result.snapshot.workspaces +=
   [range(5; 12) | {workspace_id: "w\(.)", number: .}]
   | .result.snapshot.workspaces[-1].tokens = {watch_role: "author", watch_stage: "watching"}')"
-check "a value with no glyph shows nothing" "2 M" "$(slot wC "$(watch \
+check "a value with no glyph shows nothing" "2 M" "$(slot wB "$(watch \
   '{"watch_role": "author", "watch_stage": "unknown"}')")"
-check "a written idx is not written again" "" "$(slot wC "$(watch \
+check "a written idx is not written again" "" "$(slot wB "$(watch \
   '{"idx": "2 M", "watch_role": "author"}')")"
-agent='.result.snapshot.agents = [{pane_id: "wC:p1", workspace_id: "wC"}]'
-check "an agent with no role: no glyph" "2" "$(slot wC "$agent")"
+agent='.result.snapshot.agents = [{pane_id: "wB:p1", workspace_id: "wB"}]'
+check "an agent with no role: no glyph" "2" "$(slot wB "$agent")"
 work() { jq -r --argjson glyphs "$glyphs" 'include "work" {search: "../"}; work_glyphs($glyphs)' <<<"$1"; }
 check "glyphs: stack after role" "R S w" \
   "$(work '{"watch_role": "review", "watch_stage": "watching", "watch_stack": "1"}')"
@@ -186,7 +188,7 @@ check "glyphs: status wins over local conflict" "M w F" \
   "$(work '{"watch_role": "author", "watch_stage": "watching", "watch_status": "pipeline-failed", "watch_conflict": "1"}')"
 check "glyphs: the first status value only" "M F" \
   "$(work '{"watch_role": "author", "watch_status": "pipeline-failed,unaddressed"}')"
-check "an agent keeps the role of its space" "2 R s" "$(slot wC "$agent | $(watch \
+check "an agent keeps the role of its space" "2 R s" "$(slot wB "$agent | $(watch \
   '{"watch_role": "review"}')")"
 
 exit $fail

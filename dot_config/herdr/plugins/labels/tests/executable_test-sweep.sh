@@ -80,6 +80,21 @@ check "a bad glyph table shows no glyphs" "workspace wA -> idx=1" "$(
   LABELS_SNAPSHOT="$tmp/watched.json" LABELS_GLYPHS="$tmp/glyphs.json" ../watch.sh sweep 2>&1 \
     | grep '^workspace wA')"
 
+jq '.result.snapshot.workspaces = [
+  {workspace_id: "wA", number: 1, worktree: {repo_key: "r", is_linked_worktree: false}},
+  {workspace_id: "wB", number: 2},
+  {workspace_id: "wC", number: 3, worktree: {repo_key: "r", is_linked_worktree: true}}]' \
+  snapshot.json >"$tmp/tree.json"
+# switch_to <slot> -> the workspace that switch.sh focuses
+switch_to() {
+  : >"$tmp/focus.log"
+  env -u HERDR_BIN_PATH HERDR_MOCK_SNAPSHOT="$tmp/tree.json" HERDR_MOCK_LOG="$tmp/focus.log" \
+    ../switch.sh "$1"
+  sed -n 's/^workspace focus //p' "$tmp/focus.log"
+}
+check "switch skips a worktree under its checkout" "wB" "$(switch_to 2)"
+check "switch to an empty slot focuses nothing" "" "$(switch_to 3)"
+
 # alive_after <seconds> <env argument>...: "alive" if the watcher still runs after the time.
 alive_after() {
   local seconds=$1 pid result=gone
