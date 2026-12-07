@@ -255,7 +255,8 @@
         "replyStyle": "auto",
         "tableStyle": "minimal",
         "codeStyle": "plain",
-        "toolOutput": "full"
+        "toolOutput": "full",
+        "copyButtonStyle": "hover"
       }
     }
   },
