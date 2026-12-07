@@ -24,7 +24,9 @@ let spotifyCommands: [Int: String] = [
 
 var touchCount = 0
 var swipeStart: CGPoint?
-var swipeDone = false
+// After a swipe, scroll and new swipes stay blocked until all fingers lift
+var swipeLocked = false
+var momentumBlocked = false
 var middleButtonDown = false
 var eventTap: CFMachPort?
 
@@ -105,11 +107,10 @@ func trackSwipe(_ position: CGPoint) {
         swipeStart = position
         return
     }
-    guard !swipeDone else { return }
     let deltaX = position.x - start.x
     let deltaY = position.y - start.y
     guard abs(deltaY) >= swipeDistance, abs(deltaY) > abs(deltaX) else { return }
-    swipeDone = true
+    swipeLocked = true
     guard isBrowserFrontmost() else { return }
     // Normalized trackpad coordinates grow upward
     sendCommandShortcut(deltaY > 0 ? keyCodeT : keyCodeW)
@@ -131,12 +132,20 @@ func handleGesture(_ event: CGEvent) {
         }
         press = current
     }
-    if touches.count == fingerCount {
+    if touches.isEmpty { swipeLocked = false }
+    if touches.count == fingerCount && !swipeLocked {
         trackSwipe(averagePosition(touches))
     } else {
         swipeStart = nil
-        swipeDone = false
     }
+}
+
+func shouldBlockScroll(_ event: CGEvent) -> Bool {
+    // Momentum scroll continues after the fingers lift, so it follows the scroll that started it
+    guard event.getIntegerValueField(.scrollWheelEventMomentumPhase) == 0 else { return momentumBlocked }
+    // macOS scrolls on 3 finger movement when no system gesture uses 3 fingers
+    momentumBlocked = touchCount == fingerCount || swipeLocked
+    return momentumBlocked
 }
 
 func convertToMiddleButton(_ event: CGEvent, type: CGEventType) {
@@ -201,8 +210,7 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
         .rightMouseDown, .rightMouseDragged, .rightMouseUp:
         handleMouse(type, event)
     case .scrollWheel:
-        // macOS scrolls on 3 finger movement when no system gesture uses 3 fingers
-        if touchCount == fingerCount { return nil }
+        if shouldBlockScroll(event) { return nil }
     default:
         if type.rawValue == gestureEventTypeRawValue { handleGesture(event) }
         if type.rawValue == systemDefinedEventTypeRawValue && handleMediaKey(event) { return nil }
