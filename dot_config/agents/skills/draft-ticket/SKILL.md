@@ -34,6 +34,9 @@ skill puts the real id in place of the placeholder id (see "Real ticket id").
 - When the user asks for implementation details, put them only in "Implementation notes".
 - Write only what the sources and the user state. Do not add requirements, edge cases, checks,
   questions, numbers, or impact of your own. A short source gives a short ticket.
+- Keep the ticket short. Context: 1-2 sentences. Requirements: at most 5 short items. Leave out
+  requirements that the implementer does anyway, for example doc updates or tests. Keep the
+  requirements that are not obvious. If more than 5 remain, propose a split (workflow step 3).
 - Write each fact one time, in one section.
 - When an optional section has no content, do not write it. No "None" or "N/A".
 - Make the ticket easy to scan: short paragraphs of 1-3 sentences, and lists for items.
