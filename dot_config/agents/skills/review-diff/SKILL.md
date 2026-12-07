@@ -594,9 +594,9 @@ omit both lines. The branch of a finding is the branch whose range has the commi
 shows for the lines of the finding. A finding about missing code takes the branch of its plan
 task. If no plan task matches, it takes the top branch.
 
-If the High-impact changes section, the Boundary changes section, the Structure changes section,
-or a severity section has no items, omit it. Reference `file:line`, do not paste surrounding context. If the prose is not clear,
-add a snippet.
+If the High-impact changes section, the Boundary changes section, the Structure changes section, or
+a severity section has no items, omit it. Reference `file:line`, do not paste surrounding context.
+If the prose is not clear, add a snippet.
 
 ## Final reply
 
