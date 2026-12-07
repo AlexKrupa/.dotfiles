@@ -6,10 +6,14 @@ set shell=/opt/homebrew/bin/fish
 " Use fzf in Vim
 set rtp+=/opt/homebrew/opt/fzf
 
-syntax on
-filetype on
-filetype plugin on
-filetype indent on
+" Neovim enables these by default after init. Enabling them while init.lua runs loads the
+" startup file without BufReadPre and BufReadPost events.
+if !has('nvim')
+  syntax on
+  filetype on
+  filetype plugin on
+  filetype indent on
+endif
 
 " default is \ backslash
 let mapleader=" "
