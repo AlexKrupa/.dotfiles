@@ -12,4 +12,4 @@ Rules for the content, structure, file names, and diagrams of documentation.
 - Assume project context knowledge, focus on implementation
 - Use progressive disclosure: overview first, then details
 - `kebab-case.md` file naming (except common conventions like `README.md`, `CONTRIBUTING.md`)
-- Diagrams: use Mermaid
+- Diagrams: use the `diagram` skill

@@ -85,21 +85,73 @@ def parse_boundary(md):
     return m.group(1) if m else None
 
 
+def parse_structure(md):
+    """Return the text under `## Structure changes`, or None when there is no section."""
+    m = re.search(r"^## Structure changes\n(.*?)(?=^## |\Z)", md, re.MULTILINE | re.DOTALL)
+    return m.group(1) if m else None
+
+
 TAG = r"( \((wider|narrower)\))?"
 GROUPS = {
-    "Dependencies:": r"[+-] [^\s>]+(, [^\s>]+)* (-> \S+( \([^)]+\))?|\(\w+ \w+\))",
     "Visibility:": r"\S+ \([^)]+\): \S.* -> \S.*?" + TAG,
     "Moves:": r"[^\s:]+: \S+ -> \S+" + TAG,
 }
+EDGE = re.compile(
+    r'(\w+)(?:\["[^"]*"\])?(?::::\w+)?\s*(-->|-\.->)\s*\|("?)([^|"]*)\3\|\s*(\w+)'
+)
+NODE = re.compile(r'(\w+)\["([^"]*)"\]')
+SIGNED = re.compile(r"([+-]) (.*)")
+COLORS = {"+": "#2da44e", "-": "#cf222e"}
+ARROWS = {"+": "-->", "-": "-.->", "": "-->"}
 
 
-def boundary_problems(section, reply):
-    """Return the format problems of a Boundary changes section."""
-    blocks = re.findall(r"```\w*\n(.*?)```", section, re.DOTALL)
-    if len(blocks) != 1:
-        return [f"{len(blocks)} code blocks"]
+def code_blocks(section):
+    """Return the mermaid block and the other code block of a section, each or None."""
+    blocks = re.findall(r"```(\w*)\n(.*?)```", section, re.DOTALL)
+    mermaid = [b for lang, b in blocks if lang == "mermaid"]
+    text = [b for lang, b in blocks if lang != "mermaid"]
+    return mermaid, text
+
+
+def split_sign(label):
+    m = SIGNED.fullmatch(label.strip())
+    return (m.group(1), m.group(2)) if m else ("", label.strip())
+
+
+def parse_edges(block):
+    """Return (line, sign, arrow, quoted, source, target, kind) for each edge of a mermaid block."""
+    names = {i: split_sign(label)[1] for i, label in NODE.findall(block)}
+    edges = []
+    for line in (l.strip() for l in block.splitlines()):
+        m = EDGE.search(line)
+        if not m:
+            continue
+        source, arrow, quote, label, target = m.groups()
+        sign, kind = split_sign(label)
+        edges.append((line, sign, arrow, bool(quote), names.get(source, source),
+                      names.get(target, target), kind))
+    return edges
+
+
+def boundary_lines(section):
+    """Return one line for each edge, signed node, and text line of a Boundary changes section."""
+    mermaid, text = code_blocks(section)
+    lines = []
+    for block in mermaid:
+        for _, sign, _, _, source, target, kind in parse_edges(block):
+            lines.append(f"{sign + ' ' if sign else ''}{source} -> {target} [{kind}]")
+        for _, label in NODE.findall(block):
+            sign, name = split_sign(label)
+            if sign:
+                lines.append(f"{sign} {name} ({'new' if sign == '+' else 'removed'} node)")
+    for block in text:
+        lines += [l.strip() for l in block.splitlines() if l.strip()]
+    return "\n".join(lines)
+
+
+def text_problems(block):
     bad, groups, group = [], [], None
-    for line in (l.strip() for l in blocks[0].splitlines()):
+    for line in (l.strip() for l in block.splitlines()):
         if not line:
             continue
         if line in GROUPS:
@@ -113,10 +165,38 @@ def boundary_problems(section, reply):
     if names != [n for n in GROUPS if n in names]:
         bad.append(f"group order: {names}")
     bad += [f"empty group {g[0]}" for g in groups if len(g) == 1]
-    signs = [l[0] for g in groups if g[0] == "Dependencies:" for l in g[1:]]
-    if signs != sorted(signs):
-        bad.append("removed dependency before an added one")
-    if groups and len(groups[0]) > 1 and groups[0][1] not in reply:
+    first = groups[0][1] if groups and len(groups[0]) > 1 else None
+    return bad, first
+
+
+def mermaid_problems(block):
+    edges = parse_edges(block)
+    bad = [f"unquoted label: {e[0][:60]!r}" for e in edges if not e[3]]
+    bad += [f"{e[1] or 'unchanged'} edge uses {e[2]}: {e[0][:60]!r}"
+            for e in edges if e[2] != ARROWS[e[1]]]
+    order = {"+": 0, "-": 1, "": 2}
+    ranks = [order[e[1]] for e in edges]
+    if ranks != sorted(ranks):
+        bad.append("edge order is not added, removed, unchanged")
+    styles = [l for l in block.splitlines() if l.strip().startswith("linkStyle")]
+    for sign, color in COLORS.items():
+        if any(e[1] == sign for e in edges) and not any(color in l for l in styles):
+            bad.append(f"no linkStyle with {color}")
+    return bad, edges[0][0] if edges else None
+
+
+def boundary_problems(section, reply):
+    """Return the format problems of a Boundary changes section."""
+    mermaid, text = code_blocks(section)
+    if not mermaid and not text or len(mermaid) > 1 or len(text) > 1:
+        return [f"{len(mermaid)} mermaid and {len(text)} other code blocks"]
+    bad, first = [], None
+    if text:
+        bad, first = text_problems(text[0])
+    if mermaid:
+        mermaid_bad, first = mermaid_problems(mermaid[0])
+        bad += mermaid_bad
+    if first and first not in reply:
         bad.append("final reply does not have the lines")
     return bad
 
@@ -224,11 +304,14 @@ def run_check(check, run):
     if t == "boundary_present":
         found = parse_boundary(report) is not None
         return found == check["equals"], "section" if found else "no section"
+    if t == "structure_present":
+        found = parse_structure(report) is not None
+        return found == check["equals"], "section" if found else "no section"
     if t in ("boundary_regex", "boundary_not_regex"):
         section = parse_boundary(report)
         if section is None:
             return False, "no Boundary changes section"
-        return harness.regex_check(check, section, t == "boundary_regex")
+        return harness.regex_check(check, boundary_lines(section), t == "boundary_regex")
     if t == "boundary_format":
         section = parse_boundary(report)
         if section is None:

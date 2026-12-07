@@ -40,6 +40,11 @@ Do not pick it on your own for a "review my branch" or "review the diff" request
 **Do not use** for a PR or MR number - `review-pr` resolves the MR. This skill only reads
 local refs and the local working tree.
 
+## REQUIRED SUB-SKILL
+
+If the report has a "Boundary changes" or a "Structure changes" section, use `diagram` to draw
+its diagram. Else, do not load it.
+
 ## Diff scope
 
 Select the diff scope from the user's words or the caller's arguments. Pass the helper args below.
@@ -378,18 +383,18 @@ are empty, omit the section.
 2. Compare the manifests at the parent and at the tip (`git show <parent>:<path>`). Also compare
    shared build logic that adds a dependency to many units, for example a convention plugin or a
    shared build script. Each unit that uses that logic gets the dependency.
-3. Write one line for each added or removed unit, and one line for each added or removed
-   dependency. If the diff adds an external library to a unit or removes it from a unit, write a
-   line for it. A version change is not a dependency change.
+3. Draw one edge for each added or removed dependency, and one node for each added or removed
+   unit. The edge label is the dependency scope of the manifest, for example `api` or
+   `devDependencies`. If the diff adds an external library to a unit or removes it from a unit,
+   draw an edge for it. A version change is not a dependency change.
 
 Dependencies come from the manifests, not from imports. When the imports do not agree with a
 manifest (an unused or a missing dependency), list the manifest dependency and write a finding.
 
-- `A -> B` means that A depends on B.
-- Use the unit names from the manifests, and the word that the build tool uses for a unit
-  (`module`, `package`, `crate`).
-- When shared build logic gives the same dependency to many units, write one line and name the
-  logic: `+ :feature:cart, :feature:search -> :core:analytics (shop.feature plugin)`.
+- An edge from A to B means that A depends on B.
+- Use the unit names from the manifests.
+- When shared build logic gives the same dependency to many units, draw one edge for each unit.
+  The label names the logic: `+ implementation (shop.feature plugin)`.
 
 ### Visibility
 
@@ -411,15 +416,24 @@ it, add `(narrower)`. If the direction is not clear, add no tag.
 
 ### Format
 
-One code block. In each group, added lines go first, then removed lines.
+Two blocks. Omit an empty block.
+
+1. The Mermaid block of the `diagram` skill for "Dependencies".
+2. One text code block for "Visibility" and "Moves". In each group, added lines go first, then
+   removed lines.
+
+```mermaid
+flowchart LR
+  checkout[":feature:checkout"] -->|"+ api"| payments["+ :core:payments"]:::added
+  payments -->|"+ implementation"| network[":core:network"]
+  checkout -.->|"- implementation"| legacy["- :core:legacy"]:::removed
+  classDef added stroke:#2da44e,stroke-width:2px
+  classDef removed stroke:#cf222e,stroke-width:2px
+  linkStyle 0,1 stroke:#2da44e,stroke-width:2px
+  linkStyle 2 stroke:#cf222e,stroke-width:2px
+```
 
 ```
-Dependencies:
-+ :core:payments (new module)
-+ :core:payments -> :core:network
-+ :feature:checkout -> :core:payments
-- :feature:checkout -> :core:legacy
-
 Visibility:
 PaymentApi.charge (:core:payments): internal -> public (wider)
 CartStore (:feature:cart): public -> internal (narrower)
@@ -428,11 +442,19 @@ Moves:
 PaymentMapper.kt: :feature:checkout -> :core:payments (wider)
 ```
 
-Names only: no versions, no dependency scopes (`api`, `devDependencies`), no signatures, no
-finding ids.
+Names and scopes only: no versions, no signatures, no finding ids.
 
 In re-review mode, copy the previous report's section. If a modified file is a manifest, shared
-build logic, or a file with a line in the section, write the section again.
+build logic, or a file with a line in the section, draw the diagram and write the text block
+again.
+
+## Structure changes
+
+If the diff adds, removes, or changes relationships between types, draw one type-level diagram
+with the `diagram` skill. A change only inside function bodies gets no section.
+
+In re-review mode, if a modified file has a type in the diagram, draw the diagram again. Else, copy
+it.
 
 ## Review guide
 
@@ -508,8 +530,18 @@ risk, naming that risk's finding id, e.g. `C1`.>
 
 ## Boundary changes
 
+```mermaid
+<the Dependencies diagram>
 ```
-<the Dependencies, Visibility, and Moves groups>
+
+```
+<the Visibility and Moves groups>
+```
+
+## Structure changes
+
+```mermaid
+<the type-level diagram>
 ```
 
 ## Review guide
@@ -562,8 +594,8 @@ omit both lines. The branch of a finding is the branch whose range has the commi
 shows for the lines of the finding. A finding about missing code takes the branch of its plan
 task. If no plan task matches, it takes the top branch.
 
-If the High-impact changes section, the Boundary changes section, or a severity section has no
-items, omit it. Reference `file:line`, do not paste surrounding context. If the prose is not clear,
+If the High-impact changes section, the Boundary changes section, the Structure changes section,
+or a severity section has no items, omit it. Reference `file:line`, do not paste surrounding context. If the prose is not clear,
 add a snippet.
 
 ## Final reply
@@ -577,8 +609,17 @@ High-impact changes:
 1. `<file>:<line>` - <what changes>
 
 Boundary changes:
+```mermaid
+<the report's Dependencies diagram>
 ```
-<the report's Boundary changes lines>
+
+```
+<the report's Visibility and Moves groups>
+```
+
+Structure changes:
+```mermaid
+<the report's type-level diagram>
 ```
 
 Review guide:
@@ -595,8 +636,8 @@ Review guide:
 
 - Copy the high-impact items, without their `Impact:` lines. If the report has no items, omit the
   block.
-- Copy the Boundary changes lines as they are. If the report has no Boundary changes section, omit
-  the block.
+- Copy the Boundary changes blocks and the Structure changes diagram as they are. If the report
+  has no section or no block, omit it.
 - Copy the guide's numbered list, or its one-line simple-change form. Omit the `Then:` line.
 - List all findings, one line each.
 - No counts. If the user must act on something, add a line for it. Add no other lines.

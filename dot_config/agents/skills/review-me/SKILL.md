@@ -251,6 +251,12 @@ Follow the rules in `review-diff` "Final reply", with this format:
 High-impact changes:
 1. `<file>:<line>` - <what changes>
 
+Boundary changes:
+<the report's Boundary changes blocks>
+
+Structure changes:
+<the report's Structure changes diagram>
+
 Review guide:
 1. `<file>` - <why>
 
@@ -267,6 +273,9 @@ Skipped:
 
 📄 Report: `<path>`
 ```
+
+Copy the Boundary changes blocks and the Structure changes diagram as they are. Omit a block that
+the report does not have.
 
 The `Auto-fixed:` line counts all fixes of `## Fixes applied` in the report. The report keeps the
 full list. Write a "Check these fixes:" item for each `critical` and `high` fix, and for each fix
