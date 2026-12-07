@@ -19,12 +19,13 @@
       "source": "./ksrc"
     },
     {
-      "name": "skins",
-      "description": "hellosverre/claude-skins pinned to v0.5.16",
+      "name": "prismantis",
+      "description": "NahumLitvin/prismantis pinned to v0.52.1",
+      "version": "0.52.1",
       "source": {
-        "source": "url",
-        "url": "https://github.com/hellosverre/claude-skins.git",
-        "sha": "cf0d39f3785d5c5a4b6189ecc487b1ac479efea0"
+        "source": "archive",
+        "url": "https://github.com/NahumLitvin/prismantis/releases/download/v0.52.1/prismantis-plugin.zip",
+        "sha256": "b06103a0b1522dffb4020071867ae17d4a48676cfe07d510520a018c5a9f81af"
       }
     }
   ]

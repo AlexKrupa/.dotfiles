@@ -184,12 +184,12 @@
     "rust-analyzer-lsp@claude-plugins-official": false,
     "simple-english@simple-english": true,
     "skill-creator@claude-plugins-official": true,
-    "skins@local-pins": true,
     "superpowers@local-pins": true,
     "swift-lsp@claude-plugins-official": false,
     "typescript-lsp@claude-plugins-official": false,
     "kotlin-lsp-android@kotlin-lsp-android": true,
-    "watchd@agents": true
+    "watchd@agents": true,
+    "prismantis@local-pins": true
   },
   "extraKnownMarketplaces": {
     "simple-english": {
@@ -246,6 +246,18 @@
     }
   },
   "showClearContextOnPlanAccept": true,
+  "pluginConfigs": {
+    "prismantis@local-pins": {
+      "options": {
+        "theme": "dracula",
+        "promptStyle": "bubble",
+        "replyStyle": "auto",
+        "tableStyle": "minimal",
+        "codeStyle": "plain",
+        "toolOutput": "full"
+      }
+    }
+  },
   "tui": "fullscreen",
   "prefersReducedMotion": false,
   "showThinkingSummaries": true,
