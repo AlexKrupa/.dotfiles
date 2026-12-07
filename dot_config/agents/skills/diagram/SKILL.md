@@ -57,7 +57,8 @@ edges from 0 in this order: one `linkStyle` line for the added edges, one for th
 ## Syntax
 
 - Standard Mermaid.
-- Quote every node label and every edge label: `id["label"]`, `-->|"label"|`.
+- Quote every node label and every edge label. In `flowchart`: `id["label"]`, `-->|"label"|`.
+  In other types, use the label syntax of the type.
 - Short node ids, full names in the labels.
 - Color only borders and lines, no fill, so that light and dark themes work.
 
