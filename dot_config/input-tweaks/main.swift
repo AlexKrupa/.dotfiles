@@ -38,9 +38,23 @@ struct Press {
     let restingCountAtDown: Int
     let gestureAgeMilliseconds: Double
     var maxTouchCount: Int
+    // Counts all touches, also the touches that the touching filter drops
+    var maxRawTouchCount: Int
+    var maxRestingCount: Int
+    var phases: Set<String> = []
     var fingerCountDelayMilliseconds: Double?
+    var durationMilliseconds: Double?
 }
 var press: Press?
+// Touches that arrive shortly after mouse up still go to the log of the press
+let afterUpWindowSeconds = 0.3
+let touchPhaseNames: [(NSTouch.Phase, String)] = [
+    (.began, "began"),
+    (.moved, "moved"),
+    (.stationary, "stationary"),
+    (.ended, "ended"),
+    (.cancelled, "cancelled"),
+]
 var lastGestureNanoseconds: UInt64 = 0
 var restingCount = 0
 let logDateFormatter: DateFormatter = {
@@ -70,13 +84,30 @@ func logPress(_ press: Press) {
     guard press.button != "left" || reachedFingerCount else { return }
     let verdict = press.button != "middle" && reachedFingerCount ? "SUSPECT" : "ok"
     let fingerCountDelay = press.fingerCountDelayMilliseconds.map(format) ?? "-"
+    let duration = press.durationMilliseconds.map(format) ?? "-"
     log(
         "\(press.button) \(verdict) touchesAtDown=\(press.touchCountAtDown)"
             + " restingAtDown=\(press.restingCountAtDown)"
             + " gestureAgeAtDown=\(format(press.gestureAgeMilliseconds))"
             + " maxTouches=\(press.maxTouchCount) reached\(fingerCount)After=\(fingerCountDelay)"
-            + " duration=\(format(millisecondsSince(press.downNanoseconds)))"
+            + " duration=\(duration) maxRawTouches=\(press.maxRawTouchCount)"
+            + " maxResting=\(press.maxRestingCount) phases=\(press.phases.sorted().joined(separator: ","))"
     )
+}
+
+func phaseNames(_ touches: Set<NSTouch>) -> Set<String> {
+    var names: Set<String> = []
+    for touch in touches {
+        for (phase, name) in touchPhaseNames where touch.phase.contains(phase) {
+            names.insert(name)
+        }
+    }
+    return names
+}
+
+func flushPress() {
+    if let press { logPress(press) }
+    press = nil
 }
 
 func averagePosition(_ touches: Set<NSTouch>) -> CGPoint {
@@ -127,6 +158,9 @@ func handleGesture(_ event: CGEvent) {
     restingCount = touches.filter(\.isResting).count
     if var current = press {
         current.maxTouchCount = max(current.maxTouchCount, touchCount)
+        current.maxRawTouchCount = max(current.maxRawTouchCount, allTouches.count)
+        current.maxRestingCount = max(current.maxRestingCount, allTouches.filter(\.isResting).count)
+        current.phases.formUnion(phaseNames(allTouches))
         if touchCount == fingerCount && current.fingerCountDelayMilliseconds == nil {
             current.fingerCountDelayMilliseconds = millisecondsSince(current.downNanoseconds)
         }
@@ -159,21 +193,27 @@ func handleMouse(_ type: CGEventType, _ event: CGEvent) {
     case .leftMouseDown, .rightMouseDown:
         middleButtonDown = touchCount == fingerCount
         if middleButtonDown { convertToMiddleButton(event, type: .otherMouseDown) }
+        flushPress()
         press = Press(
             button: middleButtonDown ? "middle" : type == .rightMouseDown ? "right" : "left",
             downNanoseconds: uptimeNanoseconds(),
             touchCountAtDown: touchCount,
             restingCountAtDown: restingCount,
             gestureAgeMilliseconds: millisecondsSince(lastGestureNanoseconds),
-            maxTouchCount: touchCount
+            maxTouchCount: touchCount,
+            maxRawTouchCount: touchCount,
+            maxRestingCount: restingCount
         )
     case .leftMouseDragged, .rightMouseDragged:
         if middleButtonDown { convertToMiddleButton(event, type: .otherMouseDragged) }
     case .leftMouseUp, .rightMouseUp:
         if middleButtonDown { convertToMiddleButton(event, type: .otherMouseUp) }
         middleButtonDown = false
-        if let press { logPress(press) }
-        press = nil
+        guard let downNanoseconds = press?.downNanoseconds else { return }
+        press?.durationMilliseconds = millisecondsSince(downNanoseconds)
+        DispatchQueue.main.asyncAfter(deadline: .now() + afterUpWindowSeconds) {
+            if press?.downNanoseconds == downNanoseconds { flushPress() }
+        }
     default:
         break
     }
