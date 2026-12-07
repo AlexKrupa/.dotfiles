@@ -38,7 +38,18 @@ with_timeout() {
   return "$status"
 }
 
-answers() { with_timeout 5 nvim --server "$1" --remote-expr 1 >/dev/null 2>&1; }
+# A key input is a fast request: nvim answers it also at a "Press ENTER" prompt, unlike
+# --remote-expr. A prompt stays after the pane closes, with no UI to dismiss it.
+answers() { with_timeout 5 nvim --server "$1" --remote-send '<Ignore>' >/dev/null 2>&1; }
+
+# Prints the pid of the nvim server of <key>, if it runs. The argument check skips a reused pid.
+server_pid() { # server_pid <key>
+  pid=$(cat "$state/$1.pid" 2>/dev/null) || return 1
+  case $(ps -p "$pid" -o command= 2>/dev/null) in
+    *"--listen $state/$1.sock") printf '%s\n' "$pid" ;;
+    *) return 1 ;;
+  esac
+}
 
 pane_in_tab() { # pane_in_tab <pane> <tab>
   herdr pane get "$1" 2>/dev/null | jq -e --arg tab "$2" '.result.pane.tab_id == $tab' >/dev/null
@@ -71,8 +82,9 @@ show() {
     case $? in
       0) ;;
       124)
-        mux.sh notify "nvim sidebar" "nvim does not answer"
-        exit 1
+        mux.sh notify "nvim sidebar" "nvim does not answer: a new nvim starts"
+        if pid=$(server_pid "$(key "$tab")"); then kill -9 "$pid"; fi
+        rm -f "$sock"
         ;;
       *) rm -f "$sock" ;;
     esac
@@ -82,6 +94,8 @@ show() {
     # process group. macOS has no setsid command.
     (cd "$cwd" && exec perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or die' \
       nvim --headless --listen "$sock") </dev/null >/dev/null 2>&1 &
+    # The subshell and perl exec, so this is the pid of nvim.
+    printf '%s\n' "$!" >"$state/$(key "$tab").pid"
     tries=0
     until answers "$sock"; do
       tries=$((tries + 1))
@@ -118,19 +132,17 @@ open_file() { # open_file <file>
 stop() { # stop <key>
   sock=$state/$1.sock
   if [ -e "$sock" ]; then
-    # Read before the quit: after it, the socket is gone.
-    pid=$(with_timeout 5 nvim --server "$sock" --remote-expr 'getpid()' 2>/dev/null)
     with_timeout 5 nvim --server "$sock" --remote-send '<C-\><C-n>:qa!<CR>' >/dev/null 2>&1
-    if [ -n "$pid" ]; then
-      tries=0
-      while kill -0 "$pid" 2>/dev/null && [ "$tries" -lt 100 ]; do
-        tries=$((tries + 1))
-        sleep 0.1
-      done
-      if kill -0 "$pid" 2>/dev/null; then kill -9 "$pid"; fi
-    fi
   fi
-  rm -f "$sock" "$state/$1.pane"
+  if pid=$(server_pid "$1"); then
+    tries=0
+    while kill -0 "$pid" 2>/dev/null && [ "$tries" -lt 100 ]; do
+      tries=$((tries + 1))
+      sleep 0.1
+    done
+    if kill -0 "$pid" 2>/dev/null; then kill -9 "$pid"; fi
+  fi
+  rm -f "$sock" "$state/$1.pane" "$state/$1.pid"
 }
 
 on_event() {
