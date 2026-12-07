@@ -38,6 +38,8 @@ green.
 | Removed | `-` at the start | dotted (`-.->`) | red `#cf222e`, `classDef removed` |
 | Unchanged | no mark | solid (`-->`) | default |
 
+The edge syntax and the colors are for `flowchart`. Other types use only the `+` and `-` marks.
+
 A diagram of existing code has no marks and no colors.
 
 ## Edge order

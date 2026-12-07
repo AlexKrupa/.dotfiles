@@ -274,10 +274,10 @@ Sections, in this order:
    the implementation details that have high impact. Put links that helped to make the change
    (external docs, internal docs, API reference) inline, next to the change that they explain.
    - Diagrams (optional): if the change adds, removes, or changes relationships between build
-     units or types, add the diagrams. If a review report of the same tip commit exists in
-     `~/.ai/<repo>/reviews/`, copy its "Boundary changes" diagram and its "Structure changes"
-     diagram. The tip is in the report title `# Review: <tip> (vs <parent>)`. Else, draw the
-     diagrams.
+     units or types, add the diagrams. Find a review report in
+     `~/.ai/<repo>/reviews/` with the branch in its title `# Review: <branch> (vs <parent>)`. If
+     its file time is later than the tip commit (`git log -1 --format=%ct`), copy its "Boundary
+     changes" diagram and its "Structure changes" diagram. Else, draw the diagrams.
      **REQUIRED SUB-SKILL:** Use `diagram` to draw them.
    - `### High-impact changes` (optional) at the end of Changes. Use the criteria in
      `~/.config/agents/references/review-guide.md`, section "High-impact changes". Most PRs have none.

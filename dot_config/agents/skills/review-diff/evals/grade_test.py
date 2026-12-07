@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Tests for the report parsers of grade.py. No LLM."""
 import unittest
 
@@ -81,6 +80,15 @@ class BoundaryTest(unittest.TestCase):
         section = SECTION[SECTION.index("```\nVisibility"):]
 
         self.assertEqual(grade.boundary_problems(section, section), [])
+
+    def test_reply_without_text_lines_is_a_problem_when_diagram_has_no_edge(self):
+        section = SECTION.replace(FIRST_EDGE, "").replace(THIRD_EDGE, "").replace(
+            '  payments -->|"+ implementation"| network[":core:network"]\n', ""
+        ).replace('  checkout -->|"implementation"| network\n', "")
+
+        self.assertIn(
+            "final reply does not have the lines", grade.boundary_problems(section, "")
+        )
 
 
 class StructureTest(unittest.TestCase):

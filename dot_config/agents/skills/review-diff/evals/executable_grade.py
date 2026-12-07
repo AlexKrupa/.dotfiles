@@ -106,7 +106,6 @@ ARROWS = {"+": "-->", "-": "-.->", "": "-->"}
 
 
 def code_blocks(section):
-    """Return the mermaid block and the other code block of a section, each or None."""
     blocks = re.findall(r"```(\w*)\n(.*?)```", section, re.DOTALL)
     mermaid = [b for lang, b in blocks if lang == "mermaid"]
     text = [b for lang, b in blocks if lang != "mermaid"]
@@ -194,8 +193,9 @@ def boundary_problems(section, reply):
     if text:
         bad, first = text_problems(text[0])
     if mermaid:
-        mermaid_bad, first = mermaid_problems(mermaid[0])
+        mermaid_bad, edge = mermaid_problems(mermaid[0])
         bad += mermaid_bad
+        first = edge or first
     if first and first not in reply:
         bad.append("final reply does not have the lines")
     return bad
