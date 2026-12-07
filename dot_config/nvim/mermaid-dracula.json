@@ -1,0 +1,30 @@
+{
+  "theme": "base",
+  "themeVariables": {
+    "darkMode": true,
+    "background": "#282a36",
+    "fontFamily": "JetBrains Mono, monospace",
+    "primaryColor": "#44475a",
+    "primaryTextColor": "#f8f8f2",
+    "primaryBorderColor": "#bd93f9",
+    "secondaryColor": "#6272a4",
+    "tertiaryColor": "#343746",
+    "lineColor": "#ff79c6",
+    "textColor": "#f8f8f2",
+    "edgeLabelBackground": "#282a36",
+    "actorBkg": "#44475a",
+    "actorBorder": "#bd93f9",
+    "actorTextColor": "#f8f8f2",
+    "actorLineColor": "#6272a4",
+    "signalColor": "#ff79c6",
+    "signalTextColor": "#f8f8f2",
+    "pie1": "#bd93f9", "pie2": "#ff79c6", "pie3": "#8be9fd", "pie4": "#50fa7b",
+    "pie5": "#ffb86c", "pie6": "#f1fa8c", "pie7": "#ff5555",
+    "pieTitleTextColor": "#f8f8f2",
+    "pieLegendTextColor": "#f8f8f2",
+    "pieSectionTextColor": "#282a36",
+    "pieStrokeColor": "#282a36",
+    "pieOuterStrokeColor": "#282a36",
+    "pieOpacity": "1"
+  }
+}

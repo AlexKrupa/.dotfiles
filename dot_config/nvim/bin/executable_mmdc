@@ -1,0 +1,25 @@
+#!/bin/sh
+# snacks.image runs `mmdc` by name and sizes the image from the PNG density. mmdc writes
+# 72 DPI at any scale, so a sharp, high-scale render shows too large. This wrapper sets the
+# density so that each diagram shows at 0.8 of its size at scale 1, at any render scale.
+set -e
+
+self_dir=$(cd "$(dirname "$0")" && pwd)
+PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vx "$self_dir" | paste -sd: -)
+
+output=''
+scale=1
+previous=''
+for argument in "$@"; do
+  case "$previous" in
+    -o) output=$argument ;;
+    -s) scale=$argument ;;
+  esac
+  previous=$argument
+done
+
+mmdc "$@"
+
+# snacks reads the density number with no unit, and PNG stores density per centimeter.
+density=$(awk -v scale="$scale" 'BEGIN { print 72 * scale / 0.8 }')
+magick mogrify -units PixelsPerCentimeter -density "$density" "$output"
