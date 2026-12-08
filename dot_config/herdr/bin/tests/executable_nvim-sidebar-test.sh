@@ -20,7 +20,8 @@ check() { # check <name> <expected> <actual>
 # $MOCK_TABS, and fails if MOCK_TABS is unset.
 # nvim: the content of the socket file is the state of the server: live, prompt, hung or anything
 # else for no server. At a prompt, only a key input gets an answer, as in a real nvim at a
-# "Press ENTER" prompt. A server start writes live and runs until a quit removes the file.
+# "Press ENTER" prompt. A server start writes $MOCK_START, live by default, and runs until a quit
+# removes the file.
 # mux.sh: pane-cwd prints $tmp/work, tab-split prints w1:p9.
 mkdir -p "$tmp/bin" "$tmp/work"
 cat >"$tmp/bin/herdr" <<'EOF'
@@ -46,7 +47,7 @@ cat >"$tmp/bin/nvim" <<'EOF'
 #!/bin/sh
 if [ "$1 $2" = "--headless --listen" ]; then
   printf 'nvim %s in %s\n' "$*" "$PWD" >>"$MOCK_LOG"
-  echo live >"$3"
+  echo "${MOCK_START:-live}" >"$3"
   while [ -e "$3" ]; do sleep 0.1; done
   exit 0
 fi
@@ -59,6 +60,7 @@ case $(cat "$2" 2>/dev/null) in
 esac
 case "$*" in
   *:qa!*) rm -f "$2" ;;
+  *"--remote-expr v:vim_did_enter") echo 1 ;;
 esac
 EOF
 cat >"$tmp/bin/mux.sh" <<EOF
@@ -83,8 +85,8 @@ reset() {
   mkdir -p "$state"
   for spec in "$@"; do printf '%s\n' "${spec#*=}" >"$state/${spec%%=*}"; done
 }
-# The calls without the pings that wait for a new server.
-calls() { grep -v -- '--remote-send <Ignore>$' "$MOCK_LOG"; }
+# The calls without the pings, which can come before or after the server start in the log.
+calls() { grep -v -e '--remote-send <Ignore>$' -e '--remote-expr v:vim_did_enter$' "$MOCK_LOG"; }
 files() { (cd "$state" && ls | tr '\n' ' '); }
 
 opened="mux.sh tab-split w1:p1 $tmp/work --focus --run exec nvim --remote-ui --server '$sock'"
@@ -171,6 +173,19 @@ check "open with the sidebar open: the sidebar stays" "w1_t1.pane w1_t1.sock " "
 stopped() { # stopped <key>: the stop calls for the socket of <key>
   printf "nvim --server %s --remote-send <C-\\\\><C-n>:qa!<CR>" "$state/$1.sock"
 }
+
+reset
+start=$(date +%s)
+{ MOCK_START=prompt "$script" toggle; code=$?; } 2>/dev/null
+seconds=$(($(date +%s) - start))
+check "toggle with a new server at a startup prompt: exit 1" 1 "$code"
+check "toggle with a new server at a startup prompt: waits 5 s" yes \
+  "$([ "$seconds" -ge 4 ] && [ "$seconds" -le 7 ] && echo yes || echo "no, $seconds s")"
+check "toggle with a new server at a startup prompt: a notification, no pane" "mux.sh pane-cwd w1:p1
+nvim --headless --listen $sock in $tmp/work
+mux.sh notify nvim sidebar nvim does not finish its start
+$(stopped w1_t1)" "$(calls)"
+check "toggle with a new server at a startup prompt: kills the server, no files stay" "" "$(files)"
 
 reset w1_t1.sock=live w1_t1.pane=w1:p9 w1_t2.sock=live
 HERDR_PLUGIN_EVENT=tab.closed "$script" on-event

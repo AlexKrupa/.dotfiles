@@ -96,11 +96,17 @@ show() {
       nvim --headless --listen "$sock") </dev/null >/dev/null 2>&1 &
     # The subshell and perl exec, so this is the pid of nvim.
     printf '%s\n' "$!" >"$state/$(key "$tab").pid"
+    # Waits for the end of the start, unlike answers: an nvim that stops at a prompt in its
+    # start has only part of the configuration. A plugin install in the start can take seconds.
     tries=0
-    until answers "$sock"; do
+    while :; do
+      entered=$(with_timeout 5 nvim --server "$sock" --remote-expr v:vim_did_enter 2>/dev/null)
+      code=$?
+      [ "$entered" = 1 ] && break
       tries=$((tries + 1))
-      if [ "$tries" -ge 50 ]; then
-        mux.sh notify "nvim sidebar" "nvim does not start"
+      if [ "$code" -eq 124 ] || [ "$tries" -ge 300 ]; then
+        mux.sh notify "nvim sidebar" "nvim does not finish its start"
+        stop "$(key "$tab")"
         exit 1
       fi
       sleep 0.1
