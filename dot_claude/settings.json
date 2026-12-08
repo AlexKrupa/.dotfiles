@@ -251,7 +251,7 @@
     "prismantis@local-pins": {
       "options": {
         "theme": "dracula",
-        "promptStyle": "framed",
+        "promptStyle": "wide",
         "replyStyle": "auto",
         "tableStyle": "minimal",
         "codeStyle": "framed",
