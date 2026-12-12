@@ -12,7 +12,7 @@ allowed-tools:
 # handoff
 
 Writes a handoff document, so that a fresh agent can continue the same work. A different task in a
-new worktree is `/work split`, not this skill.
+new worktree is `/work --split`, not this skill.
 
 Input: the skill arguments are optional free text.
 
