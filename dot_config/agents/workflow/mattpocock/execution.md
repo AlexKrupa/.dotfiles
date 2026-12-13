@@ -49,8 +49,8 @@ All modes:
    tip of the work branch. It resolves each conflict itself: it reads the task and the commits of
    both sides, keeps the intent of both, and runs the tests of the changed code. It never uses
    `--abort`. Then it reports done.
-5. When a parallel subagent reports done, cherry-pick its commits onto the work branch, in task order. If
-   the tip moved after its rebase and the cherry-pick conflicts, abort the cherry-pick and ask the
-   same subagent with `SendMessage` to rebase again.
+5. When a parallel subagent reports done, cherry-pick its commits onto the work branch, in task
+   order. If the tip moved after its rebase and the cherry-pick conflicts, abort the cherry-pick
+   and ask the same subagent with `SendMessage` to rebase again.
 6. Remove the worktree and the branch of each merged subagent.
 7. Set the `**Status:**` line, then compute the frontier again. Continue until all tasks are done.
