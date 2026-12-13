@@ -1,0 +1,18 @@
+# Rules of the superpowers adapter
+
+These rules override the Superpowers skills from the entry phase to the end of the work.
+
+- Ignore the mattpocock skills (https://github.com/mattpocock/skills).
+- The design rule of "Workflow" in the user instructions overrides the
+  `superpowers:using-superpowers` and `superpowers:brainstorming` skills.
+- The pipeline overrides the spec review gate and the "No spec file" rule of
+  `superpowers:brainstorming`.
+- The "Review handoff" after the last task of a plan replaces
+  `superpowers:finishing-a-development-branch`.
+- Specs and plans go to `~/.ai/<repo-name>/`, not to `docs/superpowers/{plans,specs}/`.
+- Stacks:
+  - If I ask for a stack, the plan has one. Else it has one branch. If the change is large and has
+    clear split points, suggest a stack in the design. I decide.
+  - A stacked plan has a `## Branches` section. One line for each branch, bottom first:
+    `- <branch name>: tasks <first>-<last>`.
+  - The first task of each branch starts with `git-spice branch create <name> --no-prompt`.
