@@ -79,6 +79,12 @@ vim.api.nvim_create_autocmd('TextYankPost', {
   end,
 })
 
+-- The fsmonitor daemon fails in plugin repos and prints an IPC error,
+-- which Lazy reads as local changes.
+vim.env.GIT_CONFIG_COUNT = '1'
+vim.env.GIT_CONFIG_KEY_0 = 'core.fsmonitor'
+vim.env.GIT_CONFIG_VALUE_0 = 'false'
+
 local lazypath = vim.fn.stdpath 'data' .. '/lazy/lazy.nvim'
 if not (vim.uv or vim.loop).fs_stat(lazypath) then
   local lazyrepo = 'https://github.com/folke/lazy.nvim.git'
