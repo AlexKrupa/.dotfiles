@@ -2,8 +2,9 @@
 
 These rules override the Superpowers skills from the entry phase to the end of the work.
 
-- Do not pick a mattpocock skill (https://github.com/mattpocock/skills) for a workflow phase. If I
-  name one, use it.
+- Do not pick a mattpocock skill for a workflow phase: `grill-with-docs`, `domain-modeling`,
+  `diagnosing-bugs`, `research`, `to-spec`, `to-tickets`, `implement`, `implement-spec`, `tdd`,
+  `codebase-design`. If I name one, use it.
 - The design rule of "Workflow" in the user instructions overrides the
   `superpowers:using-superpowers` and `superpowers:brainstorming` skills.
 - The pipeline overrides the spec review gate and the "No spec file" rule of
