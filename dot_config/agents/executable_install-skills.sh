@@ -88,8 +88,18 @@ case $set_name in
     android_set remove_global
 
     # https://github.com/mattpocock/skills
-    # grill-me only calls grilling.
-    install mattpocock/skills grilling grill-me
+    # grill-me only calls grilling. The other skills are for the mattpocock workflow adapter.
+    install mattpocock/skills grilling grill-me \
+      grill-with-docs \
+      domain-modeling \
+      diagnosing-bugs \
+      research \
+      to-spec \
+      to-tickets \
+      implement \
+      implement-spec \
+      tdd \
+      codebase-design
     ;;
   android)
     git_dir=$(git rev-parse --path-format=absolute --git-dir 2>/dev/null) || {

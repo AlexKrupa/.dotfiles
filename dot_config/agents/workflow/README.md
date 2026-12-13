@@ -1,12 +1,25 @@
 # Workflow adapters
 
-Each folder here is an adapter for one workflow plugin. The `workflow.adapter` key of the watchd
-config has the name of the active folder (default `superpowers`). Read it with
-`watchd config get workflow.adapter`. Each adapter folder has the same file names:
+Each folder here is an adapter for one workflow plugin:
+
+- `superpowers`: https://github.com/obra/superpowers, the Claude Code plugin.
+- `mattpocock`: https://github.com/mattpocock/skills. `install-skills.sh` installs its skills.
+
+The `workflow.adapter` key of the watchd config has the name of the active folder (default
+`superpowers`). Read it with `watchd config get workflow.adapter`. To use another adapter in one
+repo, set the key in the `.watchd.toml` of the main worktree:
+
+```toml
+[workflow]
+adapter = "mattpocock"
+```
+
+Each adapter folder has the same file names:
 
 | File | Reader | Required |
 | --- | --- | --- |
 | `phases.toml` | the agent: skill of each phase | yes |
+| `rules.md` | the agent, before the entry phase: overrides of the plugin skills | yes |
 | `execution.sh` | `exec.sh`: `modes`, `execution_skill`, `execution_end` | yes |
 | `execution.md` | the `exec` agent: plan handoff, end of execution, rule to pick a mode | yes |
 | `progress.sh` | watchd: `<plan>` prints `N M`, or nothing | no |

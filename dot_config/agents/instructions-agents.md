@@ -44,11 +44,13 @@
 | kind | What sort of work is it? | `change`, `problem`, `question` |
 | entry phase | How does the work start? | `design` (change), `diagnose` (problem), `probe` (question) |
 | phase | Where is the work now? | `design`, `diagnose`, `probe`, `spec`, `plan`, `implement`, `review`, `pr-draft`, `report`, `watching`, `stopped`, `done` |
-| size | How much process? | trivial, bounded, architectural |
+| size | How much process? | `trivial`, `bounded`, `architectural` |
 
 The skills of each phase are in `phases.toml` of the active adapter,
 `~/.config/agents/workflow/<adapter>/`. `watchd config get workflow.adapter` prints `<adapter>`.
-The `exec` skill runs the plan execution and the review.
+Before the entry phase, read `rules.md` of the adapter. Its rules override the skills and the
+SessionStart hooks of all workflow plugins. The `exec` skill runs the plan execution and the
+review.
 
 - `classify`: pick the kind from the `/work` prompt. If the kind is not obvious, ask me. Record it
   with `watchd kind <kind>`. A route sets the kind with no question.
@@ -83,23 +85,6 @@ The `exec` skill runs the plan execution and the review.
 - Git: make commits (vertical slices). The `draft-pr` file is permitted.
 - After the last task of a plan execution, in place of the final review and the finish of the
   plugin: read `~/.config/agents/skills/exec/SKILL.md`, section "Review handoff", and follow it
-
-#### Workflow plugin: Superpowers
-
-These rules override the Superpowers skills.
-
-- The design rule of "Workflow" overrides the `superpowers:using-superpowers` and
-  `superpowers:brainstorming` skills.
-- The pipeline overrides the spec review gate and the "No spec file" rule of
-  `superpowers:brainstorming`.
-- The "Review handoff" after the last task of a plan replaces
-  `superpowers:finishing-a-development-branch`.
-- Specs and plans go to `~/.ai/<repo-name>/`, not to `docs/superpowers/{plans,specs}/`.
-- If I ask for a stack, the plan has one. Else it has one branch. If the change is large and has
-  clear split points, suggest a stack in the design. I decide.
-- A stacked plan has a `## Branches` section. One line for each branch, bottom first:
-  `- <branch name>: tasks <first>-<last>`.
-- The first task of each branch starts with `git-spice branch create <name> --no-prompt`.
 
 ### Shorthand
 

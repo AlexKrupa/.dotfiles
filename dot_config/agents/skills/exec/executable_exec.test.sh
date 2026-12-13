@@ -165,6 +165,15 @@ check "needs no mode with a single-mode adapter: command" \
   "/single:skill $plan Single end. Then read $here/SKILL.md, section \"Review handoff\", and follow it with review effort medium." \
   "$(got | tail -1)"
 
+ln -s "$here/../../workflow/mattpocock" "$tmp/workflow/mattpocock"
+MOCK_ADAPTER=mattpocock "$script" native high medium "$plan" >/dev/null 2>&1; code=$?
+check "mattpocock native: exit 0" 0 "$code"
+check "mattpocock native: implement command" "/implement $plan" "$(got | tail -1 | cut -d' ' -f1-2)"
+MOCK_ADAPTER=mattpocock "$script" subagent high medium "$plan" >/dev/null 2>&1; code=$?
+check "mattpocock subagent: exit 0" 0 "$code"
+check "mattpocock subagent: implement-spec command" "/implement-spec $plan" \
+  "$(got | tail -1 | cut -d' ' -f1-2)"
+
 mismatch="$tmp/workflow/mismatch"
 mkdir -p "$mismatch"
 cat >"$mismatch/execution.sh" <<'EOF2'
