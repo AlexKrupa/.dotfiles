@@ -39,12 +39,12 @@ All modes:
 
 `subagent` mode, in place of the steps of `implement-spec`:
 
-1. The frontier is the tasks that are not done and whose blocking tasks are all done. No task of
-   the frontier blocks another, so they can run in parallel.
-2. If the frontier has one task, give it to a new subagent on the work branch, with no worktree.
-3. If the frontier has 2 or more tasks, start one new subagent for each, in the background, with
-   the Agent tool and `isolation: "worktree"`. There is no integration branch and no merger
-   subagent.
+1. The frontier is the tasks that are not done, that no subagent works on, and whose blocking
+   tasks are all done. No task of the frontier blocks another, so they can run in parallel.
+2. If the frontier has one task and no other subagent runs, give the task to a new subagent on the
+   work branch, with no worktree.
+3. Else, start one new subagent for each task of the frontier, in the background, with the Agent
+   tool and `isolation: "worktree"`. There is no integration branch and no merger subagent.
 4. Each parallel subagent runs `tdd`, commits in its worktree, then rebases its branch onto the
    tip of the work branch. It resolves each conflict itself: it reads the task and the commits of
    both sides, keeps the intent of both, and runs the tests of the changed code. It never uses

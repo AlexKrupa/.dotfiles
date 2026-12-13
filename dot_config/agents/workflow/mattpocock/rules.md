@@ -5,7 +5,7 @@ phase to the end of the work.
 
 - Ignore the Superpowers skills and the Superpowers SessionStart hook.
 - If the Skill tool refuses a skill because of `disable-model-invocation`, read
-  `SKILL.md` of the skill in the skills folder of the harness and follow it. In Claude Code, the
+  `SKILL.md` of the skill in the skills folder of the agent tool and follow it. In Claude Code, the
   folder is `~/.claude/skills/<name>/`.
 - There is no issue tracker. Do not run `/setup-matt-pocock-skills`. "Publish to the issue
   tracker" means: save the file in `~/.ai/<repo-name>/`.
@@ -17,9 +17,12 @@ phase to the end of the work.
   - Architectural size: the template of `to-spec`.
   - Agree on the test seams in the design, not after it.
 - `to-tickets`:
-  - One plan file, not one file per ticket. Each ticket is a section:
+  - One plan file, not one file per ticket. The plan starts with a `**Spec:** <spec path>` line.
+    Each ticket is a section:
 
     ```markdown
+    **Spec:** <spec path>
+
     ### Task <N>: <title>
 
     **Blocked by:** <task numbers, or None>
