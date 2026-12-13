@@ -22,6 +22,9 @@ PR description and the CI state.
 At the start, run `watchd role bump`. It sets the role of the current worktree. The herdr sidebar
 shows it, and the watch of the PR gets the role `bump` from it. Outside a git repo, it does nothing.
 
+Then run `watchd kind change`. It sets the work kind of the worktree. Outside a git repo, it does
+nothing.
+
 ## Steps
 
 1. Find the bump. The skill arguments can be a PR URL, a branch, a commit, or free text.

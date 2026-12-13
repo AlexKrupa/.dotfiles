@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Usage: exec.sh [--fresh] <subagent|native> <effort> <review-effort> <plan-path>
+# Usage: exec.sh [--fresh] [<mode>] <effort> <review-effort> <plan-path>
+#        <mode> is one of the `modes` of the adapter. With a single mode, leave it out.
 #        exec.sh review <effort> <plan-or-spec-path>
 # Starts bin/after-turn.sh detached. After this agent turn, it sets the effort and submits a
 # command with the absolute plan path:
-# - Execution: the execution command of workflow/adapter.sh, with a sentence that replaces the
-#   final review of the skill with the review handoff. With --fresh, it first clears the session, with the plan file name as the
-#   old title.
+# - Execution: the execution command of the adapter, with a sentence that replaces the
+#   final review of the skill with the review handoff. With --fresh, it first clears the session,
+#   with the plan file name as the old title.
 # - Review: `/exec review <plan or spec>`. It always clears the session first.
 # In a nono sandbox (NONO_CAP_FILE is set), prints the result line, then runs the helper in the
 # foreground. The agent runs the script as a background task there.
@@ -15,11 +16,21 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd -P)
 bin=$here/../../bin
 AFTER_TURN=${AFTER_TURN:-$bin/after-turn.sh}
-# shellcheck source=workflow/adapter.sh
-source "$here/workflow/adapter.sh"
 
 die() { echo "exec: $1" >&2; exit 1; }
-usage="usage: exec.sh [--fresh] <subagent|native> <effort> <review-effort> <plan-path>
+
+if [[ -z ${WORKFLOW_DIR:-} ]]; then
+  adapter=$(watchd config get workflow.adapter) || die "cannot read workflow.adapter from the watchd config"
+  WORKFLOW_DIR=$HOME/.config/agents/workflow/$adapter
+fi
+workflow=$WORKFLOW_DIR
+[[ -d $workflow ]] || die "no adapter folder at $workflow"
+# shellcheck source=../../workflow/superpowers/execution.sh
+source "$workflow/execution.sh"
+
+# shellcheck disable=SC2154
+usage="usage: exec.sh [--fresh] [<mode>] <effort> <review-effort> <plan-path>
+       <mode> is one of: $modes. With a single mode, leave it out.
        exec.sh review <effort> <plan-or-spec-path>"
 
 check_effort() {
@@ -38,9 +49,18 @@ if [[ ${1:-} == review ]]; then
 else
   fresh=
   if [[ ${1:-} == --fresh ]]; then fresh=1; shift; fi
-  [[ $# -eq 4 ]] || die "$usage"
-  mode=$1 effort=$2 review_effort=$3 plan=$4
-  skill=$(execution_skill "$mode") || die "mode must be subagent or native, not '$mode'"
+  read -ra mode_list <<<"$modes"
+  if [[ ${#mode_list[@]} -eq 1 ]]; then
+    mode=${mode_list[0]}
+  else
+    [[ $# -eq 4 ]] || die "$usage"
+    mode=$1
+    shift
+    [[ " $modes " == *" $mode "* ]] || die "mode must be one of: $modes, not '$mode'"
+  fi
+  [[ $# -eq 3 ]] || die "$usage"
+  effort=$1 review_effort=$2 plan=$3
+  skill=$(execution_skill "$mode") || die "the adapter has no execution skill for mode '$mode'"
   check_effort "$effort"
   check_effort "$review_effort"
 fi

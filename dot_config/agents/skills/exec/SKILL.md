@@ -4,18 +4,20 @@ description: >-
   Use when the user runs /exec after a plan handoff of the workflow plugin. Also use when the
   workflow pipeline starts a saved plan, when a plan execution or a bounded change ends, and for
   `/exec review <plan or spec>`.
-argument-hint: "[keep] [subagent | native] [low | medium | high | xhigh | max] [review <effort>]"
+argument-hint: "[keep] [mode] [low | medium | high | xhigh | max] [review <effort>]"
 disable-model-invocation: true
 allowed-tools:
   - Bash(${CLAUDE_SKILL_DIR}/exec.sh *)
-  - Bash(${CLAUDE_SKILL_DIR}/workflow/open-findings.sh *)
+  - Bash(watchd config get workflow.adapter)
+  - Bash(~/.config/agents/workflow/*/open-findings.sh *)
 ---
 
 # exec
 
 Runs a plan of the workflow plugin in two phases. Each phase has its own session in the same
-multiplexer pane. `workflow/adapter.md` in the skill folder has every part that depends on the
-plugin: the plan handoff, the execution skills, the end of the execution, and the open findings.
+multiplexer pane. `execution.md` in the adapter folder `~/.config/agents/workflow/<adapter>/`
+has every part that depends on the plugin: the plan handoff, the execution skills, the end of the
+execution, and the open findings. Get `<adapter>` with `watchd config get workflow.adapter`.
 
 1. Execution: implements the plan. A helper script sets the effort and submits the execution
    command of the adapter with the plan path. The script first clears this agent session, unless the
@@ -36,7 +38,7 @@ There are three callers:
 - The prompt is `/exec review <plan or spec>`. Read `review.md` in the skill folder and follow it
   with the path. Do not do the other sections of this file.
 
-Input: the skill arguments can contain `keep`, a mode (`subagent` or `native`), an effort level,
+Input: the skill arguments can contain `keep`, a mode of the adapter, an effort level,
 and `review <effort>`. All are optional.
 
 ## Prerequisites
@@ -45,17 +47,13 @@ The session runs in a herdr pane or a Rex pane. The script checks it.
 
 ## Steps
 
-1. Plan path. Read `workflow/adapter.md`. Find the last plan handoff in the conversation. In the
-   pipeline, use the plan that the plan skill saved in this session. If there is no plan path, reply "No plan handoff in this conversation."
-   and stop. Else, read the plan.
-2. Mode. If the skill arguments have a mode, use it. Else, ignore the recommendation in the
-   handoff, and use the first rule that matches:
-   1. The plan and the code that it touches fit in the context that the execution has, with
-      space left: `native`. Estimate the size from the plan. Do not read the code for this.
-      - Without `keep`, the execution has a full session with only the plan in it. Thus
-        `native` can run a longer plan than the planning session assumed.
-      - With `keep`, the execution has only the context that is left in this session.
-   2. Else: `subagent`.
+1. Plan path. Run `watchd config get workflow.adapter` to get `<adapter>`. Read
+   `~/.config/agents/workflow/<adapter>/execution.md`. Find the last plan handoff
+   in the conversation. In the pipeline, use the plan that the plan skill saved in this session. If
+   there is no plan path, reply "No plan handoff in this conversation." and stop. Else, read the
+   plan.
+2. Mode. Read the mode rule in `execution.md`. If the `modes` of `execution.sh` has one mode, skip
+   this step.
 3. Effort. If the skill arguments have an effort, use it. Else, use these rules. The plan did the
    design, so the executor needs less reasoning:
    - `medium`: most steps are exact. They give the full code, or a mechanical edit at a named
@@ -71,8 +69,10 @@ The session runs in a herdr pane or a Rex pane. The script checks it.
 6. Run the script. Add `--fresh` unless the skill arguments have `keep`:
 
    ```sh
-   <skill folder>/exec.sh [--fresh] <subagent|native> <effort> <review effort> '<plan path>'
+   <skill folder>/exec.sh [--fresh] [<mode>] <effort> <review effort> '<plan path>'
    ```
+
+   With a single-mode adapter, leave out `<mode>`.
 
    In a `nono` sandbox, run it as a background task. `nono` blocks `herdr` calls from a detached
    helper. There, the script runs its helper in the foreground of the background task. Then read
@@ -80,16 +80,17 @@ The session runs in a herdr pane or a Rex pane. The script checks it.
    `<label> - <effort> - <plan>` is exit `0`. A line that starts with `exec:` is exit `1`.
 
    If the script exits `1` with "exec: this session does not run in a multiplexer pane", use the
-   execution skill of the mode from `workflow/adapter.md` in this session, with the plan path.
-   Before that, tell it in one line: "No multiplexer pane: the plan runs in this session,
-   with the effort of this session." After the last task, do the end of execution of the adapter.
-   Then do "Review handoff". This fallback ends the
-   steps. Do not do step 7.
+   execution skill of the mode from `~/.config/agents/workflow/<adapter>/execution.md` in this
+   session, with the plan path. Before that, tell it in one line: "No multiplexer pane: the plan
+   runs in this session, with the effort of this session." After the last task, do the end of
+   execution of the adapter. Then do "Review handoff". This fallback ends the steps. Do not do
+   step 7.
 7. Report the result, then end the turn. The script waits until the turn ends, so the turn has no
    more tool calls after the report.
    - Exit `0`: the stdout line, then one line per decision: `Mode: <mode> - <how>.`,
-     `Effort: <effort> - <how>.`, and `Review effort: <effort> - <how>.` For each decision,
-     `<how>` is "from the argument" or "<reason>". Each reason is one sentence. Then, without
+     `Effort: <effort> - <how>.`, and `Review effort: <effort> - <how>.` With a single-mode
+     adapter, leave out the `Mode:` line. For each decision, `<how>` is "from the argument" or
+     "<reason>". Each reason is one sentence. Then, without
      `keep`: "This session clears after this turn." With `keep`: "The plan command starts after
      this turn." Then: "Do not type in this pane until the plan command shows."
    - Exit `1`: the stderr text, word for word.

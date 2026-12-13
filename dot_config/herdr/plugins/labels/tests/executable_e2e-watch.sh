@@ -63,7 +63,7 @@ printf '[init]\n\tdefaultBranch = main\n' >"$tmp/gitconfig"
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=$tmp/gitconfig
 git init -q "$tmp/app"
 git -C "$tmp/app" remote add origin https://gitlab.example.com/group/app.git
-echo '{"review": "R", "started": "s", "watching": "w", "stopped": "x", "done": "d"}' \
+echo '{"theirs": "R", "watching": "w", "stopped": "x", "done": "d"}' \
   >"$tmp/glyphs.json"
 
 # client <watchd argument>...: a watchd client in the workspace. The first client starts the
@@ -116,12 +116,12 @@ workspace=$(HERDR_SOCKET_PATH=$socket herdr workspace create --cwd "$tmp/app" \
   | jq -r .result.root_pane.workspace_id)
 
 # The first client starts the daemon with the fake forge, before the `watchd` plugin can.
-client role review
+client role theirs
 
 start env HERDR_SOCKET_PATH="$socket" XDG_STATE_HOME="$tmp/state" WATCHD="$watchd" \
   "$watch_plugin/watch.sh" watch
 
-check "a review with no watch is started" "R s" "$(wait_glyphs "R s")"
+check "a review with no watch has no phase" "R" "$(wait_glyphs "R")"
 
 session one
 check "a watch start shows watching" "R w" "$(wait_glyphs "R w")"

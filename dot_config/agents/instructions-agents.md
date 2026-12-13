@@ -37,21 +37,46 @@
 
 #### Workflow
 
-The workflow has these steps: design, spec, plan, execution, review. A workflow plugin gives the
-skills for the first four steps. The `exec` skill runs the execution and the review. Its adapter
-for the plugin is `~/.config/agents/skills/exec/workflow/`.
+| Term | Question | Values |
+| --- | --- | --- |
+| workspace | What is the workspace for? | `hub`, `work` |
+| ownership | Whose code is it? | `mine` (I push), `theirs` (I give feedback) |
+| kind | What sort of work is it? | `change`, `problem`, `question` |
+| entry phase | How does the work start? | `design` (change), `diagnose` (problem), `probe` (question) |
+| phase | Where is the work now? | `design`, `diagnose`, `probe`, `spec`, `plan`, `implement`, `review`, `pr-draft`, `report`, `watching`, `stopped`, `done` |
+| size | How much process? | trivial, bounded, architectural |
 
+The skills of each phase are in `phases.toml` of the active adapter,
+`~/.config/agents/workflow/<adapter>/`. `watchd config get workflow.adapter` prints `<adapter>`.
+The `exec` skill runs the plan execution and the review.
+
+- `classify`: pick the kind from the `/work` prompt. If the kind is not obvious, ask me. Record it
+  with `watchd kind <kind>`. A route sets the kind with no question.
+- The kind picks the entry phase. The entry phase ends with a decision of the size.
 - Do a design in these cases only: I ask to brainstorm, I ask for a design, or the work is larger
-  than one session. For a change to a few files, implement it directly.
-- Spec-to-draft pipeline: after I approve the design in the conversation, run these steps with no
-  stop, unless I say otherwise.
-  1. Save the spec. On the bounded path, the spec is short: goal, approach, files, tests. Do not ask
-     me to review it. Ask only about content that the conversation did not agree on.
-  2. Architectural path:
+  than one session. A change to a few files is trivial: implement it directly.
+- Sizes:
+  - Trivial: no spec. Run the review only after I approve it.
+  - Bounded: a spec and no plan.
+  - Architectural: a spec and a plan.
+- For a problem, the diagnosis is the spec: cause, fix, and regression test in one file.
+- `mine` work ends with a PR. If it has no code, it ends with a report in
+  `~/.ai/<repo-name>/reports/`. `theirs` work ends with feedback.
+- If a PR exists, skip `pr-draft`.
+- The kind can change until a spec or a report exists. After that, only I change it. A question
+  that leads to code starts a new work. If I ask, the same work continues as a `change` from
+  `design`.
+- A test that fails during `implement` does not change the kind.
+- Spec-to-draft pipeline: after I approve the design or the diagnosis in the conversation, run
+  these steps with no stop, unless I say otherwise.
+  1. Save the spec. For a bounded size, the spec is short: goal, approach, files, tests. A diagnosis
+     is saved as the spec with its own content: cause, fix, regression test. Do not ask me to
+     review it. Ask only about content that the conversation did not agree on.
+  2. Architectural:
      1. Write the plan. Do not ask for a plan review or an execution mode.
      2. Read `~/.config/agents/skills/exec/SKILL.md` and follow it with the saved plan
      3. `exec` does the review and the PR draft
-  3. Bounded path:
+  3. Bounded:
      1. Implement the spec with commits, with no plan
      2. Read `~/.config/agents/skills/exec/SKILL.md`, section "Review handoff", and follow it with
         the spec path. A fresh session does the review and the PR draft.
@@ -63,12 +88,12 @@ for the plugin is `~/.config/agents/skills/exec/workflow/`.
 
 These rules override the Superpowers skills.
 
-- The design is `superpowers:brainstorming`. The design rule of "Workflow" overrides the
-  `superpowers:using-superpowers` and `superpowers:brainstorming` skills.
+- The design rule of "Workflow" overrides the `superpowers:using-superpowers` and
+  `superpowers:brainstorming` skills.
 - The pipeline overrides the spec review gate and the "No spec file" rule of
   `superpowers:brainstorming`.
-- The plan is `superpowers:writing-plans`.
-- The finish of the plugin is `superpowers:finishing-a-development-branch`.
+- The "Review handoff" after the last task of a plan replaces
+  `superpowers:finishing-a-development-branch`.
 - Specs and plans go to `~/.ai/<repo-name>/`, not to `docs/superpowers/{plans,specs}/`.
 - If I ask for a stack, the plan has one. Else it has one branch. If the change is large and has
   clear split points, suggest a stack in the design. I decide.
@@ -288,6 +313,7 @@ plugin.
 Layout:
 
 - `reviews/` - code reviews (`YYYY-MM-DD-<...>.md`)
+- `reports/` - `YYYY-MM-DD-<optional-ticket-id>-<topic>.md`
 - `plans/` - `YYYY-MM-DD-<optional-ticket-id>-<feature-name>.md`
 - `specs/` - `YYYY-MM-DD-<optional-ticket-id>-<topic>-design.md`
 

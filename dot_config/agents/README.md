@@ -97,6 +97,11 @@ folder in `integrations/`.
   checks, and the client commands. `watchd/build.sh` builds it and installs it to
   `~/.local/bin/watchd`. `hub`, `draft-pr`, `review-pr`, `bump`, and `debug-gitlab` use it.
   `watchd/integrations/` has the Claude Code plugin, the herdr plugin, and the Rex watch pane.
+- `workflow/` - one adapter folder for each workflow plugin (`workflow/superpowers/`). The adapter
+  has the skill of each phase (`phases.toml`), the modes of `exec` (`execution.sh`,
+  `execution.md`), and optional scripts for the plan progress (`progress.sh`) and the open findings
+  (`open-findings.sh`). The `workflow.adapter` key of the watchd config picks the folder. See
+  `workflow/README.md`.
 - `bin/watch/watch-lib.sh` - the sleep, wake, and network rules of `skills/hub/hub-retry.sh`.
 - `references/` - the rules that two or more skills read by absolute path
   (`~/.config/agents/references/...`). The installers do not make symlinks for them.

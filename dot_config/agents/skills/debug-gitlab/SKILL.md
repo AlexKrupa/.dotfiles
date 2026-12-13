@@ -13,13 +13,10 @@ allowed-tools:
 # debug-gitlab
 
 This skill finds the root cause of a failed GitLab pipeline, job, or merge request. It does not
-change GitLab. The output is one Markdown report in the reply. If the log names a code fix, the
-skill applies and commits the fix after the analysis.
+change GitLab. The output is one Markdown report in the reply. The skill also saves the diagnosis
+as a file, see "Diagnosis file".
 
 An empty argument means "the failed pipeline on the current branch".
-
-At the start, run `watchd role debug`. It sets the role of the current worktree for the herdr
-sidebar. Outside a git repo, it does nothing.
 
 ## Prerequisites
 
@@ -35,12 +32,12 @@ GL=~/.config/agents/bin/gitlab-pipeline.sh; "$GL" check
 line for each check:
 
 - `git-repo` - fails with "not in a git repo". The skill needs the repo to find the current branch
-  and for the optional checkout step.
+  and for the checkout step of the repo-context analysis.
 - `glab` / `jq` - fails if the tool is missing. The helper uses `jq` to select JSON fields.
 - `glab-auth` - fails with "glab not authenticated, run `glab auth login`".
 - `GITLAB_API_TOKEN: present|absent` - a note only. `trace` and `signals` use the token for a
   `curl` fallback when `glab api` cannot get to the project.
-- `worktree: clean|dirty` - a note only. Only the optional checkout and fix steps stop on a dirty
+- `worktree: clean|dirty` - a note only. Only the checkout step stops on a dirty
   tree.
 
 Exit code `4` means that a prerequisite failed. Show the printed line to the user and stop.
@@ -187,32 +184,19 @@ For a job that step 1 closed without analysis, use the script `verdict`:
 
 ## Suggested next step
 
-<one short paragraph: retry command, "fix committed as <sha>", or "wait for upstream X">
+<one short paragraph: retry command, "the path of the diagnosis file", or "wait for upstream X">
 ````
 
-## Optional fix flow
+## Diagnosis file
 
-Use this flow only when the verdict is `fix needed in repo` and the log gives sufficient data to
-name the fix. If you must examine the repo, go to "Repo-context analysis".
+Save the diagnosis in one file: the cause, the fix, and the regression test. Follow the name rules
+of the `~/.ai/` section of the user instructions. Get `<repo-name>` from
+`~/.config/agents/bin/repo-slug.sh`.
 
-1. Run `git status --porcelain`. If the output is not empty, stop and tell the user. Do not stash.
-2. Select the fix branch from the table below.
-3. Make the edit with the edit tools, not with shell `sed`.
-4. Commit the fix with a one-line conventional commit message. Use
-   `git-spice commit create -m <msg> --no-prompt`.
-5. If the request asks for a fix and the branch is on the remote, push. Else, do not push.
-6. In the reply, give the commit SHA and the diff.
+- A fix is needed in the repo: `~/.ai/<repo-name>/specs/YYYY-MM-DD-<optional-ticket-id>-<topic>-design.md`.
+- The cause is outside the repo: `~/.ai/<repo-name>/reports/YYYY-MM-DD-<optional-ticket-id>-<topic>.md`.
 
-| Source branch state                                | Action                                                                                                                                  |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| The failed pipeline is on trunk, the current branch is not trunk, and it has no commits above trunk | Edit in place. Do not check out a branch. The other rows and the checkout of "Repo-context analysis" do not apply. |
-| Checked out, the user is the majority author       | Edit in place.                                                                                                                          |
-| On `main` or trunk                                 | Create `fix/<short-cause>` from trunk and check it out. Use `git-spice branch create <name> --target <trunk> --no-commit --no-prompt`. Use the repo convention if `CONTRIBUTING.md` or `.gitlab/` has one. |
-| Not checked out, the user is the majority author   | Check it out as in "Repo-context analysis", then edit in place.                                                                         |
-| The user is not the majority author                | Refuse. Print "branch belongs to @<author>; ask before fixing" and stop.                                                                |
-
-To find the first row, run `git rev-list --count origin/<trunk>..HEAD`. The output `0` means that
-the current branch has no commits above trunk.
+The skill does not change the repo. The next phase of the work does.
 
 ## Repo-context analysis (when the log is not sufficient)
 
@@ -231,9 +215,8 @@ trunk, do not check out. Start at step 4 in the current worktree.
 
 ## Hard constraints
 
-- No amends or rebases. Commit and push only as "Optional fix flow" tells. Only two checkouts are
-  permitted: the source branch of the failed pipeline ("Repo-context analysis") and a new
-  `fix/<short-cause>` branch ("Optional fix flow").
+- No commits, amends, rebases, or pushes. Only one checkout is permitted: the source branch of the
+  failed pipeline ("Repo-context analysis").
 - No `glab ci retry`, `glab ci cancel`, `glab mr create / update / merge / approve / note`, and no
   `glab issue` write subcommands.
 - No API `POST`, `PUT`, or `DELETE`.
@@ -247,7 +230,6 @@ trunk, do not check out. Start at step 4 in the current worktree.
   come first.
 - You do not resolve the MR because the user gave a job URL. Always show the pipeline and the MR.
 - You put more than about 20 lines of trace for one failure into the report.
-- You push, and the request did not ask for a fix.
 - You check out a branch and do not tell the user. Always tell the user and make sure that the
   worktree is clean first.
 - You use `flaky` with no log evidence. If you are not sure, use `code` or `infra`.

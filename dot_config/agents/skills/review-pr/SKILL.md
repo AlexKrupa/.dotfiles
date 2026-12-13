@@ -79,8 +79,11 @@ This is not an error.
 
 ## Workflow
 
-At the start, run `watchd role review`. It sets the role of the current worktree for the herdr
+At the start, run `watchd role theirs`. It sets the role of the current worktree for the herdr
 sidebar. Outside a git repo, it does nothing.
+
+Then run `watchd kind change`. It sets the work kind of the worktree. Outside a git repo, it does
+nothing.
 
 1. Run `"$FMR" preflight`. If the exit code is not `0`, show the line and stop.
 2. `"$FMR" resolve "<input>"` - get `iid`, `source_branch`, `target_branch`, `project_path`, and
