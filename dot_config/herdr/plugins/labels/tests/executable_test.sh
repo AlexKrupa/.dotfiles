@@ -164,33 +164,33 @@ check "role only: no phase" "2 R" "$(slot wB "$(watch '{"watch_role": "theirs"}'
 check "own work with no watch: no phase" "2 M" "$(slot wB "$(watch '{"watch_role": "mine"}')")"
 check "hub with no watch: no phase" "2 H" "$(slot wB "$(watch '{"watch_role": "hub"}')")"
 check "watching with status: first status glyph" "2 M w F" "$(slot wB "$(watch \
-  '{"watch_role": "mine", "watch_stage": "watching", "watch_status": "pipeline-failed,unaddressed"}')")"
+  '{"watch_role": "mine", "watch_phase": "watching", "watch_status": "pipeline-failed,unaddressed"}')")"
 check "done with status: first status glyph" "2 M d F" "$(slot wB "$(watch \
-  '{"watch_role": "mine", "watch_stage": "done", "watch_status": "pipeline-failed"}')")"
+  '{"watch_role": "mine", "watch_phase": "done", "watch_status": "pipeline-failed"}')")"
 check "role set again during a watch keeps the phase" "2 R w" "$(slot wB "$(watch \
-  '{"watch_role": "theirs", "watch_stage": "watching"}')")"
+  '{"watch_role": "theirs", "watch_phase": "watching"}')")"
 check "slot 10 and up: glyphs only" "M w" "$(slot w11 '.result.snapshot.workspaces +=
   [range(5; 12) | {workspace_id: "w\(.)", number: .}]
-  | .result.snapshot.workspaces[-1].tokens = {watch_role: "mine", watch_stage: "watching"}')"
+  | .result.snapshot.workspaces[-1].tokens = {watch_role: "mine", watch_phase: "watching"}')"
 check "a value with no glyph shows nothing" "2 M" "$(slot wB "$(watch \
-  '{"watch_role": "mine", "watch_stage": "unknown"}')")"
+  '{"watch_role": "mine", "watch_phase": "unknown"}')")"
 check "a written idx is not written again" "" "$(slot wB "$(watch \
   '{"idx": "2 M", "watch_role": "mine"}')")"
 agent='.result.snapshot.agents = [{pane_id: "wB:p1", workspace_id: "wB"}]'
 check "an agent with no role: no glyph" "2" "$(slot wB "$agent")"
 work() { jq -r --argjson glyphs "$glyphs" 'include "work" {search: "../"}; work_glyphs($glyphs)' <<<"$1"; }
 check "glyphs: stack after role" "R S w" \
-  "$(work '{"watch_role": "theirs", "watch_stage": "watching", "watch_stack": "1"}')"
+  "$(work '{"watch_role": "theirs", "watch_phase": "watching", "watch_stack": "1"}')"
 check "glyphs: stack first with no role" "S" "$(work '{"watch_stack": "1"}')"
 check "glyphs: ownership, stack, kind, phase, status" "M S P s F" \
-  "$(work '{"watch_role": "mine", "watch_stack": "1", "watch_kind": "problem", "watch_stage": "spec",
+  "$(work '{"watch_role": "mine", "watch_stack": "1", "watch_kind": "problem", "watch_phase": "spec",
     "watch_status": "pipeline-failed,unaddressed"}')"
 check "glyphs: a change has no kind glyph" "M s" \
-  "$(work '{"watch_role": "mine", "watch_kind": "change", "watch_stage": "spec"}')"
+  "$(work '{"watch_role": "mine", "watch_kind": "change", "watch_phase": "spec"}')"
 check "glyphs: local conflict with no status" "M X" \
   "$(work '{"watch_role": "mine", "watch_conflict": "1"}')"
 check "glyphs: status wins over local conflict" "M w F" \
-  "$(work '{"watch_role": "mine", "watch_stage": "watching", "watch_status": "pipeline-failed", "watch_conflict": "1"}')"
+  "$(work '{"watch_role": "mine", "watch_phase": "watching", "watch_status": "pipeline-failed", "watch_conflict": "1"}')"
 check "glyphs: the first status value only" "M F" \
   "$(work '{"watch_role": "mine", "watch_status": "pipeline-failed,unaddressed"}')"
 check "an agent keeps the role of its space" "2 R" "$(slot wB "$agent | $(watch \

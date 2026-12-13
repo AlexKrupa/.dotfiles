@@ -1,8 +1,8 @@
 # Workflow adapter: Superpowers
 
 `exec` gets every part that depends on the workflow plugin from this folder. To use another
-plugin, replace the folder. Keep the file names, the `execution.sh` interface, and the output of
-`open-findings.sh`.
+plugin, add a folder next to this one and set `workflow.adapter`. Keep the file names, the
+`execution.sh` interface, and the output of `open-findings.sh`.
 
 | Part | Superpowers |
 | --- | --- |
@@ -10,7 +10,7 @@ plugin, replace the folder. Keep the file names, the `execution.sh` interface, a
 | Modes | `subagent`, `native`. `modes` in `execution.sh` has the same list. |
 | Execution skill | `subagent`: `superpowers:subagent-driven-development`. `native`: `superpowers:executing-plans`. `execution_skill` in `execution.sh` has the same map. |
 | End of execution | Skip the final review and the finish of the execution skill. Keep the plan workspace. `execution_end` in `execution.sh` has the same sentence. |
-| Plan workspace | `.superpowers/sdd/<dir>/` in the repo, with a `plan-path` marker that names the plan. |
+| Plan workspace | `.superpowers/sdd/<dir>/` in the repo, with a `plan-path` marker file that has the plan path. |
 | Open findings | `open-findings.sh '<plan path>'` prints the workspace path, then a file with the deferred findings and the rulings of the execution ledger. |
 
 ## Mode rule

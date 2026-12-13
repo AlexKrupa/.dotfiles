@@ -4,9 +4,9 @@
 #        exec.sh review <effort> <plan-or-spec-path>
 # Starts bin/after-turn.sh detached. After this agent turn, it sets the effort and submits a
 # command with the absolute plan path:
-# - Execution: the execution command of the adapter, with a sentence that replaces the
-#   final review of the skill with the review handoff. With --fresh, it first clears the session,
-#   with the plan file name as the old title.
+# - Execution: the execution command of the adapter, with a sentence that replaces the final
+#   review of the skill with the review handoff. With --fresh, it first clears the session, with
+#   the plan file name as the old title.
 # - Review: `/exec review <plan or spec>`. It always clears the session first.
 # In a nono sandbox (NONO_CAP_FILE is set), prints the result line, then runs the helper in the
 # foreground. The agent runs the script as a background task there.
@@ -19,14 +19,11 @@ AFTER_TURN=${AFTER_TURN:-$bin/after-turn.sh}
 
 die() { echo "exec: $1" >&2; exit 1; }
 
-if [[ -z ${WORKFLOW_DIR:-} ]]; then
-  adapter=$(watchd config get workflow.adapter) || die "cannot read workflow.adapter from the watchd config"
-  WORKFLOW_DIR=$HOME/.config/agents/workflow/$adapter
-fi
-workflow=$WORKFLOW_DIR
-[[ -d $workflow ]] || die "no adapter folder at $workflow"
+adapter=$(watchd config get workflow.adapter) || die "cannot read workflow.adapter from the watchd config"
+adapter_dir=${WATCHD_WORKFLOW:-$HOME/.config/agents/workflow}/$adapter
+[[ -d $adapter_dir ]] || die "no adapter folder at $adapter_dir"
 # shellcheck source=../../workflow/superpowers/execution.sh
-source "$workflow/execution.sh"
+source "$adapter_dir/execution.sh"
 
 # shellcheck disable=SC2154
 usage="usage: exec.sh [--fresh] [<mode>] <effort> <review-effort> <plan-path>

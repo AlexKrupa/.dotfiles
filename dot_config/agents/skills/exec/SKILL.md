@@ -15,8 +15,8 @@ allowed-tools:
 # exec
 
 Runs a plan of the workflow plugin in two phases. Each phase has its own session in the same
-multiplexer pane. `execution.md` in the adapter folder `~/.config/agents/workflow/<adapter>/`
-has every part that depends on the plugin: the plan handoff, the execution skills, the end of the
+multiplexer pane. `execution.md` in the adapter folder `~/.config/agents/workflow/<adapter>/` has
+every part that depends on the plugin: the plan handoff, the execution skills, the end of the
 execution, and the open findings. Get `<adapter>` with `watchd config get workflow.adapter`.
 
 1. Execution: implements the plan. A helper script sets the effort and submits the execution
@@ -38,8 +38,8 @@ There are three callers:
 - The prompt is `/exec review <plan or spec>`. Read `review.md` in the skill folder and follow it
   with the path. Do not do the other sections of this file.
 
-Input: the skill arguments can contain `keep`, a mode of the adapter, an effort level,
-and `review <effort>`. All are optional.
+Input: the skill arguments can contain `keep`, a mode of the adapter, an effort level, and
+`review <effort>`. All are optional.
 
 ## Prerequisites
 
@@ -48,10 +48,9 @@ The session runs in a herdr pane or a Rex pane. The script checks it.
 ## Steps
 
 1. Plan path. Run `watchd config get workflow.adapter` to get `<adapter>`. Read
-   `~/.config/agents/workflow/<adapter>/execution.md`. Find the last plan handoff
-   in the conversation. In the pipeline, use the plan that the plan skill saved in this session. If
-   there is no plan path, reply "No plan handoff in this conversation." and stop. Else, read the
-   plan.
+   `~/.config/agents/workflow/<adapter>/execution.md`. Find the last plan handoff in the
+   conversation. In the pipeline, use the plan that the plan skill saved in this session. If there
+   is no plan path, reply "No plan handoff in this conversation." and stop. Else, read the plan.
 2. Mode. Read the mode rule in `execution.md`. If the `modes` of `execution.sh` has one mode, skip
    this step.
 3. Effort. If the skill arguments have an effort, use it. Else, use these rules. The plan did the
@@ -90,9 +89,9 @@ The session runs in a herdr pane or a Rex pane. The script checks it.
    - Exit `0`: the stdout line, then one line per decision: `Mode: <mode> - <how>.`,
      `Effort: <effort> - <how>.`, and `Review effort: <effort> - <how>.` With a single-mode
      adapter, leave out the `Mode:` line. For each decision, `<how>` is "from the argument" or
-     "<reason>". Each reason is one sentence. Then, without
-     `keep`: "This session clears after this turn." With `keep`: "The plan command starts after
-     this turn." Then: "Do not type in this pane until the plan command shows."
+     "<reason>". Each reason is one sentence. Then, without `keep`: "This session clears after this
+     turn." With `keep`: "The plan command starts after this turn." Then: "Do not type in this
+     pane until the plan command shows."
    - Exit `1`: the stderr text, word for word.
 
 If the plan command does not show, the log is `${TMPDIR:-/tmp}/exec.log`. The user can send the

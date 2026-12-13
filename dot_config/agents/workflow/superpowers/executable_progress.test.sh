@@ -49,6 +49,9 @@ EOT
 check "all tasks complete: 3 of 3" "3 3" "$("$script" "$plan")"
 
 cd "$tmp" || exit 1
-check "outside a repo: no output" "" "$("$script" "$plan" 2>/dev/null)"
+out=$("$script" "$plan" 2>"$tmp/err"); code=$?
+check "outside a repo: exit 0" 0 "$code"
+check "outside a repo: no output" "" "$out"
+check "outside a repo: no error" "" "$(cat "$tmp/err")"
 
 exit $fail

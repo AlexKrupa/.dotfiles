@@ -7,14 +7,13 @@ description:
 argument-hint: "[pipeline-url | job-url | mr-url | branch] (none: current branch)"
 allowed-tools:
   - Bash(~/.config/agents/bin/gitlab-pipeline.sh *)
-  - Bash(watchd *)
 ---
 
 # debug-gitlab
 
 This skill finds the root cause of a failed GitLab pipeline, job, or merge request. It does not
 change GitLab. The output is one Markdown report in the reply. The skill also saves the diagnosis
-as a file, see "Diagnosis file".
+in a file (see "Diagnosis file").
 
 An empty argument means "the failed pipeline on the current branch".
 
@@ -37,8 +36,7 @@ line for each check:
 - `glab-auth` - fails with "glab not authenticated, run `glab auth login`".
 - `GITLAB_API_TOKEN: present|absent` - a note only. `trace` and `signals` use the token for a
   `curl` fallback when `glab api` cannot get to the project.
-- `worktree: clean|dirty` - a note only. Only the checkout step stops on a dirty
-  tree.
+- `worktree: clean|dirty` - a note only. Only the checkout step stops on a dirty tree.
 
 Exit code `4` means that a prerequisite failed. Show the printed line to the user and stop.
 
@@ -189,12 +187,14 @@ For a job that step 1 closed without analysis, use the script `verdict`:
 
 ## Diagnosis file
 
-Save the diagnosis in one file: the cause, the fix, and the regression test. Follow the name rules
-of the `~/.ai/` section of the user instructions. Get `<repo-name>` from
-`~/.config/agents/bin/repo-slug.sh`.
+If the verdict is a retry or a wait for upstream, write no file. Else, save the diagnosis in one
+file: the cause, the fix, and the regression test. Follow the name rules of the `~/.ai/` section of
+the user instructions. Get `<repo-name>` from `~/.config/agents/bin/repo-slug.sh`.
 
-- A fix is needed in the repo: `~/.ai/<repo-name>/specs/YYYY-MM-DD-<optional-ticket-id>-<topic>-design.md`.
-- The cause is outside the repo: `~/.ai/<repo-name>/reports/YYYY-MM-DD-<optional-ticket-id>-<topic>.md`.
+- A fix is needed in the repo:
+  `~/.ai/<repo-name>/specs/YYYY-MM-DD-<optional-ticket-id>-<topic>-design.md`.
+- The cause is outside the repo:
+  `~/.ai/<repo-name>/reports/YYYY-MM-DD-<optional-ticket-id>-<topic>.md`.
 
 The skill does not change the repo. The next phase of the work does.
 

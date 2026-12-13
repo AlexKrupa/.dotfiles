@@ -52,7 +52,7 @@ The `exec` skill runs the plan execution and the review.
 
 - `classify`: pick the kind from the `/work` prompt. If the kind is not obvious, ask me. Record it
   with `watchd kind <kind>`. A route sets the kind with no question.
-- The kind picks the entry phase. The entry phase ends with a decision of the size.
+- Each kind has one entry phase. The entry phase ends with a decision of the size.
 - Do a design in these cases only: I ask to brainstorm, I ask for a design, or the work is larger
   than one session. A change to a few files is trivial: implement it directly.
 - Sizes:

@@ -18,6 +18,11 @@ cat >"$tmp/bin/herdr" <<'EOF'
 #!/bin/sh
 echo '{"result":{"pane":{"pane_id":"w1:p2"}}}'
 EOF
+# Fake watchd: `config get workflow.adapter` prints $MOCK_ADAPTER.
+cat >"$tmp/bin/watchd" <<'EOF'
+#!/bin/sh
+echo "$MOCK_ADAPTER"
+EOF
 # Fake after-turn.sh: after $MOCK_SLEEP seconds, writes its arguments and stdin to
 # $MOCK_AFTER.
 cat >"$tmp/bin/after" <<'EOF'
@@ -26,11 +31,13 @@ sleep "${MOCK_SLEEP:-0}"
 { printf '%s\n' "$@"; echo ---; cat; } >"$MOCK_AFTER.tmp"
 mv "$MOCK_AFTER.tmp" "$MOCK_AFTER"
 EOF
-chmod +x "$tmp/bin/herdr" "$tmp/bin/after"
+chmod +x "$tmp/bin/herdr" "$tmp/bin/after" "$tmp/bin/watchd"
 export PATH="$tmp/bin:$PATH" AFTER_TURN="$tmp/bin/after" MOCK_AFTER="$tmp/after.out" \
   TMPDIR="$tmp" HERDR_ENV=1
 unset NONO_CAP_FILE REX_SESSION
-export WORKFLOW_DIR="$HOME/.config/agents/workflow/superpowers"
+mkdir -p "$tmp/workflow"
+ln -s "$here/../../workflow/superpowers" "$tmp/workflow/superpowers"
+export WATCHD_WORKFLOW="$tmp/workflow" MOCK_ADAPTER=superpowers
 plan="$tmp/plans/2026-09-30-foo.md"
 echo '# Foo plan' >"$plan"
 handoff="After the last task, skip the final review and the finish of the skill, and keep the plan workspace. Then read $here/SKILL.md, section \"Review handoff\", and follow it with review effort"
@@ -132,50 +139,47 @@ check "review spec: review command" "/exec review $spec" "$(got | tail -1)"
 check "review no plan path: exit 1" 1 "$code"
 check "errors: no after-turn.sh" "" "$(got)"
 
-fake="$tmp/fake-adapter"
+fake="$tmp/workflow/fake"
 mkdir -p "$fake"
 cat >"$fake/execution.sh" <<'EOF'
 modes="subagent native"
 execution_skill() { echo fake:skill; }
 execution_end="Fake end."
 EOF
-WORKFLOW_DIR="$fake" "$script" native high medium "$plan" >/dev/null 2>&1; code=$?
+MOCK_ADAPTER=fake "$script" native high medium "$plan" >/dev/null 2>&1; code=$?
 check "sources the execution file of the adapter folder: exit 0" 0 "$code"
 check "sources the execution file of the adapter folder: command" \
   "/fake:skill $plan Fake end. Then read $here/SKILL.md, section \"Review handoff\", and follow it with review effort medium." \
   "$(got | tail -1)"
 
-single="$tmp/single-adapter"
+single="$tmp/workflow/single"
 mkdir -p "$single"
 cat >"$single/execution.sh" <<'EOF'
 modes="default"
 execution_skill() { echo single:skill; }
 execution_end="Single end."
 EOF
-WORKFLOW_DIR="$single" "$script" medium medium "$plan" >/dev/null 2>&1; code=$?
+MOCK_ADAPTER=single "$script" medium medium "$plan" >/dev/null 2>&1; code=$?
 check "needs no mode with a single-mode adapter: exit 0" 0 "$code"
 check "needs no mode with a single-mode adapter: command" \
   "/single:skill $plan Single end. Then read $here/SKILL.md, section \"Review handoff\", and follow it with review effort medium." \
   "$(got | tail -1)"
 
-mismatch="$tmp/mismatch-adapter"
+mismatch="$tmp/workflow/mismatch"
 mkdir -p "$mismatch"
 cat >"$mismatch/execution.sh" <<'EOF2'
 modes="alpha beta"
 execution_skill() { return 1; }
 execution_end="End."
 EOF2
-err=$(WORKFLOW_DIR="$mismatch" "$script" alpha high medium "$plan" 2>&1 >/dev/null); code=$?
+err=$(MOCK_ADAPTER=mismatch "$script" alpha high medium "$plan" 2>&1 >/dev/null); code=$?
 check "adapter with no skill for a listed mode: exit 1" 1 "$code"
 check "adapter with no skill for a listed mode: error" \
   "exec: the adapter has no execution skill for mode 'alpha'" "$err"
 
-# Without WORKFLOW_DIR, the folder name comes from `watchd config get workflow.adapter`.
-mkdir -p "$tmp/home/.config/watchd"
-printf '[workflow]\nadapter = "missing"\n' >"$tmp/home/.config/watchd/config.toml"
-err=$(env -u WORKFLOW_DIR HOME="$tmp/home" "$script" native high medium "$plan" 2>&1 >/dev/null); code=$?
+err=$(MOCK_ADAPTER=missing "$script" native high medium "$plan" 2>&1 >/dev/null); code=$?
 check "missing adapter folder: exit 1" 1 "$code"
 check "missing adapter folder: error names the folder" \
-  "exec: no adapter folder at $tmp/home/.config/agents/workflow/missing" "$err"
+  "exec: no adapter folder at $tmp/workflow/missing" "$err"
 
 exit $fail

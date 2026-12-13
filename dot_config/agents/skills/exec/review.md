@@ -4,7 +4,7 @@ This session starts with only a plan path or a spec path. `review-me` gets its i
 plan, the spec in its `**Spec:**` line or the spec path, the open findings of a plan execution,
 and the branch diff. Thus the review does not need the session that wrote the code.
 
-1. With a spec path, skip this step. Run
+1. With a spec path, or with no `open-findings.sh` in the adapter folder, skip this step. Run
    `~/.config/agents/workflow/<adapter>/open-findings.sh '<plan path>'`, with `<adapter>` from
    `watchd config get workflow.adapter`.
    The first output line is the plan workspace of the execution. The second line is the open

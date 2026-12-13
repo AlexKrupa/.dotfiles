@@ -33,8 +33,8 @@ tab_bar_position = "top"
 window_title = "{workspace} • {tab}"   # default
 
 # `$idx` is the slot number for the 1-9 focus binding, then the glyphs of the watch state:
-# ownership or hub, stack, the problem kind, the phase, and the first needs-you value. The labels plugin reports it. The glyph table is
-# plugins/config/local.labels/glyphs.json.
+# ownership or hub, stack, the problem kind, the phase, and the first needs-you value. The labels
+# plugin reports it. The glyph table is plugins/config/local.labels/glyphs.json.
 [ui.sidebar.spaces]
 rows = [["state_icon", "$idx", "workspace"]]
 
