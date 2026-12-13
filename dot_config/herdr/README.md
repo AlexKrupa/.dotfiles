@@ -58,9 +58,10 @@ the right edge of the tab of an agent pane and sends its comments to that agent 
 open. `ctrl+alt+a` sends the comments and unzooms the tuicr pane. It finds the stack parent with
 `~/.config/agents/bin/git-diff-context.sh`. `alt+shift+a` reviews the whole stack below the branch
 against the trunk, for example `origin/main`. After new commits or an amend, press `alt+a` or
-`alt+shift+a` again in the tuicr pane or its agent pane to refresh it. The key sets the mode of the
-refreshed pane. The refresh sends the unsent comments first. `ctrl+shift+a` reviews the MR of the
-branch.
+`alt+shift+a` again in the tuicr pane or its agent pane to refresh it. The refresh types `:e` in
+tuicr, so tuicr keeps the file and the cursor. If the key changes the mode of the pane, or the stack
+parent changed, the refresh restarts tuicr. The refresh sends the unsent comments first.
+`ctrl+shift+a` reviews the MR of the branch.
 
 ## Setup
 

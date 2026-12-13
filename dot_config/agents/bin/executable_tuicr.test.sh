@@ -49,6 +49,16 @@ export PATH="$tmp/bin:$PATH" HOME=$tmp/home TMPDIR=$tmp/t XDG_STATE_HOME=$tmp/st
   MOCK_LOG=$tmp/calls.log MOCK_PROMPT=$tmp/prompt
 mkdir -p "$TMPDIR" "$HOME/Library/Application Support/tuicr/reviews" "$tmp/repo"
 
+# The parent is feature-a, or origin/main with --trunk. With MOCK_CONTEXT_FAIL, it prints the error
+# and exits 1.
+mkdir -p "$HOME/.config/agents/bin"
+cat >"$HOME/.config/agents/bin/git-diff-context.sh" <<'EOF2'
+#!/bin/sh
+if [ -n "${MOCK_CONTEXT_FAIL:-}" ]; then echo "$MOCK_CONTEXT_FAIL"; exit 1; fi
+case $* in *--trunk*) echo "parent: origin/main" ;; *) echo "parent: feature-a" ;; esac
+EOF2
+chmod +x "$HOME/.config/agents/bin/git-diff-context.sh"
+
 # Usage: branch_pane PANE AGENT. Makes the state dir of a `branch` pane with a live tuicr child.
 branch_pane() {
   local dir=$TMPDIR/tuicr-panes/$1
@@ -197,5 +207,37 @@ rm -f "$TMPDIR/tuicr-panes/P/refresh"
 check "branch from the agent of an open stack pane switches it back to branch mode" \
   "0 no yes" "$code $([ -f "$TMPDIR/tuicr-panes/P/stack" ] && echo yes || echo no) \
 $([ -f "$TMPDIR/tuicr-panes/P/refresh" ] && echo yes || echo no)"
+
+# Usage: parent_pane PANE AGENT PARENT. A `branch` pane that tuicr.sh started with PARENT.
+parent_pane() {
+  branch_pane "$1" "$2"
+  printf '%s\n' "$1" >"$TMPDIR/tuicr-panes/$1/pane"
+  printf '%s\n' "$3" >"$TMPDIR/tuicr-panes/$1/parent"
+  rm -f "$TMPDIR/tuicr-panes/$1/refresh"
+}
+
+wait 2>/dev/null
+parent_pane P D feature-a
+: >"$MOCK_LOG"
+"$script" branch D; code=$?
+check "branch with the same parent types :e in the pane and keeps tuicr" "0
+pane-send P :e
+no yes" "$code
+$(cat "$MOCK_LOG")
+$([ -f "$TMPDIR/tuicr-panes/P/refresh" ] && echo yes || echo no) \
+$(pgrep -x tuicr >/dev/null && echo yes || echo no)"
+
+kill $(jobs -p) 2>/dev/null; wait 2>/dev/null
+parent_pane P D origin/main
+: >"$MOCK_LOG"
+"$script" branch D; code=$?
+check "branch with a new parent restarts tuicr" "0 yes" \
+  "$code $([ -f "$TMPDIR/tuicr-panes/P/refresh" ] && echo yes || echo no)"
+
+wait 2>/dev/null
+parent_pane P D feature-a
+MOCK_CONTEXT_FAIL="no parent" "$script" branch D; code=$?
+check "branch with no parent restarts tuicr, so the pane shows the error" "0 yes" \
+  "$code $([ -f "$TMPDIR/tuicr-panes/P/refresh" ] && echo yes || echo no)"
 
 exit $fail

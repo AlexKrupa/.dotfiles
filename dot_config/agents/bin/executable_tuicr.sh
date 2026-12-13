@@ -27,22 +27,23 @@
 # with a `stack` marker. `branch` and `stack` set or remove the marker, so the
 # refresh of an open pane switches it to the mode of the key.
 #
-# tuicr resolves `-r` to commit IDs at startup, and neither `:e` nor
-# `diff_watch_interval_ms` resolves it again. So `branch` from a `branch` pane,
-# or from its agent pane, restarts tuicr in that pane to show new commits. The
-# session slug holds the commit IDs, so after new commits or an amend tuicr
-# opens a new session. The refresh sends the unsent comments first. Otherwise
-# they stay in the old session.
+# tuicr resolves `-r` to commit IDs at startup. `diff_watch_interval_ms` does
+# not resolve it again, but `:e` does, and keeps the file and the cursor. So
+# `branch` from a `branch` pane, or from its agent pane, types `:e` in that pane
+# to show new commits. A new stack parent or a new mode needs a new range, so
+# then `branch` restarts tuicr in that pane. The refresh sends the unsent
+# comments first. After a restart, they otherwise stay in the old session.
 #
 # tuicr 0.27.0 has no hooks and no custom keys, and `--stdout` exports only on
 # quit. So `send` reads the saved session with `tuicr review comments`. tuicr
 # saves the session on each comment change. tuicr prints the session slug to
-# stderr only at startup, and `:commits` can switch to a new session later.
+# stderr only at startup, and `:commits` and `:e` can switch to a new session.
 # $active_sessions holds the open session of each tuicr process, so `send`
 # looks it up by the PID of the tuicr child.
 #
 # `send` sends only comments that are new or changed since the last send. It
-# records them per session in $sent_root, so the record outlives the pane.
+# records them per repo in $sent_root, so the record outlives the pane and the
+# session: `:e` moves the comments to a session with a new slug.
 # Clearing the session instead does not work: `clearc` deletes the empty
 # session file, the open TUI keeps its copy, and its next save writes the old
 # comments back.
@@ -91,7 +92,7 @@ send_comments() (
   cd "$repo" || exit 1
 
   mkdir -p "$sent_root" || exit 1
-  sent=$sent_root/$(printf '%s\n%s' "$repo" "$slug" | shasum | cut -c1-16).json
+  sent=$sent_root/$(printf '%s' "$repo" | shasum | cut -c1-16).json
   [ -f "$sent" ] || echo '{}' >"$sent"
 
   # Comments whose id is new or whose content changed: {id: content} in $sent.
@@ -123,6 +124,24 @@ send_comments() (
     >"$sent.tmp" && mv "$sent.tmp" "$sent"
 )
 
+# The stack parent of the branch in the current folder, in the mode of the pane
+# with state dir $1. On failure: the error, and exit 1.
+resolve_parent() {
+  trunk=
+  [ ! -f "$1/stack" ] || trunk=--trunk
+  # $trunk is unquoted: an empty value is no argument.
+  ctx=$(~/.config/agents/bin/git-diff-context.sh --parent-only $trunk 2>&1) || {
+    printf '%s' "$ctx"
+    return 1
+  }
+  parent=$(printf '%s\n' "$ctx" | sed -n 's/^parent: //p')
+  [ -n "$parent" ] || {
+    printf '%s' "$ctx"
+    return 1
+  }
+  printf '%s' "$parent"
+}
+
 # Writes the state dir of this pane for agent pane $1 and removes it on exit.
 # Sets $dir.
 register_pane() {
@@ -132,6 +151,7 @@ register_pane() {
   mkdir -p "$dir" || fail "Cannot create $dir"
   trap 'rm -rf "$dir"' EXIT
   printf '%s\n' "$1" >"$dir/agent"
+  printf '%s\n' "$pane" >"$dir/pane"
   printf '%s\n' "$PWD" >"$dir/repo"
   printf '%s\n' "$$" >"$dir/pid"
 }
@@ -155,6 +175,10 @@ case $1 in
         if [ "$1" = stack ]; then touch "$dir/stack"; else rm -f "$dir/stack"; fi
         send_comments "$dir" || exit 1
         tuicr_pid=$(pgrep -P "$(cat "$dir/pid")" -x tuicr) || exit 0
+        parent=$(cd "$(cat "$dir/repo")" && resolve_parent "$dir") || parent=
+        if [ -n "$parent" ] && [ "$parent" = "$(cat "$dir/parent" 2>/dev/null)" ]; then
+          exec "$mux" pane-send "$(cat "$dir/pane")" :e
+        fi
         touch "$dir/refresh"
         exec kill "$tuicr_pid"
       fi
@@ -193,13 +217,9 @@ case $1 in
 
     while :; do
       rm -f "$dir/refresh"
-      trunk=
-      [ ! -f "$dir/stack" ] || trunk=--trunk
-      # Resolved again on each refresh: a rebase can change the parent.
-      # $trunk is unquoted: an empty value is no argument.
-      ctx=$(~/.config/agents/bin/git-diff-context.sh --parent-only $trunk 2>&1) || fail "$ctx"
-      parent=$(printf '%s\n' "$ctx" | sed -n 's/^parent: //p')
-      [ -n "$parent" ] || fail "$ctx"
+      # Resolved again on each restart: a rebase can change the parent.
+      parent=$(resolve_parent "$dir") || fail "$parent"
+      printf '%s\n' "$parent" >"$dir/parent"
 
       # Three dots: tuicr diffs from the merge base. With two dots it diffs from
       # the parent tip, so new parent commits show up as reverted.
