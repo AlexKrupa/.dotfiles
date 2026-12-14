@@ -179,10 +179,10 @@ check "a written idx is not written again" "" "$(slot wB "$(watch \
 agent='.result.snapshot.agents = [{pane_id: "wB:p1", workspace_id: "wB"}]'
 check "an agent with no role: no glyph" "2" "$(slot wB "$agent")"
 work() { jq -r --argjson glyphs "$glyphs" 'include "work" {search: "../"}; work_glyphs($glyphs)' <<<"$1"; }
-check "glyphs: stack after role" "R S w" \
+check "glyphs: stack after phase" "R w S" \
   "$(work '{"watch_role": "theirs", "watch_phase": "watching", "watch_stack": "1"}')"
 check "glyphs: stack first with no role" "S" "$(work '{"watch_stack": "1"}')"
-check "glyphs: ownership, stack, kind, phase, status" "M S P s F" \
+check "glyphs: ownership, phase, status, stack, kind" "M s F S P" \
   "$(work '{"watch_role": "mine", "watch_stack": "1", "watch_kind": "problem", "watch_phase": "spec",
     "watch_status": "pipeline-failed,unaddressed"}')"
 check "glyphs: a change has no kind glyph" "M s" \
