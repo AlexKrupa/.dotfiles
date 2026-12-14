@@ -148,6 +148,7 @@ project_mr_view() {
     draft,
     labels,
     author: .author.username,
+    assignees: [.assignees[]?.username],
     pipeline_status: (.head_pipeline.status // "n/a"),
     description: (.description // "")
   }'

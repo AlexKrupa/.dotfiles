@@ -95,7 +95,7 @@ folder in `integrations/`.
   the skills, and the fish configuration use it.
 - `watchd/` - one Rust program, `watchd`, with the daemon (one process for each user), the forge
   checks, and the client commands. `watchd/build.sh` builds it and installs it to
-  `~/.local/bin/watchd`. `hub`, `draft-pr`, `review-pr`, and `bump` use it.
+  `~/.local/bin/watchd`. `hub`, `draft-pr`, and `review-pr` use it.
   `watchd/integrations/` has the Claude Code plugin, the herdr plugin, and the Rex watch pane.
 - `workflow/` - one adapter folder for each workflow plugin (`workflow/superpowers/`,
   `workflow/mattpocock/`). The adapter has the skill of each phase (`phases.toml`), the overrides
