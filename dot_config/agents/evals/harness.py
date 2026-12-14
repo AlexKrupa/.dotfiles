@@ -427,8 +427,8 @@ def login_problem(preflight_path):
     detail = result.get("result") if result else "no result event"
     keys = [k for k in API_KEY_VARIABLES if k in os.environ]
     if keys and not allow_api_key:
-        return (f"preflight `claude -p` failed with no API key ({detail}). Log in to Claude Code, "
-                f"or pass --allow-api-key to use {', '.join(keys)}")
+        return (f"preflight `claude -p` failed with no API key ({detail}). If you are not logged "
+                f"in to Claude Code, log in, or pass --allow-api-key to use {', '.join(keys)}")
     return f"preflight `claude -p` failed ({detail}). See {preflight_path}"
 
 
