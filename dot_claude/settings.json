@@ -204,12 +204,6 @@
         "path": "/Users/alexkrupa/.claude/local-marketplace"
       }
     },
-    "respawn-tools": {
-      "source": {
-        "source": "github",
-        "repo": "respawn-app/claude-plugin-marketplace"
-      }
-    },
     "android-cli-plugin": {
       "source": {
         "source": "github",
