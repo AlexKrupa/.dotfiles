@@ -19,6 +19,8 @@ window-height = 9999
 
 font-size = 13
 font-family = JetBrainsMono Nerd Font
+# Fallback font
+font-family = Apple Symbols
 # Disable ligatures
 font-feature = -calt, -liga, -dlig
 bold-color = bright
