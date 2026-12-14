@@ -70,5 +70,51 @@ class GuardReasonTest(unittest.TestCase):
         self.assertIsNone(harness.guard_reason(None, 80, 50))
 
 
+class LoginTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.saved = {k: os.environ.get(k) for k in harness.API_KEY_VARIABLES}
+        os.environ.update({k: "secret" for k in harness.API_KEY_VARIABLES})
+
+    def tearDown(self):
+        self.dir.cleanup()
+        harness.allow_api_key = False
+        for key, value in self.saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+    def preflight(self, *events):
+        path = Path(self.dir.name) / "preflight.jsonl"
+        path.write_text("".join(json.dumps(e) + "\n" for e in events))
+        return path
+
+    def test_claude_env_removes_api_keys(self):
+        env = harness.claude_env()
+        self.assertFalse(set(harness.API_KEY_VARIABLES) & set(env))
+
+    def test_claude_env_keeps_api_keys_when_allowed(self):
+        harness.allow_api_key = True
+        env = harness.claude_env()
+        self.assertTrue(set(harness.API_KEY_VARIABLES) <= set(env))
+
+    def test_login_problem_is_none_after_good_result(self):
+        path = self.preflight({"type": "result", "is_error": False, "result": "ok"})
+        self.assertIsNone(harness.login_problem(path))
+
+    def test_login_problem_names_flag_when_key_is_set(self):
+        path = self.preflight({"type": "result", "is_error": True, "result": "Not logged in"})
+        problem = harness.login_problem(path)
+        self.assertIn("Not logged in", problem)
+        self.assertIn("--allow-api-key", problem)
+
+    def test_login_problem_reports_missing_result(self):
+        harness.allow_api_key = True
+        problem = harness.login_problem(self.preflight())
+        self.assertIn("no result event", problem)
+        self.assertNotIn("--allow-api-key", problem)
+
+
 if __name__ == "__main__":
     unittest.main()

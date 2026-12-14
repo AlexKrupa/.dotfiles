@@ -1,6 +1,6 @@
 {
   "skill_name": "draft-pr",
-  "skills": ["draft-pr", "android-capture"],
+  "skills": ["draft-pr", "android-capture", "android-cli", "diagram"],
   "notes": "run.py builds a repo per run from `fixture`, runs `prompt` with `claude -p`, then copies the PR files from ~/.ai/<repo-slug>/prs/ to outputs/prs/, writes outputs/git-state.txt, and deletes ~/.ai/<repo-slug>/. `pr_*` checks read all PR files joined. `pr_body_*` checks read them without the frontmatter. `report_*` checks read outputs/report.json, the JSON of the Report calls of a watch eval. `state_*` checks read git-state.txt: `main-head <subject>`, then for each branch except main, `branch <name>`, then `subject <s>` for each commit in main..<name>, then `ancestors <refs>`. Regexes are case-insensitive unless a check sets `case`, except `reply_*` checks. `@name` in `patterns` or `input_regex` names a list in `pattern_sets`. `log_*` checks read branch-log.txt: `git log -p` of main..tags-in-list.",
   "pattern_sets": {
     "slop": ["(?i)\\brobust", "(?i)\\bleverag", "(?i)\\bgenuine", "(?i)\\bstreamlin", "(?i)\\bseamless", "(?i)worth noting", "(?i)\\bimportantly\\b", "(?i)serves as", "—", "–"],

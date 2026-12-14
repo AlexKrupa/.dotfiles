@@ -1,5 +1,6 @@
 {
   "skill_name": "review-diff",
+  "skills": ["review-diff", "diagram"],
   "notes": "run.py builds a repo per run from `fixture`, runs `prompt` with `claude -p`, and grade.py applies `common_checks` plus each eval's `checks`. `{key}` in a prompt is a `key=value` line from the fixture's stdout. Check types are in grade.py. `file` and `any`/`all`/`none` values are case-insensitive regexes. A finding matches when it matches `any` and `all`, and no `none` pattern. `lines` is an inclusive range that must overlap the finding's `file:line`.",
   "common_checks": [
     {"id": "one-report", "type": "report_count", "equals": 1, "text": "Exactly one report under ~/.ai/<repo>/reviews/"},

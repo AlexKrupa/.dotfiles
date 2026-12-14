@@ -12,6 +12,10 @@ loads no auto memory, no MCP servers, no plugins, and only the skills in the `sk
 `evals.json` (default: `skill_name`). Memory, MCP servers, and other skills change between sessions, so they
 add noise to the results.
 
+Login: every `claude` call uses the Claude Code subscription login. `claude_env()` removes
+`ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`, unless `run.py --allow-api-key` keeps them. If the
+login fails, the preflight call stops the run before the first job.
+
 Baseline: `run.py --baseline` runs each eval that has a `baseline_prompt` with all skills off, in
 `without_skill/`. The prompt asks for the same task in plain words. `baseline_common_skip` lists
 the common checks that test a skill step, not the result. Use a separate iteration dir for a
@@ -38,6 +42,9 @@ INSTRUCTIONS = [HERE.parent / "instructions-agents.md", HERE.parent / "skills/do
 CONFIG = "with_skill"
 BASELINE_CONFIG = "without_skill"
 FLAGS = re.IGNORECASE | re.MULTILINE
+API_KEY_VARIABLES = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
+# `run_main` sets it from `--allow-api-key`.
+allow_api_key = False
 
 
 def sh(*args, cwd=None):
@@ -79,8 +86,10 @@ def collect_work_dir(ctx, run_dir, subdir):
 def claude_env():
     # CLAUDECODE blocks a nested session when the runner starts from inside Claude Code. With the
     # HERDR_ variables of the runner's pane, a skill under test changes that pane and its workspace.
+    # A key in the environment has priority over the subscription login of `claude -p`.
+    removed = () if allow_api_key else API_KEY_VARIABLES
     return {k: v for k, v in os.environ.items()
-            if k != "CLAUDECODE" and not k.startswith("HERDR_")}
+            if k != "CLAUDECODE" and not k.startswith("HERDR_") and k not in removed}
 
 
 def read_init(cmd, cwd):
@@ -403,12 +412,33 @@ def preflight(iteration):
     return path
 
 
+def login_problem(preflight_path):
+    """Return why the preflight call failed, or None if it gave a result with no error."""
+    result = None
+    for line in preflight_path.read_text().splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if event.get("type") == "result":
+            result = event
+    if result is not None and result.get("is_error") is False:
+        return None
+    detail = result.get("result") if result else "no result event"
+    keys = [k for k in API_KEY_VARIABLES if k in os.environ]
+    if keys and not allow_api_key:
+        return (f"preflight `claude -p` failed with no API key ({detail}). Log in to Claude Code, "
+                f"or pass --allow-api-key to use {', '.join(keys)}")
+    return f"preflight `claude -p` failed ({detail}). See {preflight_path}"
+
+
 def run_main(doc, evals_dir, prefix, allowed_tools, add_dirs, setup, collect, load_run, run_check,
              extra_settings=None, condition_args=None, config=CONFIG):
     """CLI for a skill's run.py.
 
     Usage: run.py <iteration-dir> [-n RUNS] [-j JOBS] [--model MODEL] [--effort LEVEL]
-                  [--timeout SEC] [--max-5h PERCENT] [--max-7d PERCENT] [--baseline] [EVAL ...]
+                  [--timeout SEC] [--max-5h PERCENT] [--max-7d PERCENT] [--baseline]
+                  [--allow-api-key] [EVAL ...]
 
     `setup(ev, k, repos, run_dir)` builds the fixture and returns a dict with `repo` (the
     cwd for claude) and `prompt`. `collect(ev, ctx, run_dir)` saves the skill-specific outputs.
@@ -434,7 +464,11 @@ def run_main(doc, evals_dir, prefix, allowed_tools, add_dirs, setup, collect, lo
                    help="start no job at this 7-day usage percent or above")
     p.add_argument("--baseline", action="store_true",
                    help="run the evals that have a baseline_prompt, with all skills off")
+    p.add_argument("--allow-api-key", action="store_true",
+                   help="keep ANTHROPIC_API_KEY and ANTHROPIC_AUTH_TOKEN for the claude calls")
     args = p.parse_args()
+    global allow_api_key
+    allow_api_key = args.allow_api_key
 
     spec = json.loads((evals_dir / "evals.json").read_text())
     by_name = {ev["name"]: ev for ev in spec["evals"]}
@@ -452,6 +486,9 @@ def run_main(doc, evals_dir, prefix, allowed_tools, add_dirs, setup, collect, lo
     iteration = args.iteration_dir.resolve()
     iteration.mkdir(parents=True, exist_ok=True)
     preflight_path = preflight(iteration)
+    problem = login_problem(preflight_path)
+    if problem:
+        sys.exit(problem)
     limits = rate_limits([preflight_path])
     print("usage: " + (f"5h {limits['five_hour']:.0f}%, 7d {limits['seven_day']:.0f}%" if limits
                        else "unknown, no rate_limit_event in preflight.jsonl"), flush=True)
