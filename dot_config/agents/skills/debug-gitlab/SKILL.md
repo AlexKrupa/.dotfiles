@@ -12,8 +12,7 @@ allowed-tools:
 # debug-gitlab
 
 This skill finds the root cause of a failed GitLab pipeline, job, or merge request. It does not
-change GitLab. The output is one Markdown report in the reply. The skill also saves the diagnosis
-in a file (see "Diagnosis file").
+change GitLab. The output is one Markdown report in the reply.
 
 An empty argument means "the failed pipeline on the current branch".
 
@@ -182,21 +181,8 @@ For a job that step 1 closed without analysis, use the script `verdict`:
 
 ## Suggested next step
 
-<one short paragraph: retry command, "the path of the diagnosis file", or "wait for upstream X">
+<one short paragraph: retry command, the fix, or "wait for upstream X">
 ````
-
-## Diagnosis file
-
-If the verdict is a retry or a wait for upstream, write no file. Else, save the diagnosis in one
-file: the cause, the fix, and the regression test. Follow the name rules of the `~/.ai/` section of
-the user instructions. Get `<repo-name>` from `~/.config/agents/bin/repo-slug.sh`.
-
-- A fix is needed in the repo:
-  `~/.ai/<repo-name>/specs/YYYY-MM-DD-<optional-ticket-id>-<topic>-design.md`.
-- The cause is outside the repo:
-  `~/.ai/<repo-name>/reports/YYYY-MM-DD-<optional-ticket-id>-<topic>.md`.
-
-The skill does not change the repo. The next phase of the work does.
 
 ## Repo-context analysis (when the log is not sufficient)
 
