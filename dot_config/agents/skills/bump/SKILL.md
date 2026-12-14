@@ -5,7 +5,6 @@ argument-hint: "<pr-url | branch | commit | text>"
 disable-model-invocation: true
 allowed-tools:
   - Bash(${CLAUDE_SKILL_DIR}/bump-host.sh *)
-  - Bash(watchd *)
 ---
 
 # bump
@@ -18,12 +17,6 @@ For more than one bump, run this skill for each bump, one after the other.
 The helper `bump-host.sh` in the skill folder does all calls to the forge. Run it with no
 arguments to see its subcommands. If it exits with code 4 (unsupported host), ask the user for the
 PR description and the CI state.
-
-At the start, run `watchd role bump`. It sets the role of the current worktree. The herdr sidebar
-shows it, and the watch of the PR gets the role `bump` from it. Outside a git repo, it does nothing.
-
-Then run `watchd kind change`. It sets the work kind of the worktree. Outside a git repo, it does
-nothing.
 
 ## Steps
 
@@ -42,7 +35,8 @@ nothing.
 4. Get the release notes for each version between the old and the new version. Use the links in
    the PR description. If there are no links, search the web. Make a list of the breaking changes,
    deprecations, and behavior changes. For each item, search the repo for the call sites that it
-   affects.
+   affects. If the bump is checked again after a bot push, compare the dependency versions in the
+   old and the new diff first. If they are the same, write `Rebased, same versions.` and stop.
 5. Find issues that users reported after the release, because the release notes do not list
    them. Use the issue tracker that the project links in its README or package metadata.
    Examples: GitHub Issues (`gh search issues`), Google Issue Tracker for AndroidX, YouTrack for
@@ -67,7 +61,6 @@ nothing.
    - If the bump branch is on the remote, push. Then wait for CI again with
      `bump-host.sh ci <URL or branch> --wait --sha <new head>`.
 8. Write the report.
-9. If the bump has a PR, start the watch (see "Watch").
 
 ## Report
 
@@ -83,8 +76,3 @@ nothing.
   `path:line`.
 - The fix commits.
 - The CI result, with the pipeline URL.
-
-## Watch
-
-Watch the PR of the bump. Read `~/.config/agents/references/watch/common.md` and follow it, with
-the role file `bump.md`.
