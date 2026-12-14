@@ -43,10 +43,12 @@ if [ "$1" = --file ]; then printf 'tuicr %s\n' "$*" >>"$MOCK_LOG"; exit 0; fi
 printf '%s\n' "$MOCK_COMMENTS"
 EOF
 chmod +x "$tmp/bin/tuicr"
+printf '#!/bin/sh\ncat >"$MOCK_CLIPBOARD"\n' >"$tmp/bin/pbcopy"
+chmod +x "$tmp/bin/pbcopy"
 ln -s /bin/sleep "$tmp/tuicr-bin/tuicr"
 
 export PATH="$tmp/bin:$PATH" HOME=$tmp/home TMPDIR=$tmp/t XDG_STATE_HOME=$tmp/state \
-  MOCK_LOG=$tmp/calls.log MOCK_PROMPT=$tmp/prompt
+  MOCK_LOG=$tmp/calls.log MOCK_PROMPT=$tmp/prompt MOCK_CLIPBOARD=$tmp/clipboard
 mkdir -p "$TMPDIR" "$HOME/Library/Application Support/tuicr/reviews" "$tmp/repo"
 
 # The parent is feature-a, or origin/main with --trunk. With MOCK_CONTEXT_FAIL, it prints the error
@@ -111,11 +113,13 @@ branch_pane B A
 export MOCK_COMMENTS='[{"id":"c1","location":"review","content":"Fix it"}]'
 : >"$MOCK_LOG"
 "$script" send B; code=$?
-check "send gives the new comments to the agent, then unzooms the pane: exit 0" 0 "$code"
-check "send gives the new comments to the agent, then unzooms the pane: calls" \
+check "send gives the new comments to the agent, clears them, and unzooms the pane: exit 0" 0 "$code"
+check "send gives the new comments to the agent, clears them, and unzooms the pane: calls" \
   "agent-prompt A I reviewed your code and have the following comments. Please address them.
 
 1. Fix it
+pane-send B :clearc
+pane-send B :w
 pane-zoom B off" "$(cat "$MOCK_LOG")"
 
 rm -f "$MOCK_PROMPT"
@@ -129,8 +133,8 @@ export MOCK_COMMENTS='[{"id":"c1","location":"review","content":"Fix it"},{"id":
 err=$(MOCK_PROMPT_FAIL="mux/rex: no agent in A" "$script" send B 2>&1); code=$?
 check "a failed send: exit 1 and the error on stderr" \
   "1 tuicr comments not sent: mux/rex: no agent in A" "$code $err"
-check "a failed send: a notification with the error" \
-  "notify tuicr comments not sent mux/rex: no agent in A" "$(grep '^notify' "$MOCK_LOG")"
+check "a failed send: a notification with the error, and the comments stay" \
+  "notify tuicr comments not sent mux/rex: no agent in A" "$(grep '^notify\|^pane-send' "$MOCK_LOG")"
 
 : >"$MOCK_LOG"
 "$script" send B; code=$?
@@ -218,9 +222,10 @@ parent_pane() {
 
 wait 2>/dev/null
 parent_pane P D feature-a
+export MOCK_COMMENTS='[{"id":"c4","location":"review","content":"Unsent"}]'
 : >"$MOCK_LOG"
 "$script" branch D; code=$?
-check "branch with the same parent types :e in the pane and keeps tuicr" "0
+check "branch with the same parent types :e in the pane, keeps tuicr, and sends nothing" "0
 pane-send P :e
 no yes" "$code
 $(cat "$MOCK_LOG")
@@ -231,8 +236,13 @@ kill $(jobs -p) 2>/dev/null; wait 2>/dev/null
 parent_pane P D origin/main
 : >"$MOCK_LOG"
 "$script" branch D; code=$?
-check "branch with a new parent restarts tuicr" "0 yes" \
-  "$code $([ -f "$TMPDIR/tuicr-panes/P/refresh" ] && echo yes || echo no)"
+check "branch with a new parent copies the unsent comments and restarts tuicr" "0
+notify tuicr comments copied The new range hides the unsent comments. Paste them in the agent.
+1. Unsent
+yes" "$code
+$(grep -v '^pane-cwd' "$MOCK_LOG")
+$(sed -n '$p' "$MOCK_CLIPBOARD")
+$([ -f "$TMPDIR/tuicr-panes/P/refresh" ] && echo yes || echo no)"
 
 wait 2>/dev/null
 parent_pane P D feature-a

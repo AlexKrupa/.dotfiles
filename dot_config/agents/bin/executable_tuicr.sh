@@ -12,7 +12,7 @@
 #                            review one file in a zoomed pane, for questions
 #                            about the code
 #   tuicr.sh send <pane>     from a `branch` or `file` pane: send its comments
-#                            to the agent and unzoom the pane
+#                            to the agent, clear them, and unzoom the pane
 #
 # <pane> is the active pane of the multiplexer key binding. `branch` and `mr`
 # open a full-height pane on the right edge of its tab. An `mr` pane runs
@@ -31,8 +31,12 @@
 # not resolve it again, but `:e` does, and keeps the file and the cursor. So
 # `branch` from a `branch` pane, or from its agent pane, types `:e` in that pane
 # to show new commits. A new stack parent or a new mode needs a new range, so
-# then `branch` restarts tuicr in that pane. The refresh sends the unsent
-# comments first. After a restart, they otherwise stay in the old session.
+# then `branch` restarts tuicr in that pane. The new range does not show the
+# comments of the old session, so the restart copies the unsent comments to the
+# clipboard. `branch` does not send comments: `send` does.
+#
+# After a send, `send` types `:clearc` and `:w` in the pane. `:clearc` clears
+# the comments in the TUI but does not save, and `:e` loads the saved session.
 #
 # tuicr 0.27.0 has no hooks and no custom keys, and `--stdout` exports only on
 # quit. So `send` reads the saved session with `tuicr review comments`. tuicr
@@ -44,9 +48,9 @@
 # `send` sends only comments that are new or changed since the last send. It
 # records them per repo in $sent_root, so the record outlives the pane and the
 # session: `:e` moves the comments to a session with a new slug.
-# Clearing the session instead does not work: `clearc` deletes the empty
-# session file, the open TUI keeps its copy, and its next save writes the old
-# comments back.
+# `tuicr review clearc` cannot clear the session: it deletes the empty session
+# file, the open TUI keeps its copy, and its next save writes the old comments
+# back.
 #
 # POSIX sh, not fish: this is key-bound.
 
@@ -77,52 +81,62 @@ branch_pane_dir() {
   done
 }
 
-# Sends the comments of the `branch` pane with state dir $1 to its agent. It
+# The record of sent comments for the repo of the pane with state dir $1:
+# {id: content}. Creates it.
+sent_file() {
+  mkdir -p "$sent_root" || return 1
+  sent=$sent_root/$(printf '%s' "$(cat "$1/repo")" | shasum | cut -c1-16).json
+  [ -f "$sent" ] || echo '{}' >"$sent" || return 1
+  printf '%s' "$sent"
+}
+
+# The comments of the pane with state dir $1 that are new or changed since the
+# last send, as a JSON array. Empty if the pane has no tuicr or no session. It
 # runs in a subshell. `exit` and `cd` do not change the caller.
-send_comments() (
-  dir=$1
-  [ -f "$dir/agent" ] || exit 0
-  agent=$(cat "$dir/agent")
-  tuicr_pid=$(pgrep -P "$(cat "$dir/pid")" -x tuicr) || exit 0
+unsent_comments() (
+  [ -f "$1/agent" ] || exit 0
+  tuicr_pid=$(pgrep -P "$(cat "$1/pid")" -x tuicr) || exit 0
   slug=$(jq -r --argjson pid "$tuicr_pid" \
     '.sessions[] | select(.pid == $pid) | .slug' "$active_sessions") || exit 1
   [ -n "$slug" ] || exit 0
-  repo=$(cat "$dir/repo")
+  sent=$(sent_file "$1") || exit 1
   # A local slug resolves only inside its repo.
-  cd "$repo" || exit 1
+  cd "$(cat "$1/repo")" || exit 1
+  tuicr review comments --session "$slug" |
+    jq -c --slurpfile sent "$sent" '[.[] | select($sent[0][.id] != .content)]'
+)
 
-  mkdir -p "$sent_root" || exit 1
-  sent=$sent_root/$(printf '%s' "$repo" | shasum | cut -c1-16).json
-  [ -f "$sent" ] || echo '{}' >"$sent"
-
-  # Comments whose id is new or whose content changed: {id: content} in $sent.
-  new=$(tuicr review comments --session "$slug" |
-    jq -c --slurpfile sent "$sent" '[.[] | select($sent[0][.id] != .content)]') ||
-    exit 1
-  [ "$new" = "[]" ] && exit 0
-
-  if [ -f "$dir/file" ]; then
+# The comments $2, a JSON array, of the pane with state dir $1 as a prompt.
+comments_text() {
+  if [ -f "$1/file" ]; then
     intro="I have the following comments and questions about the code."
   else
     intro="I reviewed your code and have the following comments. Please address them."
   fi
   # Same layout as the tuicr export. A review comment has location "review"
   # and no anchor.
-  text=$(printf '%s' "$new" | jq -r --arg intro "$intro" '
+  printf '%s' "$2" | jq -r --arg intro "$intro" '
     $intro + "\n\n"
     + (to_entries | map("\(.key + 1). "
         + (if .value.location == "review" then "" else "`\(.value.location)` - " end)
-        + .value.content) | join("\n"))')
+        + .value.content) | join("\n"))'
+}
 
-  if ! err=$("$mux" agent-prompt "$agent" "$text" 2>&1 >/dev/null); then
+# Sends the unsent comments of the pane with state dir $1 to its agent.
+send_comments() {
+  new=$(unsent_comments "$1") || return 1
+  [ -n "$new" ] && [ "$new" != "[]" ] || return 0
+  text=$(comments_text "$1" "$new")
+  if ! err=$("$mux" agent-prompt "$(cat "$1/agent")" "$text" 2>&1 >/dev/null); then
     # Also stderr: a Rex action has no terminal for the notification, and shows stderr.
     printf 'tuicr comments not sent: %s\n' "$err" >&2
     "$mux" notify "tuicr comments not sent" "$err" 2>/dev/null
-    exit 1
+    return 1
   fi
+  sent=$(sent_file "$1") || return 1
   jq --argjson new "$new" '. + ($new | map({(.id): .content}) | add)' "$sent" \
     >"$sent.tmp" && mv "$sent.tmp" "$sent"
-)
+}
 
 # The stack parent of the branch in the current folder, in the mode of the pane
 # with state dir $1. On failure: the error, and exit 1.
@@ -173,11 +187,16 @@ case $1 in
       dir=$(branch_pane_dir "$active")
       if [ -n "$dir" ]; then
         if [ "$1" = stack ]; then touch "$dir/stack"; else rm -f "$dir/stack"; fi
-        send_comments "$dir" || exit 1
         tuicr_pid=$(pgrep -P "$(cat "$dir/pid")" -x tuicr) || exit 0
         parent=$(cd "$(cat "$dir/repo")" && resolve_parent "$dir") || parent=
         if [ -n "$parent" ] && [ "$parent" = "$(cat "$dir/parent" 2>/dev/null)" ]; then
           exec "$mux" pane-send "$(cat "$dir/pane")" :e
+        fi
+        new=$(unsent_comments "$dir") || new=
+        if [ -n "$new" ] && [ "$new" != "[]" ]; then
+          comments_text "$dir" "$new" | pbcopy
+          "$mux" notify "tuicr comments copied" \
+            "The new range hides the unsent comments. Paste them in the agent." 2>/dev/null
         fi
         touch "$dir/refresh"
         exec kill "$tuicr_pid"
@@ -237,8 +256,12 @@ case $1 in
   send)
     [ -n "${2:-}" ] || exit 0
     dir=$(state_dir "$2")
-    send_comments "$dir" || exit 1
     [ -f "$dir/agent" ] || exit 0
+    send_comments "$dir" || exit 1
+    if pgrep -P "$(cat "$dir/pid")" -x tuicr >/dev/null; then
+      "$mux" pane-send "$2" :clearc
+      "$mux" pane-send "$2" :w
+    fi
     exec "$mux" pane-zoom "$2" off
     ;;
 
