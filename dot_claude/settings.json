@@ -178,7 +178,6 @@
     "jdtls-lsp@claude-plugins-official": false,
     "kotlin-lsp@claude-plugins-official": false,
     "ksrc@local-pins": true,
-    "ksrc@respawn-tools": false,
     "lua-lsp@claude-plugins-official": false,
     "nono@nolabs-ai": false,
     "pyright-lsp@claude-plugins-official": false,
