@@ -2,3 +2,7 @@
 ["src/me/kotlin-lsp-android"]
     type = "git-repo"
     url = "https://github.com/AlexKrupa/kotlin-lsp-android.git"
+
+["src/me/ksrc"]
+    type = "git-repo"
+    url = "https://github.com/AlexKrupa/ksrc.git"

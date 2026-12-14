@@ -1,0 +1,44 @@
+{{- $repository := joinPath .chezmoi.homeDir "src/me/ksrc" -}}
+#!/bin/sh
+# Builds ksrc from the local `main` of the fork. Before you merge upstream changes into `main`,
+# review the diff: `--rg-args` passes any flag to `rg`, so agents use `ksrc mcp`, which has an
+# allowlist. `ksrc clean --yes` deletes folders, so ~/.claude/settings.json denies
+# `Bash(ksrc clean*)`.
+set -eu
+
+{{ if stat (joinPath $repository ".git") -}}
+# The commit of `main` changes the content of this script, so chezmoi runs it again.
+# {{ output "git" "-C" $repository "rev-parse" "main" | trim }}
+{{ else -}}
+# .chezmoiexternal.toml clones the repository after chezmoi renders this script.
+{{ end -}}
+repository="{{ $repository }}"
+commit=$(git -C "$repository" rev-parse main)
+output="$HOME/.local/bin/ksrc"
+
+# Exit 1, not 0: chezmoi does not run a successful run_onchange script again, so a skip would
+# leave ksrc unbuilt after Go is installed.
+if ! command -v go >/dev/null; then
+  echo "ksrc: go not on PATH. Run ~/.brew.sh, then chezmoi apply" >&2
+  exit 1
+fi
+
+# The build reads the commit from an archive. A checkout would change the files of the repository.
+source_dir=$(mktemp -d)
+mkdir -p "$(dirname "$output")"
+temporary_output=$(mktemp "$output.XXXXXX")
+trap 'rm -rf "$source_dir" "$temporary_output"' EXIT
+
+git -C "$repository" archive "$commit" | tar -x -C "$source_dir"
+
+# SemVer build metadata: the upstream version of the fork base, and the fork commit.
+short_commit=$(git -C "$repository" rev-parse --short "$commit")
+version="$(tr -d ' \n' < "$source_dir/VERSION")+fork.$short_commit"
+(cd "$source_dir" && go build -trimpath \
+  -ldflags "-X github.com/respawn-llc/ksrc/internal/cli.Version=$version" \
+  -o "$temporary_output" ./cmd/ksrc)
+
+# A running MCP server keeps its old file. `mv` replaces the path in one step.
+chmod 755 "$temporary_output"
+mv "$temporary_output" "$output"
+echo "ksrc: built $version"
