@@ -32,8 +32,8 @@ There are three callers:
 
 - The user runs `/exec` in place of a reply to the plan handoff. This means that the user
   approved the plan.
-- The workflow pipeline in the user instructions tells the agent to follow this skill after the
-  plan skill saves the plan. The user approved the spec, and that is also the
+- The pipeline in `~/.config/agents/workflow/workflow.md` tells the agent to follow this skill
+  after the plan skill saves the plan. The user approved the spec, and that is also the
   approval of the plan. There is no handoff reply from the user.
 - The prompt is `/exec review <plan or spec>`. Read `review.md` in the skill folder and follow it
   with the path. Do not do the other sections of this file.

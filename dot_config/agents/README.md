@@ -100,6 +100,9 @@ folder in `integrations/`.
   checks, and the client commands. `watchd/build.sh` builds it and installs it to
   `~/.local/bin/watchd`. `hub`, `draft-pr`, and `review-pr` use it.
   `watchd/integrations/` has the Claude Code plugin, the herdr plugin, and the Rex watch pane.
+- `workflow/workflow.md` - the workflow rules: kinds, phases, sizes, and the pipeline from the spec
+  to the PR draft. `instructions-agents.md` and the first prompt of `/work` tell the agent to read
+  it.
 - `workflow/` - one adapter folder for each set of workflow skills (`workflow/ak/`,
   `workflow/superpowers/`, `workflow/mattpocock/`). The adapter has the skill of each phase
   (`phases.toml`), the overrides of the skills (`rules.md`), the modes of `exec` (`execution.sh`,

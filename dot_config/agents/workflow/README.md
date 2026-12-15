@@ -1,6 +1,7 @@
 # Workflow adapters
 
-Each folder here is an adapter for one set of workflow skills:
+`workflow.md` has the workflow rules that are the same for all adapters. Each folder here is an
+adapter for one set of workflow skills:
 
 - `ak`: the own skills in `skills/workflow/`.
 - `superpowers`: https://github.com/obra/superpowers, the Claude Code plugin.
