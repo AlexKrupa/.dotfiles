@@ -21,7 +21,8 @@ git:
     - trunk
   overrideGpg: true
   parseEmoji: true
-  skipHookPrefix: WIP
+  skipHookPrefixes:
+    - WIP
   commitPrefix:
     - pattern: "^([^_]+)/.*" # example: ABC-123/branch
       replace: "[$1] "
