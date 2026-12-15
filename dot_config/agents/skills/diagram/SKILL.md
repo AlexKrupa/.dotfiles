@@ -99,9 +99,22 @@ flowchart LR
 - Never use two `bar` series in one chart. Mermaid draws them on top of each other and hides values.
 - If a chart has two or more lines, name each one: `line "p95" [150, 160]`.
 - Calculate each number in the title and the text from the data.
-- No config frontmatter (`---`): the terminal does not draw a chart that has it.
+- No config frontmatter (`---`) in a terminal reply or a local note: the terminal does not draw a
+  chart that has it.
 
 | | Terminal reply | Markdown file |
 | --- | --- | --- |
 | Finding, for example "p95 doubled in 2.3" | in the sentence above the chart | in the chart title |
 | Chart title | short, with the unit: long titles are cut, and the y-axis title does not show | the finding |
+
+If an `xychart-beta` goes in a repo file or a PR description, start the block with these colors. The
+default first color is almost invisible on white:
+
+```yaml
+---
+config:
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#0072B2, #D55E00, #009E73, #CC79A7"
+---
+```
