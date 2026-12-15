@@ -13,7 +13,7 @@ Implements a plan or a spec. You decide how to work. This skill tells only what 
 
 Read the plan and its spec first. In a plan, continue with the tasks that are not `done`. Do all the
 work with no stop. Stop only if you cannot continue without the user, or if the next action is
-destructive or outward-facing.
+hard to undo or outward-facing.
 
 ## Result
 

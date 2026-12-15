@@ -108,7 +108,7 @@ marker only for its meaning.
 | ❗️      | Answer                                              |
 | ➡️      | Next action: one concrete step                      |
 | 🛑      | Blocked: work stops until the user acts             |
-| ⚠️      | Risk: destructive, irreversible, or breaking change |
+| ⚠️      | Risk: hard to undo, or a breaking change            |
 | ✅ / ❌ | Verified result / verified failure                  |
 | 🔮      | Assumption: inferred, not verified                  |
 | ⭐      | Recommended option                                  |

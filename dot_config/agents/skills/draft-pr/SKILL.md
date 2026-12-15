@@ -232,7 +232,7 @@ Metadata fields. The wrapper uses them to select the labels of its platform.
 - `base`: the `parent` of the last `git-diff-context.sh` run, with no remote prefix (`origin/main`
   is `main`). The script reads the stack parent from git-spice after the sync.
 - `ticket`: the ticket id. If there is no ticket, omit the field.
-- `breaking`: `true` only for a contract break or a one-way door from "High-impact changes".
+- `breaking`: `true` only for a contract break or a stored data change from "High-impact changes".
 - `visual-change`: required. If the diff changes layouts, UI components, styles, themes, icons, or
   user-visible strings, write `true`. Else write `false`. A wrapper skill reads it before it publishes.
 - `diff-base`, `diff-head`: the merge base and the head of the branch at the last full write. Step

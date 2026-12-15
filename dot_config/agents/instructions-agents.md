@@ -22,8 +22,16 @@
   important steps like local reformatting or refactoring.
 - CI is the broad test. Locally, run only the tests of the changed code. After a CI failure, run
   only the failed tests, not the full suite.
-- If a step does not need my input, continue. Do not stop for a status note. Stop and ask only in
-  two cases: you cannot continue without me, or the next action is destructive or outward-facing.
+- If a step does not need my input, continue. Do not stop for a status note. After I approve the
+  design, make the open choices that are easy to undo and inside the scope yourself. List them in
+  the final report: the choice, the option taken, the alternatives. Stop and ask only in these
+  cases:
+  - You cannot continue without me.
+  - The next action or choice is hard to undo or outward-facing.
+    - Hard to undo: an undo loses data, needs a migration, or needs work from other people.
+    - Outward-facing: it sends something to other people, for example a comment or a message. For
+      pushes and PRs, the rules in `### Git` apply instead.
+  - The choice affects security or goes outside the scope.
 - Delegate to subagents only for large, parallel tracks: wide multi-file investigation, independent
   features. Not for simple work finishable in a few tool calls, never to verify your own output.
 - For large audits or migrations, give each independent unit to its own subagent. Before you accept

@@ -11,10 +11,10 @@ change is intended.
 
 Mark a change only when it is one of these, with its evidence:
 
-- **One-way door** - the change alters or removes data that stays after a deploy, and an undo needs
-  a migration or loses data: DB schema and migrations, serialized or stored fields, storage keys,
-  cache keys or cached formats, file formats, analytics event names, deep links, flag names, data
-  deletion. Evidence: the stored artifact and the line that writes it.
+- **Stored data change** - the change alters or removes data that stays after a deploy, and an undo
+  needs a migration or loses data: DB schema and migrations, serialized or stored fields, storage
+  keys, cache keys or cached formats, file formats, analytics event names, deep links, flag names,
+  data deletion. Evidence: the stored artifact and the line that writes it.
 - **Wide reach** - the change alters the behavior of an existing shared utility, base class, shared
   DI module, or build logic that many places use. Evidence: the call-site or module count from a
   search. Use judgment for "many". A new shared symbol with few callers is not wide reach.
@@ -32,7 +32,7 @@ changes behind a flag that is off, a DI module that provides only local dependen
 external library that only one build unit uses is not an item either.
 
 Be conservative. Most diffs have no item. The usual count is 0-3. This is a soft limit: write more
-when the diff has more independent one-way doors. Put related changes in one item: three cache
+when the diff has more independent stored data changes. Put related changes in one item: three cache
 keys that get one new format are one item.
 
 ## Focus files

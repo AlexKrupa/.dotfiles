@@ -202,8 +202,8 @@
     },
     {
       "id": 12,
-      "name": "one-way-door",
-      "fixture": "fixtures/one-way-door.sh",
+      "name": "stored-data-change",
+      "fixture": "fixtures/stored-data-change.sh",
       "prompt": "/review-diff",
       "expected_output": "High-impact: the V7 migration drops users.address, the cache key format change (one item), and the renamed stored fontSize field. The fontSize rename is also a critical or high finding, and its item cites the finding id. The nullable GraphQL field and the ProfileFormatter change are not high-impact.",
       "checks": [
