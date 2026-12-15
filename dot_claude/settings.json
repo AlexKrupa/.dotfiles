@@ -166,6 +166,14 @@
     "baseRef": "fresh"
   },
   "enableArtifact": false,
+  "skillOverrides": {
+    "codebase-design": "user-invocable-only",
+    "diagnosing-bugs": "user-invocable-only",
+    "domain-modeling": "user-invocable-only",
+    "grilling": "user-invocable-only",
+    "research": "user-invocable-only",
+    "tdd": "user-invocable-only"
+  },
   "enabledPlugins": {
     "android-cli@android-cli-plugin": false,
     "cc-plugin-telemetry@builtin": false,
@@ -184,12 +192,12 @@
     "rust-analyzer-lsp@claude-plugins-official": false,
     "simple-english@simple-english": true,
     "skill-creator@claude-plugins-official": true,
-    "superpowers@local-pins": true,
+    "superpowers@local-pins": false,
     "swift-lsp@claude-plugins-official": false,
     "typescript-lsp@claude-plugins-official": false,
     "kotlin-lsp-android@kotlin-lsp-android": true,
-    "watchd@agents": true,
-    "prismantis@local-pins": true
+    "prismantis@local-pins": true,
+    "watchd@agents": true
   },
   "extraKnownMarketplaces": {
     "simple-english": {

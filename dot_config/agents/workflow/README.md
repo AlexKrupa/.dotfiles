@@ -16,6 +16,22 @@ The `workflow.adapter` key of the watchd config has the name of the active folde
 adapter = "mattpocock"
 ```
 
+`~/.claude/settings.json` keeps the skills of the other adapters away from the agent:
+
+- `superpowers`: the plugin is disabled in `enabledPlugins`, because its hook and skills affect each
+  session. To use the adapter in a repo, also enable the plugin there:
+
+  ```sh
+  claude plugin enable superpowers@local-pins --scope local
+  ```
+
+  This has no effect in a `nono` sandbox: the launcher passes `~/.claude/settings.json` with
+  `--settings`, which wins over the settings of the repo.
+
+- `mattpocock`: `skillOverrides` has `user-invocable-only` for the skills that the agent can start
+  by itself. You can still type their slash commands. The adapter works with no change, because the
+  agent reads the skill files.
+
 Each adapter folder has the same file names:
 
 | File | Reader | Required |

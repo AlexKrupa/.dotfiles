@@ -4,9 +4,9 @@ These rules override the mattpocock skills (https://github.com/mattpocock/skills
 phase to the end of the work.
 
 - Ignore the Superpowers skills and the Superpowers SessionStart hook.
-- If the Skill tool refuses a skill because of `disable-model-invocation`, read
-  `SKILL.md` of the skill in the skills folder of the agent tool and follow it. In Claude Code, the
-  folder is `~/.claude/skills/<name>/`.
+- If the Skill tool refuses or does not find a skill, because of `disable-model-invocation` or
+  `skillOverrides`, read `SKILL.md` of the skill in the skills folder of the agent tool and follow
+  it. In Claude Code, the folder is `~/.claude/skills/<name>/`.
 - There is no issue tracker. Do not run `/setup-matt-pocock-skills`. "Publish to the issue
   tracker" means: save the file in `~/.ai/<repo-name>/`.
   - `to-spec`: `specs/`
