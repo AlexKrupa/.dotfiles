@@ -46,12 +46,10 @@ else
   add_entry "CLAUDE.md" "NEW" "$(tilde_path "$source")"
 fi
 
-# link_entries <label> <glob>...: a match with no SKILL.md is a group folder and gets no link.
-link_entries() {
-  local label="$1"
-  shift
+# link_skills <glob>...: a match with no SKILL.md is a group folder and gets no link.
+link_skills() {
   local globs=("${@/#/$core/}")
-  local target_dir="$CLAUDE_DIR/$label"
+  local target_dir="$CLAUDE_DIR/skills"
   mkdir -p "$target_dir"
 
   declare -A seen=()
@@ -63,15 +61,15 @@ link_entries() {
     seen["$base"]=1
 
     if [ -L "$target" ] && [ "$(readlink "$target")" = "$src" ]; then
-      add_entry "$label/$base" "linked" "$(tilde_path "$src")"
-    elif [ -L "$target" ] && [[ "$(readlink "$target")" == "$core/$label/"* ]]; then
+      add_entry "skills/$base" "linked" "$(tilde_path "$src")"
+    elif [ -L "$target" ] && [[ "$(readlink "$target")" == "$core/skills/"* ]]; then
       ln -sfn "$src" "$target"
-      add_entry "$label/$base" "relinked" "$(tilde_path "$src")"
+      add_entry "skills/$base" "relinked" "$(tilde_path "$src")"
     elif [ -e "$target" ] || [ -L "$target" ]; then
-      add_entry "$label/$base" "local"
+      add_entry "skills/$base" "local"
     else
       ln -s "$src" "$target"
-      add_entry "$label/$base" "NEW" "$(tilde_path "$src")"
+      add_entry "skills/$base" "NEW" "$(tilde_path "$src")"
     fi
   done
 
@@ -83,36 +81,19 @@ link_entries() {
     if [ -L "$entry" ]; then
       local link_target="$(readlink "$entry")"
       # A link into the core with no source entry is a stale managed link.
-      if [[ "$link_target" == "$core/$label/"* ]]; then
+      if [[ "$link_target" == "$core/skills/"* ]]; then
         rm "$entry"
-        add_entry "$label/$base" "removed" "$(tilde_path "$link_target") (was stale)"
+        add_entry "skills/$base" "removed" "$(tilde_path "$link_target") (was stale)"
       else
-        add_entry "$label/$base" "local"
+        add_entry "skills/$base" "local"
       fi
     else
-      add_entry "$label/$base" "local"
+      add_entry "skills/$base" "local"
     fi
   done
 }
 
-unlink_deprecated() {
-  local label="$1" glob="$2"
-  local target_dir="$CLAUDE_DIR/$label"
-  for src in $core/$glob; do
-    [ -e "$src" ] || continue
-    local base="$(basename "$src")"
-    local target="$target_dir/$base"
-    [ -L "$target" ] || continue
-    local link_target="$(readlink "$target")"
-    if [[ "$link_target" == "$core/$label/"* ]]; then
-      rm "$target"
-      add_entry "$label/$base" "removed" "deprecated"
-    fi
-  done
-}
-
-unlink_deprecated skills "skills/deprecated/*/"
-link_entries      skills "skills/*/" "skills/workflow/*/"
+link_skills "skills/*/" "skills/workflow/*/"
 
 # Prints the source folder of a plugin from a directory marketplace with a relative plugin source.
 # Prints nothing for any other plugin.

@@ -24,9 +24,18 @@ Answers a question. The result is a report, not code to keep.
 - Build only what the question needs. It needs no spec, no plan, no review, and no PR. Write a test
   only if it helps to answer the question.
 - Build it on the work branch, never on trunk. Outside a git repo, use a scratch folder.
-- Commit it as one `poc: <topic>` commit directly before you save the report. Do not push it.
-- If the user wants to keep the code, the work continues as a `change` from the design phase. The
-  POC is then an input of the design, not finished code.
+- Commit it as one commit directly before you save the report. Do not push it. Follow the commit
+  convention of the project and put "POC" in the subject, for example `[ABC-123] POC: retry queue`.
+  With no convention, use `poc: <topic>`.
+
+## From a probe to a change
+
+If the answer leads to code, suggest a new work. Give the user the `/work --split` command. Its task
+text has the report path and the SHA of the POC commit, which is a reference for the new work.
+
+If the user wants to continue on the same branch, the work continues as a `change` from the design
+phase. Decide in the design what happens to the POC commit: keep it, change it, or revert it. Put
+the decision in the summary.
 
 ## Report
 
