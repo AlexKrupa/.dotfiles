@@ -47,6 +47,8 @@ review.
      1. Implement the spec with commits, with no plan
      2. Read `~/.config/agents/skills/exec/SKILL.md`, section "Review handoff", and follow it with
         the spec path. A fresh session does the review and the PR draft.
+- Plan for vertical slices for tasks within an architectural boundary. A small E2E functional
+  capability is better than a non-functional layer.
 - Git: make commits (vertical slices). The `draft-pr` file is permitted.
 - After the last task of a plan execution, in place of the final review and the finish of the
   plugin: read `~/.config/agents/skills/exec/SKILL.md`, section "Review handoff", and follow it

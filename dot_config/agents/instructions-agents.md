@@ -20,8 +20,9 @@
 
 - Avoid excessive project builds between steps. Prefer superficial verification for safer or less
   important steps like local reformatting or refactoring.
-- CI is the broad test. Locally, run only the tests of the changed code. After a CI failure, run
-  only the failed tests, not the full suite.
+- CI is the broad test. Locally, run only the tests of the changed code. Run broad checks at the end
+  only if the change is heavy or touches shared code. After a CI failure, run only the failed tests,
+  not the full suite.
 - If a step does not need my input, continue. Do not stop for a status note. After I approve the
   design, make the open choices that are easy to undo and inside the scope yourself. List them in
   the final report: the choice, the option taken, the alternatives. Stop and ask only in these
@@ -36,8 +37,6 @@
   features. Not for simple work finishable in a few tool calls, never to verify your own output.
 - For large audits or migrations, give each independent unit to its own subagent. Before you accept
   a subagent report, make sure that its evidence is correct. Otherwise, one agent over several.
-- Plan for vertical slices for tasks within an architectural boundary. A small E2E functional
-  capability is better than a non-functional layer.
 - TDD for bugs: write a failing test first, then fix
 
 #### Workflow
