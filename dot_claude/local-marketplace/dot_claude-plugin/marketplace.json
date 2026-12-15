@@ -20,12 +20,12 @@
     },
     {
       "name": "prismantis",
-      "description": "NahumLitvin/prismantis pinned to v0.54.0",
-      "version": "0.54.0",
+      "description": "NahumLitvin/prismantis pinned to v0.55.1",
+      "version": "0.55.1",
       "source": {
         "source": "archive",
-        "url": "https://github.com/NahumLitvin/prismantis/releases/download/v0.54.0/prismantis-plugin.zip",
-        "sha256": "32fe910f69959dde5abb67d916dc691101b4f821663481c16f3b21516a8d6152"
+        "url": "https://github.com/NahumLitvin/prismantis/releases/download/v0.55.1/prismantis-plugin.zip",
+        "sha256": "71301999088961d8c9228ea76b4aeb285c318299a917ec65314371623abb3a42"
       }
     }
   ]
