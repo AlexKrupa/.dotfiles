@@ -24,6 +24,8 @@ and the branch diff. Thus the review does not need the session that wrote the co
 5. If step 1 printed an open findings file, list each of its `Ruling:` lines in the final reply,
    under "Rulings of the execution", word for word. The execution session made these decisions for
    the user, and its reply is gone after the clear.
-6. After step 3 or step 4 ends the review, delete the plan workspace with `rm -rf '<workspace>'`.
+6. If the plan or the spec has a `## Deviations` section, list its lines in the final reply, under
+   "Deviations from the plan", word for word.
+7. After step 3 or step 4 ends the review, delete the plan workspace with `rm -rf '<workspace>'`.
    Delete only the path of step 1. If step 1 printed no workspace, skip this step. If the review
    stops for the user, keep the workspace.

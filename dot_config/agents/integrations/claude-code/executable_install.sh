@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: integrations/claude-code/install.sh
-# Links CLAUDE.md of this folder to ~/.claude/CLAUDE.md and the skills/*/ of the core into
-# ~/.claude/skills/. Installs the plugins that ~/.claude/settings.json enables, from the
+# Links CLAUDE.md of this folder to ~/.claude/CLAUDE.md, and the skills/*/ and skills/workflow/*/ of
+# the core into ~/.claude/skills/ with no group folder. Installs the plugins that ~/.claude/settings.json enables, from the
 # marketplaces that it declares. Prints the status of each entry (see README.md, section Sync). If
 # claude is not on PATH, prints a skip line and does nothing.
 # Exit codes: 0 ok or skipped, 1 error or a failed plugin install.
@@ -46,17 +46,19 @@ else
   add_entry "CLAUDE.md" "NEW" "$(tilde_path "$source")"
 fi
 
+# link_entries <label> <glob>...: a match with no SKILL.md is a group folder and gets no link.
 link_entries() {
-  local label="$1" glob="$2"
+  local label="$1"
+  shift
+  local globs=("${@/#/$core/}")
   local target_dir="$CLAUDE_DIR/$label"
   mkdir -p "$target_dir"
 
   declare -A seen=()
 
-  for src in $core/$glob; do
-    [ -e "$src" ] || continue
+  for src in ${globs[@]}; do
+    [ -f "$src/SKILL.md" ] || continue
     local base="$(basename "$src")"
-    [ "$base" = "deprecated" ] && continue
     local target="$target_dir/$base"
     seen["$base"]=1
 
@@ -107,7 +109,7 @@ unlink_deprecated() {
 }
 
 unlink_deprecated skills "skills/deprecated/*/"
-link_entries      skills "skills/*/"
+link_entries      skills "skills/*/" "skills/workflow/*/"
 
 # Prints the source folder of a plugin from a directory marketplace with a relative plugin source.
 # Prints nothing for any other plugin.

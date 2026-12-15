@@ -14,6 +14,9 @@ removes the skill names from `$ARGUMENTS`. If this turn loaded other skills next
 2. Write the task text of the work (`/work`, step 7) on the same line.
 3. Do not run these skills in this session. They are for the new agent.
 
+In here mode there is no new agent: use these skills in this session, inside the phases of the
+workflow.
+
 ## exec
 
 The report of step 7 and the report of "Review handoff" end with a "Do not type in this pane"

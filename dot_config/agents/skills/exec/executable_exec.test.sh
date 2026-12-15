@@ -174,6 +174,11 @@ check "mattpocock subagent: exit 0" 0 "$code"
 check "mattpocock subagent: implement-spec command" "/implement-spec $plan" \
   "$(got | tail -1 | cut -d' ' -f1-2)"
 
+ln -s "$here/../../workflow/ak" "$tmp/workflow/ak"
+MOCK_ADAPTER=ak "$script" --fresh medium medium "$plan" >/dev/null 2>&1; code=$?
+check "ak: exit 0 with no mode" 0 "$code"
+check "ak: develop command" "/develop $plan" "$(got | tail -1 | cut -d' ' -f1-2)"
+
 mismatch="$tmp/workflow/mismatch"
 mkdir -p "$mismatch"
 cat >"$mismatch/execution.sh" <<'EOF2'

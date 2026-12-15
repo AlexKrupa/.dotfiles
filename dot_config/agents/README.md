@@ -33,7 +33,7 @@ The script makes these links:
   `instructions-agents.md`, the global instructions for all projects. It also imports
   `machine.md`, the dotfile rules of this machine. chezmoi makes `machine.md` from a template, with
   the `dotfilesEditable` answer of `chezmoi init`.
-- `skills/*/` -> `~/.claude/skills/`
+- `skills/*/` and `skills/workflow/*/` -> `~/.claude/skills/`
 
 The script installs the plugins that have the value `true` in `enabledPlugins` of
 `~/.claude/settings.json`. Before that, it adds each marketplace of `extraKnownMarketplaces`. It
@@ -76,9 +76,11 @@ folder in `integrations/`.
 - `integrations/<agent>/agent.sh` - the runtime adapter. In the core, it is the only place with the
   commands and flags of an agent. The sandbox start command `start-*` of the integration and
   the daemon also have them.
-- `skills/<name>/SKILL.md` - one skill for each folder. The skills are not in groups, because
-  Claude Code finds skills only at this level. If only one skill uses a script, the script is in
-  the folder of that skill, and `SKILL.md` calls it.
+- `skills/<name>/SKILL.md` - one skill for each folder. If only one skill uses a script, the script
+  is in the folder of that skill, and `SKILL.md` calls it.
+- `skills/workflow/<name>/SKILL.md` - the skills of the `ak` workflow adapter. This is the only
+  group folder. Claude Code finds skills only at one level, so the links have no group folder, and
+  a skill name must be unique across both folders.
 - `skills/<name>/evals/` - the regression evals of a skill. You start them with headless
   `claude -p`. Each has a `README.md`.
 - `bin/` - the scripts that two or more skills use, or that a file outside `skills/` uses. Each
@@ -97,10 +99,10 @@ folder in `integrations/`.
   checks, and the client commands. `watchd/build.sh` builds it and installs it to
   `~/.local/bin/watchd`. `hub`, `draft-pr`, and `review-pr` use it.
   `watchd/integrations/` has the Claude Code plugin, the herdr plugin, and the Rex watch pane.
-- `workflow/` - one adapter folder for each workflow plugin (`workflow/superpowers/`,
-  `workflow/mattpocock/`). The adapter has the skill of each phase (`phases.toml`), the overrides
-  of the plugin skills (`rules.md`), the modes of `exec` (`execution.sh`, `execution.md`), and
-  optional scripts for the plan progress (`progress.sh`) and the open findings
+- `workflow/` - one adapter folder for each set of workflow skills (`workflow/ak/`,
+  `workflow/superpowers/`, `workflow/mattpocock/`). The adapter has the skill of each phase
+  (`phases.toml`), the overrides of the skills (`rules.md`), the modes of `exec` (`execution.sh`,
+  `execution.md`), and optional scripts for the plan progress (`progress.sh`) and the open findings
   (`open-findings.sh`). The `workflow.adapter` key of the watchd config has the name of the active
   folder. See `workflow/README.md`.
 - `bin/watch/watch-lib.sh` - the sleep, wake, and network rules of `skills/hub/hub-retry.sh`.

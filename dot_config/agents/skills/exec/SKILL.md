@@ -53,8 +53,9 @@ The session runs in a herdr pane or a Rex pane. The script checks it.
    is no plan path, reply "No plan handoff in this conversation." and stop. Else, read the plan.
 2. Mode. Read the mode rule in `execution.md`. If the `modes` of `execution.sh` has one mode, skip
    this step.
-3. Effort. If the skill arguments have an effort, use it. Else, use these rules. The plan did the
-   design, so the executor needs less reasoning:
+3. Effort. If the skill arguments have an effort, use it. Else, if `execution.md` has an effort
+   rule, use that rule. Else, use these rules. The plan did the design, so the executor needs less
+   reasoning:
    - `medium`: most steps are exact. They give the full code, or a mechanical edit at a named
      location, and the commands.
    - `high`: most steps leave design choices open, or one step needs design work or an

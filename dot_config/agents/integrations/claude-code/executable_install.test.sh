@@ -102,4 +102,12 @@ check "a plugin folder that is missing: exit 1" 1 "$code"
 check "a plugin folder that is missing: FAILED line" \
   "plugins/watchd@local-pins FAILED -> no plugin folder" "$(plugin_line)"
 
+core=$(cd "$here/../.." && pwd)
+check "a skill in the group folder: a link with no group folder" "$core/skills/workflow/refine/" \
+  "$(readlink "$CLAUDE_CONFIG_DIR/skills/refine")"
+check "a skill outside the group folder: a link" "$core/skills/work/" \
+  "$(readlink "$CLAUDE_CONFIG_DIR/skills/work")"
+check "the group folder: no link" no \
+  "$([ -L "$CLAUDE_CONFIG_DIR/skills/workflow" ] && echo yes || echo no)"
+
 exit $fail
