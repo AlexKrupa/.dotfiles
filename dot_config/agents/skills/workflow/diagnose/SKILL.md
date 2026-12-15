@@ -26,7 +26,7 @@ problem before the approval.
    `~/.config/agents/skills/workflow/interview.md`. Often there are none.
 6. Show the summary: cause, evidence, confidence, fix, regression test, and size. Wait for the
    approval.
-7. Save the diagnosis to
+7. If the size is not trivial, save the diagnosis to
    `~/.ai/<repo-name>/specs/YYYY-MM-DD-<optional-ticket-id>-<topic>-design.md`. If the cause is
    outside the repo and no code changes, save it to
    `~/.ai/<repo-name>/reports/YYYY-MM-DD-<optional-ticket-id>-<topic>.md`.

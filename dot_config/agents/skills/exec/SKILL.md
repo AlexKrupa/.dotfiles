@@ -1,7 +1,7 @@
 ---
 name: exec
 description: >-
-  Use when the user runs /exec after a plan handoff of the workflow plugin. Also use when the
+  Use when the user runs /exec after a plan handoff of the workflow. Also use when the
   workflow pipeline starts a saved plan, when a plan execution or a bounded change ends, and for
   `/exec review <plan or spec>`.
 argument-hint: "[keep] [mode] [low | medium | high | xhigh | max] [review <effort>]"
@@ -14,9 +14,9 @@ allowed-tools:
 
 # exec
 
-Runs a plan of the workflow plugin in two phases. Each phase has its own session in the same
+Runs a plan of the workflow in two phases. Each phase has its own session in the same
 multiplexer pane. `execution.md` in the adapter folder `~/.config/agents/workflow/<adapter>/` has
-every part that depends on the plugin: the plan handoff, the execution skills, the end of the
+every part that depends on the adapter: the plan handoff, the execution skills, the end of the
 execution, and the open findings. Get `<adapter>` with `watchd config get workflow.adapter`.
 
 1. Execution: implements the plan. A helper script sets the effort and submits the execution

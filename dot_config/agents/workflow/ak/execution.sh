@@ -14,4 +14,4 @@ execution_skill() {
 }
 
 # shellcheck disable=SC2034
-execution_end="Finish all tasks of the plan."
+execution_end="Before the first task, read ~/.config/agents/workflow/ak/rules.md and follow it. Finish all tasks of the plan."

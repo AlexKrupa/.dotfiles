@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Usage: integrations/claude-code/install.sh
 # Links CLAUDE.md of this folder to ~/.claude/CLAUDE.md, and the skills/*/ and skills/workflow/*/ of
-# the core into ~/.claude/skills/ with no group folder. Installs the plugins that ~/.claude/settings.json enables, from the
-# marketplaces that it declares. Prints the status of each entry (see README.md, section Sync). If
-# claude is not on PATH, prints a skip line and does nothing.
+# the core into ~/.claude/skills/ with no group folder. Installs the plugins that
+# ~/.claude/settings.json enables, from the marketplaces that it declares. Prints the status of each
+# entry (see README.md, section Sync). If claude is not on PATH, prints a skip line and does nothing.
 # Exit codes: 0 ok or skipped, 1 error or a failed plugin install.
 set -euo pipefail
 
@@ -64,6 +64,9 @@ link_entries() {
 
     if [ -L "$target" ] && [ "$(readlink "$target")" = "$src" ]; then
       add_entry "$label/$base" "linked" "$(tilde_path "$src")"
+    elif [ -L "$target" ] && [[ "$(readlink "$target")" == "$core/$label/"* ]]; then
+      ln -sfn "$src" "$target"
+      add_entry "$label/$base" "relinked" "$(tilde_path "$src")"
     elif [ -e "$target" ] || [ -L "$target" ]; then
       add_entry "$label/$base" "local"
     else

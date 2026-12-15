@@ -50,11 +50,13 @@ this context, or if parallel work saves much time:
 
 - Give a subagent the paths of the plan and the spec, its task number, and facts from earlier tasks
   that it needs. Tell it to follow "Result" and "Checks" of this file.
-- Parallel subagents in this worktree do not commit and do not edit the plan. You run the shared
-  checks, commit, and set the status.
-- A subagent in a temporary worktree starts from the tip of the work branch and commits there.
-  Cherry-pick its commits onto the work branch, resolve conflicts with the intent of both sides,
-  then remove the worktree and its branch.
+- Parallel subagents do not edit the plan. In this worktree, they also do not commit. Put this in
+  their prompts, because "Result" tells them to do both. You run the shared checks, commit, and set
+  the status.
+- Create a temporary worktree with `git worktree add --detach <path> <work branch>` and give the
+  subagent its path. Do not use `isolation: "worktree"`: it can start from trunk, without the tasks
+  that are done. The subagent commits there and reports the SHAs. Cherry-pick them onto the work
+  branch, resolve conflicts with the intent of both sides, then remove the worktree.
 - With a `## Branches` section, finish the tasks of one branch before the next branch. Start each
   branch with `git-spice branch create <name> --no-prompt`, unless it exists.
 
@@ -62,3 +64,9 @@ this context, or if parallel work saves much time:
 
 Make sure that all tasks are `done` and that the working tree is clean. Then continue with the
 review handoff of the workflow. Do not open a PR.
+
+Outside a git repo:
+
+- For chezmoi targets, run `chezmoi re-add` with the changed paths. Then do the review handoff, with
+  an empty `chezmoi status <changed paths>` in place of the clean working tree.
+- Else, there is no review handoff. End with a list of the changed files and the check results.

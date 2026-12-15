@@ -80,7 +80,8 @@ folder in `integrations/`.
   is in the folder of that skill, and `SKILL.md` calls it.
 - `skills/workflow/<name>/SKILL.md` - the skills of the `ak` workflow adapter. This is the only
   group folder. Claude Code finds skills only at one level, so the links have no group folder, and
-  a skill name must be unique across both folders.
+  a skill name must be unique across both folders. `interview.md` has the rules that three of these
+  skills share.
 - `skills/<name>/evals/` - the regression evals of a skill. You start them with headless
   `claude -p`. Each has a `README.md`.
 - `bin/` - the scripts that two or more skills use, or that a file outside `skills/` uses. Each
