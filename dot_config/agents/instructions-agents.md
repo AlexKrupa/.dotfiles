@@ -52,8 +52,12 @@ Before the entry phase, read `rules.md` of the adapter. Its rules override the s
 SessionStart hooks of all workflow plugins. The `exec` skill runs the plan execution and the
 review.
 
-- `classify`: pick the kind from the `/work` prompt. If the kind is not obvious, ask me. Record it
-  with `watchd kind <kind>`. A route sets the kind with no question.
+- `classify`: pick the kind from the first prompt of the work. If the kind is not obvious, ask me.
+  Record it with `watchd kind <kind>`. If a route prompt gives the kind, record it with no question.
+- In `mine` work and in work on a bot PR, a task skill in the first prompt, for example
+  `/fix-flaky-test`, does not replace the workflow. Run `classify` and read `rules.md` first. The
+  skill gives the steps of the task inside the phases: the entry phase, the spec or the diagnosis,
+  and the steps after it.
 - Each kind has one entry phase. The entry phase ends with a decision of the size.
 - Do a design in these cases only: I ask to brainstorm, I ask for a design, or the work is larger
   than one session. A change to a few files is trivial: implement it directly.
