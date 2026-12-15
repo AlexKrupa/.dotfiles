@@ -38,9 +38,6 @@
   a subagent report, make sure that its evidence is correct. Otherwise, one agent over several.
 - Plan for vertical slices for tasks within an architectural boundary. A small E2E functional
   capability is better than a non-functional layer.
-
-#### Plans outside the workflow
-
 - TDD for bugs: write a failing test first, then fix
 
 #### Workflow
