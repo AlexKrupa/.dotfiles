@@ -104,16 +104,13 @@ flowchart LR
 | --- | --- | --- |
 | Finding, for example "p95 doubled in 2.3" | in the sentence above the chart | in the chart title |
 | Chart title | short, with the unit: long titles are cut, and the y-axis title does not show | the finding |
-| Config frontmatter (`---`) | never: the chart does not draw | for colors and value labels |
+| Config frontmatter (`---`) | never: the chart does not draw | for colors |
 
-In a Markdown file, set the colors, because the default first color is almost invisible on white. If
-the chart has bars, also show the values:
+In a Markdown file, set the colors, because the default first color is almost invisible on white:
 
 ```yaml
 ---
 config:
-  xyChart:
-    showDataLabel: true
   themeVariables:
     xyChart:
       plotColorPalette: "#0072B2, #D55E00, #009E73, #CC79A7"
