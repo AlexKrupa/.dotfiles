@@ -115,6 +115,6 @@ default first color is almost invisible on white:
 config:
   themeVariables:
     xyChart:
-      plotColorPalette: "#0072B2, #D55E00, #009E73, #CC79A7"
+      plotColorPalette: "#2C88D9, #D55E00, #009E73, #CC79A7"
 ---
 ```
