@@ -1,9 +1,11 @@
 ---
 name: diagram
-description: Use when the user asks for a diagram of code, a change, a branch, or a flow, or to visualize them. If another skill tells you to draw one, also use it.
+description: Use when the user asks for a diagram of code, a change, a branch, or a flow, or to visualize them. Also use before you draw a chart of numbers in Mermaid (`xychart-beta`, `pie`). If another skill tells you to draw one, also use it.
 ---
 
 # Diagram
+
+For a chart of numbers, use only the section "Data charts".
 
 ## Level
 
@@ -80,4 +82,40 @@ flowchart LR
   classDef removed stroke:#cf222e,stroke-width:2px
   linkStyle 0,1 stroke:#2da44e,stroke-width:2px
   linkStyle 2 stroke:#cf222e,stroke-width:2px
+```
+
+## Data charts
+
+| Content | Form |
+| --- | --- |
+| 4 or fewer values that are not parts of one whole | a sentence or a table |
+| Values by name, for example modules | `xychart-beta` with one `bar`, largest value first |
+| Values over time, versions, or sizes | `xychart-beta` with `line`, in natural order, at most 4 series |
+| 2 to 5 parts of one whole | `pie showData` |
+| Before and after | a table, or one `bar` of the difference |
+
+- Always write the y range. For bars, include 0: `y-axis "Build time (s)" 0 --> 70`. The automatic
+  range cuts the bars and exaggerates the differences.
+- Never use two `bar` series in one chart. Mermaid draws them on top of each other and hides values.
+- If a chart has two or more lines, name each one: `line "p95" [150, 160]`.
+- Calculate each number in the title and the text from the data.
+
+| | Terminal reply | Markdown file |
+| --- | --- | --- |
+| Finding, for example "p95 doubled in 2.3" | in the sentence above the chart | in the chart title |
+| Chart title | short, with the unit: long titles are cut, and the y-axis title does not show | the finding |
+| Config frontmatter (`---`) | never: the chart does not draw | for colors and value labels |
+
+In a Markdown file, set the colors, because the default first color is almost invisible on white. If
+the chart has bars, also show the values:
+
+```yaml
+---
+config:
+  xyChart:
+    showDataLabel: true
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#0072B2, #D55E00, #009E73, #CC79A7"
+---
 ```
