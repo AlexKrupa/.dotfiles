@@ -88,8 +88,8 @@ case $set_name in
     android_set remove_global
 
     # https://github.com/mattpocock/skills
-    # grill-me only calls grilling. The other skills are for the mattpocock workflow adapter.
-    install mattpocock/skills grilling grill-me \
+    # The user calls grilling directly. All of them are for the mattpocock workflow adapter.
+    install mattpocock/skills grilling \
       grill-with-docs \
       domain-modeling \
       diagnosing-bugs \
