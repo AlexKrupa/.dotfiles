@@ -68,8 +68,8 @@ When my message starts with one of these phrases, do the action. Then read the r
 
 - Act when the conversation shows my intent. Do not assume an intent that I did not state.
 - Each commit is an atomic change that has value alone
-- When I ask for a commit, or a plan or skill tells you to commit, commit, amend, squash, and check
-  out with no question. List the changes in the reply.
+- When I ask for a commit, or the workflow, a plan, or a skill tells you to commit, commit, amend,
+  squash, and check out with no question. List the changes in the reply.
 - When possible, use `git-spice` for branch and commit work: create, check out, commit, amend,
   squash, restack, move, rename, delete. Use raw git for the rest. The command is `git-spice`: `gs`
   does not exist in the agent shell. Put `--no-prompt` after the subcommand. After a conflict, use
