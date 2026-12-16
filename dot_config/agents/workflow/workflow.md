@@ -1,5 +1,10 @@
 # Workflow
 
+The task says what to achieve. This workflow says how, also when the task says "fix it" or a general
+rule says to continue. The result of a phase is for the user and for later sessions, so finish it
+before the next phase, also if you do not need it yourself. Read the skill of each phase when the
+phase starts.
+
 | Term | Question | Values |
 | --- | --- | --- |
 | workspace | What is the workspace for? | `hub`, `work` |
@@ -23,7 +28,8 @@ review.
   and the steps after it.
 - Each kind has one entry phase. The entry phase ends with a decision of the size.
 - Sizes:
-  - Trivial: no spec. Run the review only after I approve it.
+  - Trivial: the change is obvious before you start, with no cause to find and no decision to make.
+    No spec. Run the review only after I approve it.
   - Bounded: a spec and no plan.
   - Architectural: a spec and a plan.
 - For a problem, the diagnosis is the spec: cause, fix, and regression test in one file.

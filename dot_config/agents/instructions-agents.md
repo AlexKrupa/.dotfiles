@@ -44,7 +44,7 @@
 - Before you start a change, a diagnosis, or research, read `~/.config/agents/workflow/workflow.md`
   and follow it. Skip it for a quick question or a trivial edit outside a `/work` session.
 - Do a design in these cases only: I ask to brainstorm, I ask for a design, or the work is larger
-  than one session. A change to a few files is trivial: implement it directly.
+  than one session.
 
 ### Shorthand
 
