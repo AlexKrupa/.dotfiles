@@ -25,9 +25,9 @@ For a chart of numbers, use only the section "Data charts".
 | Inheritance, or class members | `classDiagram` |
 | Stored data | `erDiagram` |
 
-In a terminal reply, draw relationships between types as `flowchart TD`, also inheritance. If the
-diagram shows class members or more UML relation kinds than association and dependency, use
-`classDiagram` there. The terminal renderer puts 3 rows between ranks of a `flowchart TD` with
+Use `classDiagram` only in Markdown files. In a terminal reply, draw all relationships between types
+as `flowchart TD`, with the relation kind as the edge label (`"extends"`, `"implements"`). The
+terminal renderer puts 3 rows between ranks of a `flowchart TD` with
 edge labels, but only 1 row in a `classDiagram`, so the labels of a `classDiagram` overlap.
 
 ## Edge labels
