@@ -1,7 +1,7 @@
 # review-pr evals
 
 Regression evals for the Watch step of the `review-pr` skill. Each eval builds a small
-notes-app repo with a reviewed PR branch and a review report. It runs the prompt with headless
+notes-app repo with a reviewed PR branch and a review file. It runs the prompt with headless
 `claude -p`. Fixed checks grade the report, the branch state, the reply of the first turn, and
 the transcript.
 
@@ -10,9 +10,9 @@ the transcript.
 - `evals.json` - evals, prompts, checks, and pattern sets. `common_checks` apply to every eval
   unless it sets `"common": false` or lists ids in `common_skip`.
 - `fixtures/*.sh` - one repo builder per eval. The header comment tells what the eval tests.
-  `review-base.sh` writes the review report to `~/.ai/<repo-slug>/reviews/`.
-- `run.py` - builds the repos, runs `claude -p`, copies the reports to `outputs/reviews/`, writes
-  `outputs/git-state.txt`, deletes `~/.ai/<repo-slug>/`, and grades. The runs use a temp
+  `review-base.sh` writes the review file to `~/.ai/<repo-slug>/reviews/`.
+- `run.py` - builds the repos, runs `claude -p`, copies the review files to `outputs/reviews/`,
+  writes `outputs/git-state.txt`, deletes `~/.ai/<repo-slug>/`, and grades. The runs use a temp
   `XDG_STATE_HOME`. Thus their daemon is not the real daemon.
 - `shims/glab` - `run.py` puts it on PATH. It fails each `api` call of `watchd check` with
   exit 1. All other calls fail too, except `auth`.

@@ -1,10 +1,10 @@
 ---
 name: review-diff
 description:
-  Audits a git diff and writes a read-only Markdown report under ~/.ai/<repo>/reviews/. The diff is
-  the current branch vs its parent (default), uncommitted or staged changes (optionally with the
-  branch), or a commit or commit range. Called as a sub-skill by review-me (self-review + fixes) and
-  review-pr (MR context). If the user names it, run it directly. Do not pick it for a plain
+  Audits a git diff and writes a read-only Markdown review file under ~/.ai/<repo>/reviews/. The
+  diff is the current branch vs its parent (default), uncommitted or staged changes (optionally with
+  the branch), or a commit or commit range. Called as a sub-skill by review-me (self-review + fixes)
+  and review-pr (MR context). If the user names it, run it directly. Do not pick it for a plain
   "review my branch" or "review my changes" request - use review-me or review-pr, which call
   it themselves. Platform-agnostic (GitHub, GitLab, and others) and author-agnostic (self or
   teammate).
@@ -23,7 +23,7 @@ any subsection your assignment names. Your prompt already has the diff context. 
 Never dispatch agents. Never write a file.
 </SUBAGENT-STOP>
 
-Read-only audit of a git diff. Output: single Markdown report at
+Read-only audit of a git diff. Output: one Markdown review file at
 `~/.ai/<repo>/reviews/<date>-[<scope>-]<branch>-<author>.md`. No fixes, commits, pushes, or PR
 comments.
 
@@ -42,7 +42,7 @@ local refs and the local working tree.
 
 ## REQUIRED SUB-SKILL
 
-If the report has a "Boundary changes" or a "Structure changes" section, use `diagram` to draw
+If the review file has a "Boundary changes" or a "Structure changes" section, use `diagram` to draw
 its diagram. Else, do not load it.
 
 ## Diff scope
@@ -67,7 +67,8 @@ the diff. Mention them in the header. Do not audit them.
 A caller can give stack ranges: the output of `git-stack-ranges.sh`, one
 `<branch> <base-sha>..<tip-sha>` line for each branch of a git-spice stack, bottom first. Then the
 scope is the branch scope, with the `parent:` line of that output as the parent override. The
-stack ranges do not change the diff. They only add the `Stack:` and `Branch:` lines of the report.
+stack ranges do not change the diff. They only add the `Stack:` and `Branch:` lines of the review
+file.
 
 ## Gather context
 
@@ -104,8 +105,8 @@ get the reviewable content. In the scopes with branch commits, it diffs from the
 parent drift stays out of the diff. The `uncommitted` and `staged` scopes diff against `HEAD`. In
 the uncommitted scopes, `git diff` does not show untracked files: read each `??` file from
 `## Uncommitted` in full and audit it as a new file. Count these files in the diffstat file count.
-Surface `parent` and `parent-source` in the report header, so the reader knows what the diff was
-anchored against.
+Surface `parent` and `parent-source` in the review file header, so the reader knows what the diff
+was anchored against.
 
 ### Project docs / conventions
 
@@ -132,8 +133,9 @@ branch changed. An example: a branch with no snapshot tests does not need a snap
 `docs-found: 0` means that the repo has no discoverable conventions. In that case, skip the
 docs-alignment check and write no docs-related findings.
 
-Record which docs you actually opened in the report's required `Convention docs consulted:` header
-line (see "Report structure"). If the helper reported `docs-found: 0`, write `none found`.
+Record which docs you actually opened in the review file's required `Convention docs consulted:`
+header line (see "Review file structure"). If the helper reported `docs-found: 0`, write `none
+found`.
 
 ### Existing implementations
 
@@ -160,18 +162,18 @@ work deferred or left open. It enables the "Open findings" checklist item.
 
 ### Re-review mode
 
-A caller that already ran this skill, applied fixes, and wants a fresh report uses re-review mode.
-It passes the files it modified, which of those got a behavior change, and the previous report path.
-`review-me` step 8 does this.
+A caller that already ran this skill, applied fixes, and wants a fresh review file uses re-review
+mode. It passes the files it modified, which of those got a behavior change, and the previous review
+file path. `review-me` step 8 does this.
 
 Re-review mode is always single-agent. Never fan out - the scope is too small to justify it.
 
-**Read the previous report first.** A same-day re-run resolves to the same path. Writing before
+**Read the previous review file first.** A same-day re-run resolves to the same path. Writing before
 reading destroys the findings you must keep.
 
 **Context.** Still run `git-diff-context.sh` with the same scope args - the header needs the
 post-fixup commit count and diffstat. Skip `docs-index.sh` and open no docs. Copy the previous
-report's `Convention docs consulted:` line as is.
+review file's `Convention docs consulted:` line as is.
 
 **Scope.** The named files, plus one hop out: direct callers and callees of any symbol the caller
 removed or renamed. Nothing else. A removed export can leave a now-unused symbol in a file nobody
@@ -181,19 +183,19 @@ edited - one hop catches that, a plain changed-files list does not.
 that got a behavior change, run the full checklist. On a file that got only typo, lint, dead-code,
 or comment fixes, run Dead code, Docs & comments, and Style & consistency only.
 
-**Keep old findings.** Copy every finding from the previous report into the new one - text,
+**Keep old findings.** Copy every finding from the previous review file into the new one - text,
 severity, and **id** unchanged. A scoped pass did not read that code. It cannot clear it. Give new
 findings the next free ordinal in their severity section. Never renumber a copied id. The caller
 already told the user "`H2` unresolved", and a pass that renumbers makes that reference point
-somewhere else. Dropping a copied finding is a silent regression - the caller reads the new report
-as complete. If the previous report has a `## Fixes applied` section (written by `review-me`), copy
-it as is.
+somewhere else. Dropping a copied finding is a silent regression - the caller reads the new review
+file as complete. If the previous review file has a `## Fixes applied` section (written by
+`review-me`), copy it as is.
 
 **Mark fixed findings.** A finding is fixed if the `## Fixes applied` section or the caller names
 its id, and the scoped pass shows that the problem is gone. Add `(fixed)` after its id, e.g.
 `- **M1** (fixed) \`Totals.kt:4\` - fold reinvents sumOf`. Keep its text. If the fix is not
 complete, do not mark the finding, and add a line to its What text that tells what is left. A
-finding that the previous report marked stays marked.
+finding that the previous review file marked stays marked.
 
 ### Full audit
 
@@ -210,8 +212,8 @@ Every agent prompt has the same preamble: the `parent` value, the `diff-command`
 the uncommitted scopes the untracked files to audit, the stack ranges if the caller gave them,
 and this instruction - "Read
 `~/.config/agents/skills/review-diff/SKILL.md`. Audit only the checklist items
-named below. Return each finding in the report bullet format with its severity. No ids. Write no
-files."
+named below. Return each finding in the review file bullet format with its severity. No ids. Write
+no files."
 
 Dispatch each agent with the `effort` value in the table.
 
@@ -224,7 +226,7 @@ Dispatch each agent with the `effort` value in the table.
 
 The docs agent also returns the docs it opened, for the `Convention docs consulted:` header line.
 Only the structure agent runs the repo-wide symbol search. It also returns the high-impact items in
-the report item format, with their `Alternative:` lines.
+the review file item format, with their `Alternative:` lines.
 
 ### Merge
 
@@ -234,8 +236,8 @@ the report item format, with their `Alternative:` lines.
    the line.
 2. Two findings on the same `file:line` with the same claim are one finding. Keep the higher
    severity and the clearer text.
-3. Assign ids after dedup, per "Report structure".
-4. Write the report yourself.
+3. Assign ids after dedup, per "Review file structure".
+4. Write the review file yourself.
 
 ## Audit checklist
 
@@ -365,7 +367,7 @@ are not sure, write no line. A better design is not a defect, so it is never a f
 
 If the diff has no item, omit the section.
 
-In re-review mode, copy the previous report's items. If a modified file changes an item, change
+In re-review mode, copy the previous review file's items. If a modified file changes an item, change
 that item.
 
 ## Boundary changes
@@ -444,7 +446,7 @@ PaymentMapper.kt: :feature:checkout -> :core:payments (wider)
 
 Names and scopes only: no versions, no signatures, no finding ids.
 
-In re-review mode, copy the previous report's section. If a modified file is a manifest, shared
+In re-review mode, copy the previous review file's section. If a modified file is a manifest, shared
 build logic, or a file with a line in the section, draw the diagram and write the text block
 again.
 
@@ -467,9 +469,9 @@ limit of 5. It goes first, together with the files that have invasive or high-ri
 
 For a simple change, the guide is one line: `Simple change - no file needs special focus.`
 
-In re-review mode, copy the previous report's guide. Remove the ids of the fixed findings.
+In re-review mode, copy the previous review file's guide. Remove the ids of the fixed findings.
 
-## Report file
+## Review file
 
 Run the helper to get the destination path (absolute path, since skill cwd is the user's repo, not
 this dir). Do not re-implement repo / author / branch resolution inline.
@@ -499,7 +501,7 @@ Callers like `review-pr` pass `pr-<number>` this way. Omit it for the plain
 Do **not** substitute `git rev-parse --show-toplevel` - that returns the worktree root and breaks
 the main-repo grouping convention.
 
-## Report structure (BLUF)
+## Review file structure (BLUF)
 
 ```markdown
 # Review: <tip> (vs <parent>)
@@ -603,23 +605,23 @@ If the prose is not clear, add a snippet.
 A caller that invoked this skill writes its own reply with the same rules.
 
 ```markdown
-<the report's TLDR>
+<the review file's TLDR>
 
 High-impact changes:
 1. `<file>:<line>` - <what changes>
 
 Boundary changes:
 ```mermaid
-<the report's Dependencies diagram>
+<the review file's Dependencies diagram>
 ```
 
 ```
-<the report's Visibility and Moves groups>
+<the review file's Visibility and Moves groups>
 ```
 
 Structure changes:
 ```mermaid
-<the report's type-level diagram>
+<the review file's type-level diagram>
 ```
 
 Review guide:
@@ -631,12 +633,12 @@ Review guide:
 - **M1** `<file>:<line>` - <short title>
 - **L1** `<file>:<line>` - <short title>
 
-📄 Report: `<path>`
+📄 Review: `<path>`
 ```
 
-- Copy the high-impact items, without their `Impact:` lines. If the report has no items, omit the
-  block.
-- Copy the Boundary changes blocks and the Structure changes diagram as they are. If the report
+- Copy the high-impact items, without their `Impact:` lines. If the review file has no items, omit
+  the block.
+- Copy the Boundary changes blocks and the Structure changes diagram as they are. If the review file
   has no section or no block, omit it.
 - Copy the guide's numbered list, or its one-line simple-change form. Omit the `Then:` line.
 - List all findings, one line each.
@@ -648,7 +650,7 @@ Review guide:
 - **No git mutations:** no `add`, `commit`, `amend`, `push`, `rebase`, `reset`, `checkout` of other
   refs.
 - **No PR/issue interaction:** no `gh pr`, no `glab mr`, no comments.
-- Only filesystem write allowed: report file and its parent dir under `~/.ai/<repo>/reviews/`.
+- Only filesystem write allowed: review file and its parent dir under `~/.ai/<repo>/reviews/`.
 
 ## Red flags - stop and reconsider
 
@@ -657,7 +659,7 @@ Review guide:
   reaches outside the diff. Everything else belongs in "Out of scope".
 - An `(adjacent)` finding above `medium`, or one without its count as evidence.
 - Reading past one hop, or widening to the module on a branch that only edits function bodies.
-- Long code blocks in the report. Keep it scannable - TLDR + Counts come first.
+- Long code blocks in the review file. Keep it scannable - TLDR + Counts come first.
 - Filling buckets with manufactured findings.
 - A finding whose only claim is that an intended change is hard to undo or affects many places.
   That is a high-impact item.
@@ -668,11 +670,11 @@ Review guide:
   findings are fabrications - drop them.
 - Dispatching review agents for a diff of 20 files or fewer, or in re-review mode. Audit it
   yourself.
-- Writing a re-review report without the previous report's unresolved findings copied into it, or
+- Writing a re-review file without the previous review file's unresolved findings copied into it, or
   renumbering a copied id.
-- Letting a review agent write the report, or dispatch its own agents.
-- Copying a returned finding into the report without verifying it against the diff.
-- Touching any file other than the report.
+- Letting a review agent write the review file, or dispatch its own agents.
+- Copying a returned finding into the review file without verifying it against the diff.
+- Touching any file other than the review file.
 - A Boundary changes line for an import, a version change, a new declaration, test code, or a move
   inside one build unit.
 - Recommending an inline/simplification that loses clarity or reuse - simpler must be clearer, not

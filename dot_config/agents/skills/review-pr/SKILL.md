@@ -15,18 +15,19 @@ allowed-tools:
 # review-pr
 
 This skill adds PR context to `review-diff`. It has the same read-only constraints. The output is
-one Markdown report at `~/.ai/<repo>/reviews/<date>-pr-<number>-<branch>-<author>.md`. After the
-reply, it watches the PR in the background (see "Watch").
+one Markdown review file at `~/.ai/<repo>/reviews/<date>-pr-<number>-<branch>-<author>.md`. After
+the reply, it watches the PR in the background (see "Watch").
 
 An empty argument means "the PR of the current branch". Outside the PR's repo, only a URL works.
 
 ## REQUIRED SUB-SKILL
 
-Use `review-diff` for the audit and the report. Give it the `target_ref` from `fetch` as the
+Use `review-diff` for the audit and the review file. Give it the `target_ref` from `fetch` as the
 parent override (see "Parent override" in `review-diff`). `target_ref` is the fresh
 `<remote>/<target>` remote-tracking ref. Do not use the local `target_branch`, because it can be
 out of date. Do not do again what `review-diff` does: git discovery, severity buckets, and the
-finding format. After it writes the report, add the PR context to that file (see "Report").
+finding format. After it writes the review file, add the PR context to that file (see "Review
+file").
 
 ## Helper scripts
 
@@ -92,14 +93,14 @@ This is not an error.
    `git rev-parse HEAD`.
    If the session working directory is not `clone`, start each later Bash command with
    `cd "$clone" &&`. Also give file tools absolute paths below `clone`.
-6. Get the report path with the `pr-$iid` prefix (see "Report"). Use `review-diff` with
-   `$target_ref` as the parent override, and tell it to write the report to that path. Do not
-   rename the file after. Read the report before you add to it.
-7. `"$FMR" discussions "$iid" "$project_path"` - select the threads for the report (see
+6. Get the review file path with the `pr-$iid` prefix (see "Review file"). Use `review-diff` with
+   `$target_ref` as the parent override, and tell it to write the review file to that path. Do not
+   rename the file after. Read the review file before you add to it.
+7. `"$FMR" discussions "$iid" "$project_path"` - select the threads for the review file (see
    "Discussion filtering").
 8. Optional: `"$FMR" diff-check "$iid" "$target_branch"`. If it exits `1`, write the difference in
-   the report.
-9. Add the PR context to the report (see "Report").
+   the review file.
+9. Add the PR context to the review file (see "Review file").
 10. Reply as `review-diff` "Final reply" tells. Put one line before the review verdict:
     `Change: <what the PR changes and why, in 1-2 sentences>`. Use the description and the diff.
     Do not copy the description.
@@ -108,18 +109,18 @@ This is not an error.
 ## Discussion filtering
 
 The script removed the threads that have only GitLab system notes (label and assignee changes,
-pipeline status messages, WIP changes). If one of these is true, put a thread in the report:
+pipeline status messages, WIP changes). If one of these is true, put a thread in the review file:
 
 - `note_count >= 2`
 - `resolvable == true && resolved == false`
 - `files` has a file that an audit finding names
 
-Else, do not put it in the report. A bot thread has the SAST, coverage, or CI bot in `authors`. If
-`first_body` of a bot thread names a specific file or function, or has a real failure message, put
-the thread in the report. Else, do not put it in the report. Do not include status messages.
-Write one line for each thread. Do not copy full bodies.
+Else, do not put it in the review file. A bot thread has the SAST, coverage, or CI bot in `authors`.
+If `first_body` of a bot thread names a specific file or function, or has a real failure message,
+put the thread in the review file. Else, do not put it in the review file. Do not include status
+messages. Write one line for each thread. Do not copy full bodies.
 
-## Report
+## Review file
 
 Path: `~/.ai/<repo>/reviews/<date>-pr-<number>-<branch>-<author>.md`. Get it from the
 `review-report-path.sh` helper with `pr-$iid` as the prefix. Do not make the slug yourself:
@@ -132,21 +133,21 @@ path="$(~/.config/agents/bin/review-report-path.sh "$target_ref" "pr-$iid")"
 helper makes the repo, author, and branch slugs and removes diacritics. If the file exists,
 overwrite it.
 
-Add to the base report:
+Add to the base review file:
 
 1. **Header**: add the PR URL, target branch, labels, state, draft flag, and pipeline status.
 2. **Context** (new, between the header and Review guide):
    - Write the PR description in one paragraph. If it is empty, write "no description provided".
    - Coverage check: compare the description with the changes in the diff. Write what the
      description does not tell.
-3. **Findings** (from the base report): If a finding matches a discussion or a bot note, add
+3. **Findings** (from the base review file): If a finding matches a discussion or a bot note, add
    `(see thread by @<reviewer>)` or `(SAST flagged this)` after the finding id.
 4. **Discussions** (new, after Findings):
    - One bullet for each selected thread: the reviewer, the main point, and the resolution state.
      If the thread is not resolved or does not agree with the audit, add your opinion. If there is
      a related finding, give its id.
    - One bullet for each selected bot finding.
-5. **Out of scope / mentions**: no change from the base report.
+5. **Out of scope / mentions**: no change from the base review file.
 
 ## Watch
 
@@ -173,7 +174,7 @@ All constraints of `review-diff`, and also:
   findings are then wrong.
 - You are about to call `glab mr` with `-m`, `--message`, `approve`, `merge`, `update`, or
   `note create`. This skill is read-only.
-- You copy full discussion text into the report. Write a summary.
+- You copy full discussion text into the review file. Write a summary.
 - You review while the PR branch is not checked out, because "the diff is sufficient".
   `review-diff` needs the working tree to examine the files, not only the diff hunks.
 - You are about to run `git switch`, `git checkout`, or `git stash` before the user selects that

@@ -1,6 +1,6 @@
 # Review guide rules
 
-Shared by `review-diff` (review reports) and `draft-pr` (PR descriptions). Each skill adds its own
+Shared by `review-diff` (review files) and `draft-pr` (PR descriptions). Each skill adds its own
 parts: `review-diff` adds findings, `draft-pr` adds commit-by-commit review.
 
 ## High-impact changes

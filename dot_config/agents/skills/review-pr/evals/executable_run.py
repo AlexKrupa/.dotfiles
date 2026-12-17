@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Run the review-pr evals with headless `claude -p`, then grade them.
 
-Each run gets its own fixture repo in a temp dir, with a review report under
-~/.ai/<repo-slug>/reviews/. After the run, the reports go to <run-dir>/outputs/reviews/, the
+Each run gets its own fixture repo in a temp dir, with a review file under
+~/.ai/<repo-slug>/reviews/. After the run, the review files go to <run-dir>/outputs/reviews/, the
 branch state goes to <run-dir>/outputs/git-state.txt, and ~/.ai/<repo-slug>/ is deleted. The runs
 use the live skill at ~/.claude/skills/review-pr.
 """

@@ -4,7 +4,7 @@
 Usage: grade.py <iteration-dir>
 
 Reads each <iteration-dir>/eval-<name>/<config>/run-<k>/ and writes grading.json there. A run dir
-has: outputs/reviews/*.md (the review reports), outputs/git-state.txt, outputs/watch-report.json
+has: outputs/reviews/*.md (the review files), outputs/git-state.txt, outputs/watch-report.json
 (the `watchd report` calls), transcript.jsonl, and repo-diff.txt. `reply_*` checks read the reply of the first turn in transcript.jsonl.
 """
 import sys

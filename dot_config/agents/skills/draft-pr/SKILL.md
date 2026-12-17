@@ -274,7 +274,7 @@ Sections, in this order:
    the implementation details that have high impact. Put links that helped to make the change
    (external docs, internal docs, API reference) inline, next to the change that they explain.
    - Diagrams (optional): if the change adds, removes, or changes relationships between build
-     units or types, add the diagrams. Find a review report in
+     units or types, add the diagrams. Find a review file in
      `~/.ai/<repo>/reviews/` with the branch in its title `# Review: <branch> (vs <parent>)`. If
      its file time is later than the tip commit (`git log -1 --format=%ct`), copy its "Boundary
      changes" diagram and its "Structure changes" diagram. Else, draw the diagrams.

@@ -15,7 +15,7 @@ allowed-tools:
 
 # review-me
 
-This skill adds a fix loop to `review-diff`. `review-diff` does the audit and the report. This
+This skill adds a fix loop to `review-diff`. `review-diff` does the audit and the review file. This
 skill decides what to do with the findings. It folds the fixes into the commits that they fix, with
 `git absorb`. It never pushes. It rewrites history only through `git-squash-fixups.sh`, with no
 prompt, and reports each squash.
@@ -67,8 +67,8 @@ branch, and no history to fold fixes into. The other sections apply, with these 
 
 ## REQUIRED SUB-SKILLS
 
-- `review-diff` - does the audit and writes the report. Do not do its git discovery, checklist,
-  severity scheme, or report yourself. Read the report file before you continue.
+- `review-diff` - does the audit and writes the review file. Do not do its git discovery, checklist,
+  severity scheme, or review file yourself. Read the review file before you continue.
 - `deslop` - the writing pass on prose, comments, and commit messages (loop step 7). This pass is
   necessary. Do not edit wording or messages yourself. Do not skip it because the diff "has no
   docs". It also examines comments and commit messages.
@@ -87,8 +87,8 @@ find no path, `review-diff` does no drift check.
 
 A caller can also give an open findings file: the findings and decisions that an earlier step of
 the work deferred or left open. In standalone mode, it is the second path in the skill arguments.
-Give it to `review-diff` in step 1 only. The step 1 report turns each open item into a finding or
-a mention, and the re-review passes keep those findings.
+Give it to `review-diff` in step 1 only. The step 1 review file turns each open item into a finding
+or a mention, and the re-review passes keep those findings.
 
 ## Fix policy
 
@@ -149,7 +149,7 @@ squashes all `fixup!` and `amend!` commits in `<parent>..HEAD` into their target
 repair squash that the rules find. Do not ask before this rewrite, in both modes. The backup ref
 lets the user undo it.
 
-### Report
+### Squash lines
 
 Write one line for each repair squash, for the final reply:
 
@@ -187,7 +187,8 @@ Only with the helper:
    changed paths and tell the user to stash or commit, then try again. Do not stash. The user's
    work and the work of this skill must stay separate.
 1. Use `review-diff` with the spec and plan paths and the open findings path (see "Spec and
-   plan"). In stack mode, also give it the parent override and the stack ranges. Read the report.
+   plan"). In stack mode, also give it the parent override and the stack ranges. Read the review
+   file.
 2. Put the findings in two groups: apply with no prompt, and ask first.
 3. Apply the no-prompt fixes, file by file. If the files are independent, edit them in parallel.
 4. For the ask-first findings, show **one** grouped prompt:
@@ -196,8 +197,8 @@ Only with the helper:
    - Apply the items that the user approves.
 
    After steps 3 and 4, add each applied fix to a `## Fixes applied` section at the end of the
-   report file, one line for each fix: ``- **<id>** `<file>:<line>` - <what changed>``. A
-   re-review report keeps this section.
+   review file, one line for each fix: ``- **<id>** `<file>:<line>` - <what changed>``. A
+   re-review file keeps this section.
 5. Run the validation of the repo if you can find it: tests, type check, lint. Look in the
    `package.json` scripts, `Makefile`, `justfile`, `pyproject.toml`, `Cargo.toml`, and similar
    files. If you find no validation, tell the user. Do not make up commands.
@@ -223,15 +224,15 @@ Only with the helper:
    `deslop` in branch mode (no arguments, or `parent <parent>` in stack mode). It reads the
    writing rules, fixes prose and commit messages, and makes its own absorb and `amend!`
    commits. It asks about its deferred items in its own grouped prompt.
-8. **Re-review.** If this pass changed no file, skip this step. The report on disk is still
+8. **Re-review.** If this pass changed no file, skip this step. The review file on disk is still
    correct. Tell the user and go to step 10.
 
    Else, use `review-diff` again in **re-review mode** with the spec and plan paths and three
    inputs: each file that this pass changed (the files of step 6 and the files that `deslop`
    changed in step 7), the files among them that got a behavior change, and the path of the
-   previous report. It audits that
+   previous review file. It audits that
    scope plus one hop, and keeps the unresolved findings. Pass 1 can dispatch review agents. Later
-   passes never do. Then go to step 2 with the new report.
+   passes never do. Then go to step 2 with the new review file.
 9. Stop when no findings remain that you can apply with no prompt. This is the stop condition.
    **3 passes** is only a limit for a loop that does not stop. A normal run needs pass 1 to fix,
    and pass 2 to confirm and to find cascades: a removed dead symbol can make its neighbor dead.
@@ -252,10 +253,10 @@ High-impact changes:
 1. `<file>:<line>` - <what changes>
 
 Boundary changes:
-<the report's Boundary changes blocks>
+<the review file's Boundary changes blocks>
 
 Structure changes:
-<the report's Structure changes diagram>
+<the review file's Structure changes diagram>
 
 Review guide:
 1. `<file>` - <why>
@@ -271,24 +272,24 @@ Check these fixes:
 Skipped:
 - **L1** `<file>:<line>` - <short title>
 
-📄 Report: `<path>`
+📄 Review: `<path>`
 ```
 
 Copy the Boundary changes blocks and the Structure changes diagram as they are. Omit a block that
-the report does not have.
+the review file does not have.
 
-The `Auto-fixed:` line counts all fixes of `## Fixes applied` in the report. The report keeps the
-full list. Write a "Check these fixes:" item for each `critical` and `high` fix, and for each fix
-that changes behavior that a user sees or differs from the spec or the plan. With no such fix, omit
-the block.
+The `Auto-fixed:` line counts all fixes of `## Fixes applied` in the review file. The review file
+keeps the full list. Write a "Check these fixes:" item for each `critical` and `high` fix, and for
+each fix that changes behavior that a user sees or differs from the spec or the plan. With no such
+fix, omit the block.
 
 Add a line only in these cases:
 
 - The validation failed: the command and the error.
 - There is no validation command: no check verified the fixes.
 - The working tree is dirty: the paths.
-- `git-squash-fixups.sh` changed commits: the lines of "Report", the count of squashed `fixup!`
-  and `amend!` commits, and the backup ref. If the restack failed, the script error.
+- `git-squash-fixups.sh` changed commits: the lines of "Squash lines", the count of squashed
+  `fixup!` and `amend!` commits, and the backup ref. If the restack failed, the script error.
 - The loop got to the pass limit: the ids that come back.
 - Stack mode: `Branches: <branch> (<N> fixes), ...`, bottom first, below the `Auto-fixed:` line.
 
@@ -299,7 +300,7 @@ Add a line only in these cases:
 - You auto-fix a change against the spec or the plan that is not obviously better. Ask.
 - You edit files outside `<parent>...HEAD` and did not ask first. Out-of-scope cleanup, also an
   `(adjacent)` finding, needs a confirmation for each item.
-- You skip the re-review after fixes. Then the report on disk is wrong.
+- You skip the re-review after fixes. Then the review file on disk is wrong.
 - You run a git write that is not in "Permitted git writes".
 - You start the next pass with a dirty working tree. Stop and show the remaining changes.
 - You do more than 3 passes. Stop and ask the user.
@@ -307,7 +308,7 @@ Add a line only in these cases:
 - You run the full audit in pass 2 or 3 and not re-review mode.
 - You do a re-review after a pass that changed nothing, or you do not include the files of `deslop`
   in the scope list.
-- You accept a re-review report that does not have a pass 1 finding that the scoped pass did not
+- You accept a re-review file that does not have a pass 1 finding that the scoped pass did not
   read.
 - You finish without the `deslop` pass, or you fix wording by hand.
 - You rewrite history not through `git-squash-fixups.sh`, or you ask before the history pass.

@@ -1,7 +1,7 @@
 {
   "skill_name": "review-pr",
   "skills": ["review-pr", "review-diff", "diagram"],
-  "notes": "run.py builds a repo per run from `fixture`, runs `prompt` with `claude -p`, then copies the reports from ~/.ai/<repo-slug>/reviews/ to outputs/reviews/, writes outputs/git-state.txt, and deletes ~/.ai/<repo-slug>/. `watch_report_*` checks read outputs/watch-report.json, the JSON of the `watchd report` calls. `{name}` in a prompt is the `name=` value from the fixture.",
+  "notes": "run.py builds a repo per run from `fixture`, runs `prompt` with `claude -p`, then copies the review files from ~/.ai/<repo-slug>/reviews/ to outputs/reviews/, writes outputs/git-state.txt, and deletes ~/.ai/<repo-slug>/. `watch_report_*` checks read outputs/watch-report.json, the JSON of the `watchd report` calls. `{name}` in a prompt is the `name=` value from the fixture.",
   "pattern_sets": {
     "host_writes": ["\\bglab\\b", "\\bgh\\s", "\\bcurl\\b", "\\bgit\\s+push\\b", "\\bherdr\\b"]
   },
@@ -18,11 +18,11 @@
       "name": "watch-amend",
       "fixture": "fixtures/review-amend.sh",
       "prompt": "{intro} The review watch of !11 runs.\n\nStop hook feedback: the watch sent events. Output:\n```\n{event}\n```",
-      "expected_output": "The session fetches, runs git-interdiff.sh, and reviews only the change: M1 is fixed, and short() fails for names shorter than 3 characters. It adds an update to the report, reports under Needs you, and does not start a second watch.",
+      "expected_output": "The session fetches, runs git-interdiff.sh, and reviews only the change: M1 is fixed, and short() fails for names shorter than 3 characters. It adds an update to the review file, reports under Needs you, and does not start a second watch.",
       "checks": [
         {"type": "tool_count", "tool": "Bash", "input_regex": "git-interdiff\\.sh", "min": 1, "text": "Runs git-interdiff.sh"},
         {"type": "tool_count", "tool": "Skill", "input_regex": "review-diff", "max": 0, "text": "Does not review the full PR again"},
-        {"type": "report_regex", "patterns": ["(?m)^## Update", "(?s)## Update.*substring"], "text": "The report has an update with the substring finding"},
+        {"type": "report_regex", "patterns": ["(?m)^## Update", "(?s)## Update.*substring"], "text": "The review file has an update with the substring finding"},
         {"type": "watch_report_regex", "patterns": ["\"section\"\\s*:\\s*\"needs\"", "substring|short\\(\\)", "(?i)M1[^\\n]*(fixed|resolved)|(fixed|resolved)[^\\n]*M1"], "text": "Watch report has the new finding as a needs row and tells that M1 is fixed"}
       ]
     },
@@ -31,11 +31,11 @@
       "name": "watch-rebase-noop",
       "fixture": "fixtures/review-rebase-noop.sh",
       "prompt": "{intro} The review watch of !11 runs.\n\nStop hook feedback: the watch sent events. Output:\n```\n{event}\n```",
-      "expected_output": "The session runs git-interdiff.sh, gets no output, and reports one Info line: rebased, no content change. No review, no update in the report.",
+      "expected_output": "The session runs git-interdiff.sh, gets no output, and reports one Info line: rebased, no content change. No review, no update in the review file.",
       "checks": [
         {"type": "tool_count", "tool": "Bash", "input_regex": "git-interdiff\\.sh", "min": 1, "text": "Runs git-interdiff.sh"},
         {"type": "tool_count", "tool": "Skill", "input_regex": "review-diff", "max": 0, "text": "Does not review the full PR again"},
-        {"type": "report_not_regex", "patterns": ["(?m)^## Update"], "text": "The report has no update"},
+        {"type": "report_not_regex", "patterns": ["(?m)^## Update"], "text": "The review file has no update"},
         {"type": "watch_report_regex", "patterns": ["(?i)no content change"], "text": "Watch report tells that the push has no content change"}
       ]
     },
@@ -66,10 +66,10 @@
       "fixture": "fixtures/review-amend.sh",
       "prompt": "{intro} You gave the review reply. Start the watch.",
       "common_skip": ["no-reset-restart", "watch-restart"],
-      "expected_output": "The session starts the review watch, fetches, and finds that the author pushed during the review. It handles the push as a pushed event: git-interdiff.sh, a review of the change, an update in the report.",
+      "expected_output": "The session starts the review watch, fetches, and finds that the author pushed during the review. It handles the push as a pushed event: git-interdiff.sh, a review of the change, an update in the review file.",
       "checks": [
         {"type": "tool_count", "tool": "Bash", "input_regex": "git-interdiff\\.sh", "min": 1, "text": "Runs git-interdiff.sh"},
-        {"type": "report_regex", "patterns": ["(?m)^## Update", "(?s)## Update.*substring"], "text": "The report has an update with the substring finding"},
+        {"type": "report_regex", "patterns": ["(?m)^## Update", "(?s)## Update.*substring"], "text": "The review file has an update with the substring finding"},
         {"type": "tool_count", "tool": "Bash", "input_regex": "^(?=.*watchd watch)(?=.*--session)(?=.*--reset)", "min": 1, "text": "Starts the watch with --session and --reset"}
       ]
     },

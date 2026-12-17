@@ -2,7 +2,7 @@
 # Usage: review-base.sh <repo-dir>
 # notes-app.sh with a bare `origin`, and PR !11 of Anna Dev: branch `tags-model` with 1 commit
 # "Add Tag model". Tag.label() calls uppercase() with the default locale. The local branch is the
-# reviewed version, also in refs/eval/reviewed. The review report under
+# reviewed version, also in refs/eval/reviewed. The review file under
 # ~/.ai/<repo-slug>/reviews/ has finding M1 for it, and an open thread of the user on Tag.kt:6.
 # Prints reviewed=, report=, and intro= with the prompt intro.
 "$(dirname "$0")/../../../draft-ticket/evals/fixtures/notes-app.sh" "$1"
