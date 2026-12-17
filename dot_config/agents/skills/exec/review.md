@@ -1,8 +1,14 @@
 # exec review phase
 
-This session starts with only a plan path or a spec path. `review-me` gets its inputs from the
-plan, the spec in its `**Spec:**` line or the spec path, the open findings of a plan execution,
+This session starts with only a plan path or a spec path. The review skill gets its inputs from
+the plan, the spec in its `**Spec:**` line or the spec path, the open findings of a plan execution,
 and the branch diff. Thus the review does not need the session that wrote the code.
+
+The review skill and the draft skill are the values of `review` and `pr-draft` in
+`~/.config/agents/workflow/<adapter>/phases.toml`, with `<adapter>` from
+`watchd config get workflow.adapter`. The defaults are `review-me` and `draft-pr`. Run each with
+the Skill tool. If the Skill tool refuses it, read its `SKILL.md` under `~/.config/agents/skills/`
+and follow it.
 
 1. With a spec path, or with no `open-findings.sh` in the adapter folder, skip this step. Run
    `~/.config/agents/workflow/<adapter>/open-findings.sh '<plan path>'`, with `<adapter>` from
@@ -11,15 +17,14 @@ and the branch diff. Thus the review does not need the session that wrote the co
    findings file: the deferred findings and the rulings of the execution ledger. If the plan has
    no workspace, the output is empty. If the ledger has no such lines, the second line is
    missing.
-2. Read `~/.config/agents/skills/review-me/SKILL.md` and follow it in auto mode in this session,
-   with the plan or spec path and the open findings path. If the plan has a `## Branches` section,
-   first check out the last branch of the section. Also use stack mode, with the first branch of
-   the section as the bottom branch.
-3. If the `review-me` verdict is "ready to push", run `draft-pr`. If it needs the user's decision,
-   or the validation failed, stop. After the user answers and the fixes are in, run `draft-pr`.
-   With a `## Branches` section, run `draft-pr` once for each branch, bottom first. Check out each
-   branch before its run. Check out the top branch at the end.
-4. If `draft-pr` stops at its preflight (no git repo, mainline branch), end with the `review-me`
+2. Run the review skill in auto mode in this session, with the plan or spec path and the open
+   findings path. If the plan has a `## Branches` section, first check out the last branch of the
+   section. Also use stack mode, with the first branch of the section as the bottom branch.
+3. If the review verdict is "ready to push", run the draft skill. If it needs the user's decision,
+   or the validation failed, stop. After the user answers and the fixes are in, run the draft
+   skill. With a `## Branches` section, run the draft skill once for each branch, bottom first.
+   Check out each branch before its run. Check out the top branch at the end.
+4. If the draft skill stops at its preflight (no git repo, mainline branch), end with the review
    reply.
 5. If step 1 printed an open findings file, list each of its `Ruling:` lines in the final reply,
    under "Rulings of the execution", word for word. The execution session made these decisions for

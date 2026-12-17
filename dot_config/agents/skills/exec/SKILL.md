@@ -22,10 +22,11 @@ execution, and the open findings. Get `<adapter>` with `watchd config get workfl
 1. Execution: implements the plan. A helper script sets the effort and submits the execution
    command of the adapter with the plan path. The script first clears this agent session, unless the
    skill arguments have `keep`.
-2. Review: `review-me` and `draft-pr`. After the last task, the execution session follows "Review
-   handoff". The script clears the session and submits `/exec review <plan>`. A clear gives the
-   review a full context, because auto-compact is off and a full context stops the session.
-   `review-me` replaces the final review of the execution skill. Two reviews of the
+2. Review: the skills of the `review` and `pr-draft` phases in `phases.toml` of the adapter. After
+   the last task, the execution session follows "Review handoff". The script clears the session
+   and submits `/exec review <plan>`. A clear gives the review a full context, because
+   auto-compact is off and a full context stops the session.
+   The review skill replaces the final review of the execution skill. Two reviews of the
    whole branch find mostly the same issues.
 
 There are three callers:
@@ -111,7 +112,7 @@ The review in a fresh session is independent of the session that wrote the code.
 the plan or spec path and the review effort. If the prompt gave no review effort, use `medium`.
 
 1. With a plan, make sure that all tasks of the plan are done. Make sure that
-   `git status --porcelain` is empty. `review-me` stops on a dirty working tree, and after the
+   `git status --porcelain` is empty. The review skill stops on a dirty working tree, and after the
    clear no session knows the reason for the changes. If the tree is not clean, stop and show the
    paths.
 2. Run `printenv NONO_CAP_FILE`, then run the script with the rules of step 6:
