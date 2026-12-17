@@ -32,6 +32,8 @@ Answers a question. The result is a report, not code to keep.
 
 If the answer leads to code, suggest a new work. Give the user the `/work --split` command. Its task
 text has the report path and the SHA of the POC commit, which is a reference for the new work.
+Outside a git repo, `--split` does not work: give the `/work` command with no `--split`, for the
+user to send after `/clear` or in a new session.
 
 If the user wants to continue on the same branch, the work continues as a `change` from the design
 phase. Decide in the design what happens to the POC commit: keep it, change it, or revert it. Put

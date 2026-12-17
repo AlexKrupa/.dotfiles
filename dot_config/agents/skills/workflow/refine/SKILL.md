@@ -17,7 +17,9 @@ Turns an idea into a design that the user approved, and the design into a spec.
 3. If the work is large, suggest how to divide it. The user decides.
    - Parts that build on each other: a stack of branches in this worktree.
    - A distinct part that can have its own PR and does not need the rest: a separate work. Give
-     the user the `/work --split` command with its task text.
+     the user the `/work --split` command with its task text. Outside a git repo, `--split` does
+     not work: give the `/work` command with no `--split`, for the user to send after `/clear` or
+     in a new session.
 4. Show the summary: goal, approach, decisions, what is out of scope, how to prove that it works,
    and the size. Wait for the approval.
 5. If the size is not trivial, save the spec to
