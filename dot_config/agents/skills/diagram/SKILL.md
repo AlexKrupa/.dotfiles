@@ -21,8 +21,14 @@ For a chart of numbers, use only the section "Data charts".
 | Dependencies and calls | `flowchart LR` |
 | Order of calls | `sequenceDiagram` |
 | States | `stateDiagram-v2` |
-| Inheritance | `classDiagram` |
+| References between types | `flowchart TD` |
+| Inheritance, or class members | `classDiagram` |
 | Stored data | `erDiagram` |
+
+In a terminal reply, draw relationships between types as `flowchart TD`, also inheritance. Use
+`classDiagram` there only if the diagram shows class members or more UML relation kinds than
+association and dependency. The terminal renderer puts 3 rows between ranks of a `flowchart TD` with
+edge labels, but only 1 row in a `classDiagram`, so the labels of a `classDiagram` overlap.
 
 ## Edge labels
 
