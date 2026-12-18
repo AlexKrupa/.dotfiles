@@ -16,6 +16,8 @@ phase starts.
 
 The skills of each phase are in `phases.toml` of the active adapter,
 `~/.config/agents/workflow/<adapter>/`. `watchd config get workflow.adapter` prints `<adapter>`.
+Before you run a skill of `phases.toml`, resolve it with `watchd config get skills.<skill>`: the
+config can map it to a wrapper skill.
 Before the entry phase, read `rules.md` of the adapter. Its rules override the skills and the
 SessionStart hooks of all workflow plugins. The `exec` skill runs the plan execution and the
 review.

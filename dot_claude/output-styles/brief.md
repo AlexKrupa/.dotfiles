@@ -30,6 +30,7 @@ write:
 - Remove all conversational text
 - No apologies, or generic praise
 - Specific: actual tools, versions, error messages
+- When a skill runs another skill as a step, only the reply format of the outer skill applies
 - Multi-step work: numbered list, one bounded action per step
 - Name one concrete next action when work is unfinished - omit it when work is done
 

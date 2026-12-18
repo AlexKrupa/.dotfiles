@@ -6,9 +6,9 @@ and the branch diff. Thus the review does not need the session that wrote the co
 
 The review skill and the draft skill are the values of `review` and `pr-draft` in
 `~/.config/agents/workflow/<adapter>/phases.toml`, with `<adapter>` from
-`watchd config get workflow.adapter`. The defaults are `review-me` and `draft-pr`. Run each with
-the Skill tool. If the Skill tool refuses it, read its `SKILL.md` under `~/.config/agents/skills/`
-and follow it.
+`watchd config get workflow.adapter`. The defaults are `review-me` and `draft-pr`. Resolve each
+with `watchd config get skills.<skill>`, then run the skill that it prints with the Skill tool. If
+the Skill tool refuses it, read its `SKILL.md` under `~/.config/agents/skills/` and follow it.
 
 1. With a spec path, or with no `open-findings.sh` in the adapter folder, skip this step. Run
    `~/.config/agents/workflow/<adapter>/open-findings.sh '<plan path>'`, with `<adapter>` from
