@@ -62,15 +62,16 @@ the adapter.
 2. Architectural size: write the plan. Do not ask for a plan review or an execution mode.
 3. Implement:
    - Group the tasks of the plan into chains. A chain is a sequence of tasks that depend on each
-     other. A bounded spec is one chain.
+     other. A bounded spec is one chain. A chain rule in `execution.md` overrides this rule.
    - Start one subagent for each chain. Chains that do not depend on each other run in parallel.
-     Give each subagent the plan or spec path, its tasks, the execution skill and the end of
-     execution of `execution.md`, and the facts from earlier chains that it needs.
+     Give each subagent the plan or spec path, its tasks, the execution skill of the plan or the
+     spec and the end of execution of `execution.md`, and the facts from earlier chains that it
+     needs.
    - Chains that share files or checks each run in a temporary worktree, created from the tip of
      the work branch. Cherry-pick their commits onto the work branch, resolve conflicts with the
      intent of both sides, then remove the worktree.
-   - Parallel subagents in the same worktree do not commit and do not edit the plan. Tell them
-     this. The main session commits and sets the status of their tasks.
+   - Parallel subagents do not edit the plan. In the same worktree, they also do not commit. Tell
+     them this. The main session commits and sets the status of their tasks.
    - With a `## Branches` section, finish the chains of one branch before the next branch. Create
      each branch with `git-spice branch create <name> --no-prompt`, unless it exists.
 4. Review: when all tasks are done and the working tree is clean, start one subagent.
@@ -84,7 +85,7 @@ the adapter.
      second line is the open findings file. Give the subagent the open findings file.
    - With a `## Branches` section, check out the last branch first. Tell the subagent to use stack
      mode, with the first branch as the bottom branch.
-   - Tell it to report the verdict and the path of the review file. Then run
+   - Tell it to report the verdict and the path of the review file. Then, in a git repo, run
      `watchd artifact review <review file>`, because the hooks of the main session can miss the
      writes of a subagent.
 5. PR draft: if the verdict is "ready to push", run the `pr-draft` skill of `phases.toml`. If a
