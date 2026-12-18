@@ -52,8 +52,9 @@ SessionStart hooks of all workflow plugins.
 ## Spec-to-draft pipeline
 
 The main session runs the pipeline and talks to me during the whole work. It does not clear itself.
-It gives the implementation and the review to subagents, which start with a fresh context, and it
-reads their reports. `execution.md` of the adapter has the parts that depend on the adapter.
+It gives the implementation and the review to subagents. Each subagent starts with a fresh context.
+The main session reads their reports. `execution.md` of the adapter has the parts that depend on
+the adapter.
 
 1. Save the spec. For a bounded size, the spec is short: goal, approach, files, tests. A diagnosis
    is saved as the spec with its own content: cause, fix, regression test. Do not ask me to review
@@ -76,10 +77,10 @@ reads their reports. `execution.md` of the adapter has the parts that depend on 
    - The subagent reads the `SKILL.md` of the `review` skill of `phases.toml`, resolved with
      `watchd config get skills.<skill>`, in `~/.config/agents/skills/` or the skills folder of the
      agent. It follows the file in auto mode. A skill tool refuses a skill with
-     `disable-model-invocation`, so the subagent reads the file. The review skill starts its own
+     `disable-model-invocation`. Thus the subagent reads the file. The review skill starts its own
      reviewers.
    - Give it the plan or spec path. If the adapter has `open-findings.sh`, run
-     `open-findings.sh '<plan path>'` first. Its first output line is the plan workspace, the
+     `open-findings.sh '<plan path>'` first. Its first output line is the plan workspace. The
      second line is the open findings file. Give the subagent the open findings file.
    - With a `## Branches` section, check out the last branch first. Tell the subagent to use stack
      mode, with the first branch as the bottom branch.
@@ -91,9 +92,10 @@ reads their reports. `execution.md` of the adapter has the parts that depend on 
    - With a `## Branches` section, run it once for each branch, bottom first. Check out each
      branch before its run, and the top branch at the end.
    - If the skill stops at its preflight (no git repo, mainline branch), end with the review reply.
-6. After the PR draft, delete the plan workspace of step 4. Delete only that path.
-7. In the final reply, list word for word the `Ruling:` lines of the open findings file, and the
-   lines of the `## Deviations` section of the plan or the spec.
+6. Read the `Ruling:` lines of the open findings file. Then, after the PR draft or a stop at its
+   preflight, delete the plan workspace of step 4. Delete only that path.
+7. In the final reply, list word for word the `Ruling:` lines of step 6, and the lines of the
+   `## Deviations` section of the plan or the spec.
 
 - Effort and model: pick the effort and the model of each subagent for its task. State each choice
   with a one-sentence reason.
