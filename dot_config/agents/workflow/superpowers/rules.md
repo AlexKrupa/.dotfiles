@@ -9,8 +9,7 @@ These rules override the Superpowers skills from the entry phase to the end of t
   `superpowers:using-superpowers` and `superpowers:brainstorming` skills.
 - The pipeline overrides the spec review gate and the "No spec file" rule of
   `superpowers:brainstorming`.
-- The "Review handoff" after the last task of a plan replaces
-  `superpowers:finishing-a-development-branch`.
+- The review and the PR draft of the pipeline replace `superpowers:finishing-a-development-branch`.
 - Specs and plans go to `~/.ai/<repo-name>/`, not to `docs/superpowers/{plans,specs}/`.
 - Stacks:
   - If I ask for a stack, the plan has one. Else it has one branch. If the change is large and has

@@ -17,16 +17,6 @@ removes the skill names from `$ARGUMENTS`. If this turn loaded other skills next
 In here mode there is no new agent: use these skills in this session, inside the phases of the
 workflow.
 
-## exec
-
-The report of step 7 and the report of "Review handoff" end with a "Do not type in this pane"
-sentence. Add one more sentence after it:
-
-- Out of a `nono` sandbox: "The effort stays set for later sessions of this model: `/effort auto`
-  resets it."
-- In a `nono` sandbox: "The effort applies to this session. If `~/.claude/settings.json` has an
-  effort for this model, that effort applies at the next start."
-
 ## Mining
 
 The local agent instruction file of the repo is `CLAUDE.local.md`.

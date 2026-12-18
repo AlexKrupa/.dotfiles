@@ -105,10 +105,10 @@ folder in `integrations/`.
   it.
 - `workflow/` - one adapter folder for each set of workflow skills (`workflow/ak/`,
   `workflow/superpowers/`, `workflow/mattpocock/`). The adapter has the skill of each phase
-  (`phases.toml`), the overrides of the skills (`rules.md`), the modes of `exec` (`execution.sh`,
-  `execution.md`), and optional scripts for the plan progress (`progress.sh`) and the open findings
-  (`open-findings.sh`). The `workflow.adapter` key of the watchd config has the name of the active
-  folder. See `workflow/README.md`.
+  (`phases.toml`), the overrides of the skills (`rules.md`), the execution skill of the
+  implementation subagents (`execution.md`), and optional scripts for the plan progress
+  (`progress.sh`) and the open findings (`open-findings.sh`). The `workflow.adapter` key of the
+  watchd config has the name of the active folder. See `workflow/README.md`.
 - `bin/watch/watch-lib.sh` - the sleep, wake, and network rules of `skills/hub/hub-retry.sh`.
 - `references/` - the rules that two or more skills read by absolute path
   (`~/.config/agents/references/...`). The installers do not make symlinks for them.

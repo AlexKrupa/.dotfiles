@@ -19,8 +19,7 @@ The skills of each phase are in `phases.toml` of the active adapter,
 Before you run a skill of `phases.toml`, resolve it with `watchd config get skills.<skill>`: the
 config can map it to a wrapper skill.
 Before the entry phase, read `rules.md` of the adapter. Its rules override the skills and the
-SessionStart hooks of all workflow plugins. The `exec` skill runs the plan execution and the
-review.
+SessionStart hooks of all workflow plugins.
 
 - `classify`: pick the kind from the first prompt of the work. If the kind is not obvious, ask me.
   Record it with `watchd kind <kind>`. If a route prompt gives the kind, record it with no question.
@@ -42,23 +41,63 @@ review.
   that leads to code starts a new work. If I ask, the same work continues as a `change` from
   `design`.
 - A test that fails during `implement` does not change the kind.
-- Spec-to-draft pipeline: after I approve the design or the diagnosis in the conversation, run
-  these steps with no stop, unless I say otherwise.
-  1. Save the spec. For a bounded size, the spec is short: goal, approach, files, tests. A diagnosis
-     is saved as the spec with its own content: cause, fix, regression test. Do not ask me to
-     review it. Ask only about content that the conversation did not agree on.
-  2. Architectural:
-     1. Write the plan. Do not ask for a plan review or an execution mode.
-     2. Read `~/.config/agents/skills/exec/SKILL.md` and follow it with the saved plan
-     3. `exec` does the review and the PR draft
-  3. Bounded:
-     1. Implement the spec with commits, with no plan
-     2. Read `~/.config/agents/skills/exec/SKILL.md`, section "Review handoff", and follow it with
-        the spec path. A fresh session does the review and the PR draft.
+- After I approve the design or the diagnosis in the conversation, run the spec-to-draft pipeline
+  below with no stop, unless I say otherwise.
 - Plan for vertical slices for tasks within an architectural boundary. A small E2E functional
   capability is better than a non-functional layer.
 - Git: in `mine` work, commit during `implement` with no question, for each size, also with no plan
   or spec. Each commit is a vertical slice that has value alone. Do not leave finished work
   uncommitted at the end of a turn. The `draft-pr` file is permitted.
-- After the last task of a plan execution, in place of the final review and the finish of the
-  plugin: read `~/.config/agents/skills/exec/SKILL.md`, section "Review handoff", and follow it
+
+## Spec-to-draft pipeline
+
+The main session runs the pipeline and talks to me during the whole work. It does not clear itself.
+It gives the implementation and the review to subagents, which start with a fresh context, and it
+reads their reports. `execution.md` of the adapter has the parts that depend on the adapter.
+
+1. Save the spec. For a bounded size, the spec is short: goal, approach, files, tests. A diagnosis
+   is saved as the spec with its own content: cause, fix, regression test. Do not ask me to review
+   it. Ask only about content that the conversation did not agree on.
+2. Architectural size: write the plan. Do not ask for a plan review or an execution mode.
+3. Implement:
+   - Group the tasks of the plan into chains. A chain is a sequence of tasks that depend on each
+     other. A bounded spec is one chain.
+   - Start one subagent for each chain. Chains that do not depend on each other run in parallel.
+     Give each subagent the plan or spec path, its tasks, the execution skill and the end of
+     execution of `execution.md`, and the facts from earlier chains that it needs.
+   - Chains that share files or checks each run in a temporary worktree, created from the tip of
+     the work branch. Cherry-pick their commits onto the work branch, resolve conflicts with the
+     intent of both sides, then remove the worktree.
+   - Parallel subagents in the same worktree do not commit and do not edit the plan. Tell them
+     this. The main session commits and sets the status of their tasks.
+   - With a `## Branches` section, finish the chains of one branch before the next branch. Create
+     each branch with `git-spice branch create <name> --no-prompt`, unless it exists.
+4. Review: when all tasks are done and the working tree is clean, start one subagent.
+   - The subagent reads the `SKILL.md` of the `review` skill of `phases.toml`, resolved with
+     `watchd config get skills.<skill>`, in `~/.config/agents/skills/` or the skills folder of the
+     agent. It follows the file in auto mode. A skill tool refuses a skill with
+     `disable-model-invocation`, so the subagent reads the file. The review skill starts its own
+     reviewers.
+   - Give it the plan or spec path. If the adapter has `open-findings.sh`, run
+     `open-findings.sh '<plan path>'` first. Its first output line is the plan workspace, the
+     second line is the open findings file. Give the subagent the open findings file.
+   - With a `## Branches` section, check out the last branch first. Tell the subagent to use stack
+     mode, with the first branch as the bottom branch.
+   - Tell it to report the verdict and the path of the review file. Then run
+     `watchd artifact review <review file>`, because the hooks of the main session can miss the
+     writes of a subagent.
+5. PR draft: if the verdict is "ready to push", run the `pr-draft` skill of `phases.toml`. If a
+   finding needs my decision, or the validation failed, ask me, apply the fixes, then run the skill.
+   - With a `## Branches` section, run it once for each branch, bottom first. Check out each
+     branch before its run, and the top branch at the end.
+   - If the skill stops at its preflight (no git repo, mainline branch), end with the review reply.
+6. After the PR draft, delete the plan workspace of step 4. Delete only that path.
+7. In the final reply, list word for word the `Ruling:` lines of the open findings file, and the
+   lines of the `## Deviations` section of the plan or the spec.
+
+- Effort and model: pick the effort and the model of each subagent for its task. State each choice
+  with a one-sentence reason.
+- Outside a git repo, for chezmoi targets: before the review, run `chezmoi re-add` with the changed
+  paths. An empty `chezmoi status <changed paths>` replaces the clean working tree. Other targets
+  outside a git repo get no review: end with the changed files and the check results.
+- If you cannot start subagents, run each step in the main session.

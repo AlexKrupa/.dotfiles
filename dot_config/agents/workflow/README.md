@@ -39,10 +39,9 @@ Each adapter folder has the same file names:
 | --- | --- | --- |
 | `phases.toml` | the agent: skill of each phase | yes |
 | `rules.md` | the agent, before the entry phase: overrides of other skills and hooks | yes |
-| `execution.sh` | `exec.sh`: `modes`, `execution_skill`, `execution_end` | yes |
-| `execution.md` | the `exec` agent: plan handoff, end of execution, rule to pick a mode, optional effort rule | yes |
+| `execution.md` | the main session: plan handoff, execution skill of a chain subagent, end of execution, plan workspace, open findings | yes |
 | `progress.sh` | watchd: `<plan>` prints `N M`, or nothing | no |
-| `open-findings.sh` | the review session | no |
+| `open-findings.sh` | the main session, for the review subagent | no |
 
 `phases.toml` has these keys: `design`, `diagnose`, `probe`, `spec`, `plan`, `review`, and
 `pr-draft`. Each value is a skill name. The `[skills]` table of the watchd config can map each skill
@@ -50,8 +49,8 @@ to a wrapper, for example `draft-pr = "mr"`. `watchd config get skills.<skill>` 
 that runs.
 
 If the skills of an adapter have their own review and finish, the adapter turns them off. The
-skills of `review` and `pr-draft` stay the only review and PR steps. `exec` reads them from
-`phases.toml`.
+skills of `review` and `pr-draft` stay the only review and PR steps. The main session reads them
+from `phases.toml`.
 
 The `superpowers` adapter also has `workspace.sh`. `open-findings.sh` and `progress.sh` source it to
 find the workspace of a plan. `*.test.sh` files check the scripts.

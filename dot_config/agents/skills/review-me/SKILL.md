@@ -22,8 +22,8 @@ prompt, and reports each squash.
 
 ## Auto mode
 
-Auto mode is on when the caller tells you to use auto mode, for example the review phase of
-`exec`. A direct `/review-me` call is standalone mode.
+Auto mode is on when the caller tells you to use auto mode, for example the review subagent of the
+workflow. A direct `/review-me` call is standalone mode.
 
 ## Stack mode
 
