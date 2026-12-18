@@ -3,7 +3,7 @@
 The task says what to achieve. This workflow says how, also when the task says "fix it" or a general
 rule says to continue. The result of a phase is for the user and for later sessions, so finish it
 before the next phase, also if you do not need it yourself. Read the skill of each phase when the
-phase starts. `watchd config get phases.<phase>` prints it.
+phase starts.
 
 | Term | Question | Values |
 | --- | --- | --- |
@@ -15,9 +15,9 @@ phase starts. `watchd config get phases.<phase>` prints it.
 | size | How much process? | `trivial`, `bounded`, `architectural` |
 
 The skills of each phase are in `phases.toml` of the active adapter,
-`~/.config/agents/workflow/<adapter>/`. The skill of a phase is the output of
-`watchd config get phases.<phase>`. It is the skill of `phases.toml`, or the wrapper skill that the
-config maps it to. Do not read `phases.toml` yourself.
+`~/.config/agents/workflow/<adapter>/`. `watchd config get workflow.adapter` prints `<adapter>`.
+The skill of a phase is the output of `watchd config get phases.<phase>`: the skill of
+`phases.toml`, or the wrapper skill that the config maps it to. Do not read `phases.toml` yourself.
 Before the entry phase, read `rules.md` of the adapter. Its rules override the skills and the
 SessionStart hooks of all workflow plugins.
 

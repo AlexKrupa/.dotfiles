@@ -37,7 +37,7 @@ Each adapter folder has the same file names:
 
 | File | Reader | Required |
 | --- | --- | --- |
-| `phases.toml` | the agent: skill of each phase | yes |
+| `phases.toml` | `watchd config get phases.<phase>`: skill of each phase | yes |
 | `rules.md` | the agent, before the entry phase: overrides of other skills and hooks | yes |
 | `execution.md` | the main session: plan handoff, execution skill of a chain subagent, end of execution, plan workspace, open findings | yes |
 | `progress.sh` | watchd: `<plan>` prints `N M`, or nothing | no |
