@@ -1,4 +1,5 @@
 .DS_Store
+.agents*
 .ai*
 .claude*
 .kotlin-lsp.properties
