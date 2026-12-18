@@ -45,7 +45,7 @@ Each adapter folder has the same file names:
 | `open-findings.sh` | the review session | no |
 
 `phases.toml` has these keys: `design`, `diagnose`, `probe`, `spec`, `plan`, `review`, and
-`pr-draft`. Each value is a skill name. The `[skills]` table of the watchd config can map the skill
+`pr-draft`. Each value is a skill name. The `[skills]` table of the watchd config can map each skill
 to a wrapper, for example `draft-pr = "mr"`. `watchd config get skills.<skill>` prints the skill
 that runs.
 
