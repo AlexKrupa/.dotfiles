@@ -7,6 +7,6 @@
   `grill-with-docs`, `domain-modeling`, `diagnosing-bugs`, `research`, `to-spec`, `to-tickets`,
   `implement`, `implement-spec`, `tdd`, `codebase-design`. If I name one, use it.
 - `diagnose` saves the spec of a problem. `refine` saves the spec of a change.
-- Architectural size: write the plan with `breakdown`.
+- Architectural size: write the plan with the skill of the `plan` phase.
 - The subagent of each chain follows `develop`, in the bounded and the architectural size. The main
   session does the rest of the pipeline.
