@@ -67,7 +67,7 @@ Both scripts use the same codes: `0` ok, `1` usage or parse error, `2` not found
 - `"$FMR" discussions <iid> [project]` - a JSON array of normalized threads, without the threads
   that have only system notes. Fields: `id`, `individual_note`, `resolvable`, `resolved`,
   `note_count`, `authors`, `first_body` (at most 280 characters), `files`.
-- `"$FMR" diff-check <iid> [target]` - compares the files in the local `target...HEAD` with the
+- `"$FMR" diff-check <iid> [target]` - compares the files in `<remote>/<target>...HEAD` with the
   files of the MR. If they are the same, it exits `0`. Else, it exits `1` with the file difference
   on stderr. Give the resolved `target_branch` to save a `glab mr view` call.
 
