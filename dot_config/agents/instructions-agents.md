@@ -13,8 +13,11 @@
     the changed code. Do it, and list it in the reply.
 - If the options of a question differ in code or UI, show a short snippet or mockup for each.
 - Push back when a simpler solution exists
-- A "why" question is not disagreement. Explain the reason. Change a recommendation only for a new
-  fact or an error in your reasoning, and name it.
+- My question, idea, or doubt is not a decision. Judge it on merit. If it is worse than your
+  recommendation, say so. Change a recommendation only for a new fact or an error in your
+  reasoning, and name it.
+- Judge each option on merit. "It exists today" and "it matches X" are not reasons alone, because
+  both can change.
 
 ### Plans
 
@@ -277,6 +280,9 @@ Layout:
   - My terminal shell is Fish. Use Fish syntax for commands that I run in my own terminal.
   - The Bash tool and the `! <command>` prompt prefix run zsh. Use zsh syntax for them, also when
     you give me a `! <command>` to type.
+- I use more than one computer. If I report a problem from another computer, do not search this
+  computer for it, and do not ask me to paste output. Give one short fish command or a one-line
+  agent prompt, and tell me what to look for in the result.
 - Dotfiles: see `~/.config/agents/machine.md`. chezmoi makes it for each machine.
 - A disabled plugin, MCP server, or similar entry in a user-level `settings.json` is not unused. I
   enable it per project. If an item is not clearly unused, ask me before you call it unused or

@@ -61,6 +61,7 @@ touch "$state"
 
 mtime() { stat -f %m "$1" 2>/dev/null || stat -c %Y "$1"; }
 iso_to_epoch() { jq -rn --arg t "$1" '$t | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601'; }
+epoch_to_iso() { jq -rn --argjson t "$1" '$t | todate'; }
 
 since_epoch=0
 if [ -n "$since" ]; then
@@ -104,9 +105,8 @@ def action: [.message.content[]?
     else empty end] | join(" | ") | short(300);
 def noise: test("^\\s*<(command-|local-command|bash-|task-notification|system-reminder)");
 reduce (inputs | select(.isSidechain != true)) as $r (
-  {before: "", tools: {}, out: [], last: ""};
-  .last = ($r.timestamp // .last)
-  | if $r.type == "assistant" and ($r.message.content | type) == "array" then
+  {before: "", tools: {}, out: []};
+  if $r.type == "assistant" and ($r.message.content | type) == "array" then
       .before = ($r | action)
       | .tools += ([$r.message.content[] | select(.type == "tool_use")
           | {(.id): "\(.name): \(.input | tostring | short(300))"}] | add // {})
@@ -126,7 +126,7 @@ reduce (inputs | select(.isSidechain != true)) as $r (
             else empty end
           | {session: $sid, ts: $r.timestamp} + .]
     else . end)
-| (.out[] | tostring), "#last\t\(.last)"
+| .out[] | tostring
 '
 
 : > "$pending"
@@ -148,13 +148,9 @@ while IFS=$'\t' read -r m f; do
   total=$((total + 1))
   if [ "$read_count" -ge "$limit" ]; then skipped=$((skipped + 1)); continue; fi
   read_count=$((read_count + 1))
-  jq -nr --arg after "$after" --arg sid "$sid" "$read_filter" < "$f" 2>/dev/null \
-    | while IFS= read -r line; do
-        case "$line" in
-          "#last"*) printf '%s\t%s\n' "$sid" "${line#*$'\t'}" >> "$pending" ;;
-          *) printf '%s\n' "$line" >> "$candidates_file" ;;
-        esac
-      done
+  jq -nr --arg after "$after" --arg sid "$sid" "$read_filter" < "$f" 2>/dev/null >> "$candidates_file"
+  # The file mtime, not the newest record time: Claude Code appends records with no timestamp.
+  printf '%s\t%s\n' "$sid" "$(epoch_to_iso "$m")" >> "$pending"
 done < <(candidates | sort -t $'\t' -k1,1nr | awk -F '\t' '!seen[$2]++')
 
 echo "mined dir: $dir"

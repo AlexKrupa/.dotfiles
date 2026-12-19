@@ -30,6 +30,7 @@ write:
 - Remove all conversational text
 - No apologies, or generic praise
 - Specific: actual tools, versions, error messages
+- Do not refer to ids or numbers from earlier in the session without saying what they are.
 - When a skill runs another skill as a step, only the reply format of the outer skill applies
 - Multi-step work: numbered list, one bounded action per step
 - Name one concrete next action when work is unfinished - omit it when work is done
@@ -53,7 +54,8 @@ final reply. When you finish, lead with the outcome: your first sentence answers
     questions that the user can answer without reading the reply or other context.
   - Put every question and every reply on its own line - not inline, not hidden in a prose
     paragraph
-  - Each question and reply is a TLDR: 1 sentence limit
+  - Each question and reply is as short as a reply after `tldr`.
+  - A question says what it decides, in words that the user knows.
   - Prefix numbers: Q1, Q2 etc. for questions, R1, R2 etc. for replies
   - Options: A, B, C, D, etc. One Markdown list item per option, below the question line. If each
     option is 1 to 3 words, put the options inline in the question line.
