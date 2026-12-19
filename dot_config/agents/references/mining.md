@@ -12,7 +12,7 @@ tells you how to extract and what counts as a signal. This file tells you the re
   global file manually.
 - Do not write the rule folders of one agent, for example `.claude/rules/`. Other agents do not
   read them.
-- Outside a git repo, stop.
+- If `~/.config/agents/bin/ai-workspace.sh` prints `_no-repo`, stop.
 
 ## Repeats
 
@@ -69,6 +69,7 @@ Other targets:
 - If the status is "rule exists": the existing rule.
 - If the finding applies to all repos: the global instructions. Do not write them. Give the user
   the rule text.
+- Outside a git repo, no target exists. Do not write. Give the user the rule text.
 
 Show the findings in the chat as a numbered list: title, count, proposed rule, target. Ask the user
 to answer for each number: yes, edit with new text, or no. Ask in the reply, not with a question

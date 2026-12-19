@@ -15,6 +15,6 @@ title="${1:?ticket title required}"
 
 slug="$(slugify "$title")"
 
-dir="$HOME/.ai/$("$bin/repo-slug.sh")/tickets"
+dir="$HOME/.ai/$("$bin/ai-workspace.sh")/tickets"
 mkdir -p "$dir"
 printf '%s/%s-%s.md\n' "$dir" "$(date +%F)" "$slug"

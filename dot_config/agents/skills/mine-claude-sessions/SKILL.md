@@ -34,10 +34,11 @@ Turn the user's request into options for the helper script:
 bash "${CLAUDE_SKILL_DIR}/sessions.sh" extract --exclude "${CLAUDE_SESSION_ID}" <options>
 ```
 
-The script finds the sessions of all worktrees of the repo, in `~/.claude/projects/` and in
-`~/.claude-sandbox/config/projects/`. It skips sessions that an earlier run read, unless they have
-new lines. It prints the path of the candidates file and the counts. If the count of new sessions
-is 0, tell the user and stop.
+The script finds the sessions of the current workspace, in `~/.claude/projects/` and in
+`~/.claude-sandbox/config/projects/`. In a git repo, the workspace is all worktrees of the repo.
+Outside git, `~/.config/agents/bin/ai-workspace.sh` decides which folders belong to it. The script
+skips sessions that an earlier run read, unless they have new lines. It prints the path of the
+candidates file and the counts. If the count of new sessions is 0, tell the user and stop.
 
 Each line in the candidates file is one JSON object:
 

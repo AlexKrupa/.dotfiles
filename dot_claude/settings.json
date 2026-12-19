@@ -159,6 +159,15 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "n=$(bash \"$HOME/.config/agents/bin/dotfiles.sh\" context 2>/dev/null) && [ -n \"$n\" ] && jq -n --arg c \"$n\" '{hookSpecificOutput: {hookEventName: \"SessionStart\", additionalContext: $c}}' || true",
+            "timeout": 5
+          }
+        ]
       }
     ]
   },

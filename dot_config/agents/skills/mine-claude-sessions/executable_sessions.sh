@@ -3,8 +3,9 @@
 #   sessions.sh extract [--limit N] [--since YYYY-MM-DD] [--exclude SESSION_ID] [--all]
 #   sessions.sh save-state
 #
-# extract: finds the Claude Code transcripts of the current repo (all worktrees, normal and sandbox
-# config dirs) and writes correction candidates to <mined dir>/.candidates.jsonl, one JSON per line:
+# extract: finds the Claude Code transcripts of the current workspace (all worktrees of a repo, or
+# all folders of a workspace outside git; normal and sandbox config dirs) and writes correction
+# candidates to <mined dir>/.candidates.jsonl, one JSON per line:
 #   {"session","ts","kind":"message|interrupt|rejected","text","before"}
 # "before" is the last assistant action before the event (for "rejected": the rejected tool call).
 # It prints the paths and the counts. Without --all, it reads only the lines that
@@ -18,9 +19,10 @@ since=""
 exclude=""
 all=0
 
-repo_slug="$("$HOME/.config/agents/bin/repo-slug.sh")"
+workspace="$HOME/.config/agents/bin/ai-workspace.sh"
+repo_slug="$("$workspace")"
 if [ "$repo_slug" = "_no-repo" ]; then
-  echo "sessions.sh: not in a git repo" >&2
+  echo "sessions.sh: not in a git repo or a workspace" >&2
   exit 1
 fi
 dir="$HOME/.ai/$repo_slug/mined"
@@ -65,31 +67,28 @@ if [ -n "$since" ]; then
   since_epoch="$(iso_to_epoch "${since}T00:00:00Z")"
 fi
 
-# Claude Code names a project dir after the session cwd, with each non-alphanumeric char as "-".
-encode() { printf '%s' "$1" | sed 's/[^a-zA-Z0-9]/-/g'; }
-
-worktrees="$(git worktree list --porcelain | sed -n 's/^worktree //p')"
 bases=("$HOME/.claude/projects" "$HOME/.claude-sandbox/config/projects")
 
-# Print "<mtime>\t<file>" for each session of a worktree or of its subdirs.
+# Print "<mtime>\t<file>" for each session whose cwd is in the current workspace. Claude Code
+# keeps the sessions of one cwd in one project dir, so the first cwd decides for the dir.
 candidates() {
-  local base wt enc d f cwd
+  local base d f cwd
   for base in "${bases[@]}"; do
     [ -d "$base" ] || continue
-    while IFS= read -r wt; do
-      enc="$(encode "$wt")"
-      for d in "$base/$enc" "$base/$enc"-*; do
-        [ -d "$d" ] || continue
-        for f in "$d"/*.jsonl; do
-          [ -f "$f" ] || continue
-          # The dir name prefix also matches sibling repos (repo vs repo2). The cwd decides.
-          cwd="$(jq -r 'select(.cwd) | .cwd' "$f" 2>/dev/null | head -1)"
-          case "$cwd" in
-            "$wt" | "$wt"/*) printf '%s\t%s\n' "$(mtime "$f")" "$f" ;;
-          esac
-        done
+    for d in "$base"/*/; do
+      cwd=""
+      for f in "$d"*.jsonl; do
+        [ -f "$f" ] || continue
+        # first() stops jq at the first match. With `| head -1`, pipefail fails on large files.
+        cwd="$(jq -rn 'first(inputs | select(.cwd) | .cwd) // empty' < "$f" 2>/dev/null)" || cwd=""
+        [ -z "$cwd" ] || break
       done
-    done <<< "$worktrees"
+      [ -n "$cwd" ] && [ "$("$workspace" "$cwd")" = "$repo_slug" ] || continue
+      for f in "$d"*.jsonl; do
+        [ -f "$f" ] || continue
+        printf '%s\t%s\n' "$(mtime "$f")" "$f"
+      done
+    done
   done
 }
 

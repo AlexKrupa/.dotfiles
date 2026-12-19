@@ -23,7 +23,7 @@ case ${1:-} in
     slug=$(printf '%s' "$2" | LC_ALL=C tr '[:upper:]' '[:lower:]' \
       | LC_ALL=C sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')
     [[ -n $slug ]] || die "topic has no letters or digits: $2"
-    dir="$HOME/.ai/$("$bin/repo-slug.sh")/handoffs"
+    dir="$HOME/.ai/$("$bin/ai-workspace.sh")/handoffs"
     mkdir -p "$dir"
     echo "$dir/${HANDOFF_DATE:-$(date +%Y-%m-%d-%H%M)}-${3:+$3-}$slug.md"
     ;;

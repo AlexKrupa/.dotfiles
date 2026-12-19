@@ -94,8 +94,13 @@ folder in `integrations/`.
 - `bin/mux.sh` - the multiplexer interface. It runs `bin/mux/herdr.sh` in herdr and
   `bin/mux/rex.sh` in Rex. Only these backends call `herdr` or `rex`. The other scripts call
   `mux.sh` and do not read `HERDR_*` or `REX_*`.
-- `bin/repo-slug.sh` - gives the `~/.ai/<repo-name>/` slug of a repo. `instructions-agents.md`,
-  the skills, and the fish configuration use it.
+- `bin/repo-slug.sh` - gives the `~/.ai/<repo-name>/` slug of a git repo. watchd, the fish
+  configuration, and the skills that need git use it.
+- `bin/ai-workspace.sh` - gives the `~/.ai/` slug of a folder: the repo slug, or the slug of a
+  workspace outside git. `instructions-agents.md` and the other skills use it.
+- `bin/dotfiles.sh` - the only script that knows about the chezmoi dotfiles. It tells if chezmoi
+  manages a folder, and prints a note for the agent there. `ai-workspace.sh` and a `SessionStart`
+  hook use it.
 - `watchd/` - one Rust program, `watchd`, with the daemon (one process for each user), the forge
   checks, and the client commands. `watchd/build.sh` builds it and installs it to
   `~/.local/bin/watchd`. `hub`, `draft-pr`, and `review-pr` use it.
