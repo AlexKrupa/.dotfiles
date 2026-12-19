@@ -43,8 +43,8 @@ Both scripts use the same codes: `0` ok, `1` usage or parse error, `2` not found
 - `3`: more than one open MR for the branch, or more than one clone. The script prints the
   candidates on stderr. Show them and ask the user to select one: an MR by iid, or a clone.
 - `4`: show the printed line to the user and stop.
-- `2` and `5`: do what the calling skill tells. With no such rule, stop with one line and do not
-  retry.
+- `1`, `2`, and `5`: do what the calling skill tells. With no such rule, stop with one line and do
+  not retry.
 
 ## Merge requests: `fetch-gitlab-mr.sh`
 
@@ -58,9 +58,10 @@ Both scripts use the same codes: `0` ok, `1` usage or parse error, `2` not found
   push, `pipeline_status` is `"n/a"`. This is not an error.
 - `"$FMR" locate <project>` - prints the local clone of `project`. If the remote of the current repo
   matches, it prints the current repo. Else, it prints the one match below `~/src`.
-- `"$FMR" fetch <source> <target> [project]` - run it in the clone. It fast-forwards the local
+- `"$FMR" fetch <source> [<target> [project]]` - run it in the clone. It fast-forwards the local
   `<source>` to the MR tip with no checkout. It keeps unpushed local commits and stops on
-  divergence. It updates `refs/remotes/<remote>/<target>` and does not write the local `<target>`.
+  divergence. With `<target>`, it updates `refs/remotes/<remote>/<target>` and does not write the
+  local `<target>`.
   If there is more than one remote, it uses the remote whose URL matches `project`. JSON: `remote`,
   `source_branch`, `target_branch`, `target_ref` (`<remote>/<target>`).
 - `"$FMR" discussions <iid> [project]` - a JSON array of normalized threads, without the threads

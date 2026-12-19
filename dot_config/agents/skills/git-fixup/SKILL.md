@@ -67,9 +67,11 @@ Do not run absorb, blame, or fixup by hand. Use the script:
   `upstack-restack`, and `result`.
 - With `--dry-run` as the first argument, the script prints the plan (`dry-run`,
   `commits-before`, `planned-squashes`) and writes nothing.
-- On a conflict or another failure, the script stops the rebase, restores the branch, and exits
-  `1`. Do not resolve the conflict and do not retry. Report the failure, the script output, and the
-  backup ref. Tell the user to squash by hand.
+- On a conflict or another failure before the restack, the script stops the rebase, restores the
+  branch, and exits `1`. Do not resolve the conflict and do not retry. Report the failure, the
+  script output, and the backup ref. Tell the user to squash by hand.
+- If only the restack of the upper branches fails, the squash stays and the script exits `1`.
+  Report its error, which has the backup ref and the restack command.
 
 ### Squash lines
 
