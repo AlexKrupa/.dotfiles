@@ -107,7 +107,7 @@ When my message starts with one of these phrases, do the action. Then read the r
   - A call fails or acts unexpectedly.
 - Before you use a flag or subcommand of an installed CLI for the first time in a session, read
   `<tool> --help` or `man <tool>`. Exception: basic shell, coreutils, and everyday git commands.
-- Mark each claim that has no source with 🔮. If I ask, say where you looked.
+- Check a claim before you state it: read the code, the configuration, or the docs, or test it.
 - For definitions, references, call sites, hover types, and diagnostics, use the `LSP` tool before
   Grep.
   - `LSP` is a deferred tool. Load it with `ToolSearch` (`select:LSP`) before the first use.
