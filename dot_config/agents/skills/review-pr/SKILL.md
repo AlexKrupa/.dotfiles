@@ -75,11 +75,11 @@ leave it out.
 
 - The note count is 2 or more.
 - The thread is resolvable and not resolved.
-- Its files have a file that an audit finding names.
+- One of its files is in an audit finding.
 
-A bot thread has the SAST, coverage, or CI bot in its authors. If its first body names a specific
-file or function, or has a real failure message, put it in the review file. Else, leave it out. Do
-not include status messages. Write one line for each thread. Do not copy full bodies.
+A bot thread has the SAST, coverage, or CI bot in its authors. If its first body has the name of a
+specific file or function, or a real failure message, put it in the review file. Else, leave it
+out. Do not include status messages. Write one line for each thread. Do not copy full bodies.
 
 ## Review file
 

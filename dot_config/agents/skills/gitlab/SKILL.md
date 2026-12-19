@@ -73,9 +73,8 @@ Both scripts use the same codes: `0` ok, `1` usage or parse error, `2` not found
 
 ## Forge-neutral PR data
 
-A calling skill can ask for PR data in forge-neutral terms. PR is MR, and the PR number is `iid`.
-Get the data with these steps, in this order. The calling skill can do its own steps between two
-steps.
+A calling skill can ask for PR data in forge-neutral terms. A PR is an MR. Get the data with
+these steps, in this order. The calling skill can do its own steps between two steps.
 
 1. `"$FMR" preflight`. If the exit code is not `0`, show the line and stop.
 2. `"$FMR" resolve "<input>"` - the PR. If there is more than one open MR for the branch, do not
