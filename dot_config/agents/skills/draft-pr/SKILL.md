@@ -287,7 +287,7 @@ Sections, in this order:
    commit by commit.
 4. **Testing**: the automated tests from the diff, and the manual testing from the conversation
    or the notes. Keep it short. Do not invent manual steps. When no source tells how the change was
-   tested, omit the section and put a 🧪 line in the reply.
+   tested, omit the section and put a manual check line in the reply.
 5. **Media** (optional): screenshots and videos.
    - Put a comparison (before and after, light and dark) in a table, with one column for each
      state.
@@ -321,9 +321,9 @@ Sections, in this order:
 ## Reply
 
 1. The PR title. Do not print the file content: the user opens the file.
-2. One line for each item that applies:
-   - The cleanup line, `Cleanup: <text>`: the tracked branches and their bases, sync, restack, the
-     squashed commits and the backup ref. Or "no git-spice, preparation skipped".
+2. One line for each item that applies, with its marker:
+   - 🧹 Cleanup: the tracked branches and their bases, sync, restack, the squashed commits and the
+     backup ref. Or "no git-spice, preparation skipped".
    - ✂️ Split suggestion: the commits contain parts that someone can review and merge separately,
      for example a refactor and a behavior change, or two independent features. Use this test, not
      the line count. A mechanical refactor of many files is not a reason to split. Suggest

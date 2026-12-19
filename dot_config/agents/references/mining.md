@@ -81,5 +81,5 @@ worktree, tell the user that an untracked local agent instruction file of the re
 this worktree.
 
 Write the approved rules. Keep the style of the target file. Then set `Decision` in the findings
-file to `approved`, `edited`, or `skipped`. The last lines of the reply are `` 📄 Findings: `<path>` ``, then the
-changed files in the format of the output style.
+file to `approved`, `edited`, or `skipped`. The last lines of the reply are
+`` 📄 Findings: `<path>` ``, then the changed files in the format of the output style.

@@ -21,8 +21,8 @@
 
 ### Plans
 
-- Avoid extra builds between steps. Verify low-risk steps, like local reformatting or refactoring,
-  superficially.
+- Avoid extra builds between steps. Verify low-risk or less important steps, like local
+  reformatting or refactoring, superficially.
 - CI is the broad test. Locally, run only the tests of the changed code. Run broad checks at the end
   only if the change is heavy or touches shared code. After a CI failure, run only the failed tests,
   not the full suite.
@@ -116,7 +116,7 @@ When my message starts with one of these phrases, do the action. Then read the r
   (`mcp__plugin_ksrc_ksrc__search`, `mcp__plugin_ksrc_ksrc__cat`, `mcp__plugin_ksrc_ksrc__deps`),
   not the files in `~/.gradle`.
 - Every changed line traces to the request. Mention unrelated issues or dead code only if important.
-- Validate only at system boundaries. Handle only errors that can happen.
+- Validate only at system boundaries. Handle only errors that can actually happen.
 - No abstractions for single-use code. If a senior engineer calls it overcomplicated, simplify it.
 
 ### Design

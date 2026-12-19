@@ -219,4 +219,4 @@ other lists. The fixups or `git diff` show each edit.
 - You make an edit outside prose: a renamed symbol, a changed condition, moved code.
 - You delete a fact to make a sentence shorter. Make the sentence shorter instead.
 - You edit files outside the mode's target.
-- In branch and path mode, you absorb edits or reword messages without the helper scripts.
+- In branch and path mode, you absorb edits or reword messages without the three helper scripts.

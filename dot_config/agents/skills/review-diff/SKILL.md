@@ -157,8 +157,8 @@ file path. `review-me` step 8 does this.
 
 Re-review mode is always single-agent, because the scope is too small for a fan-out.
 
-**Read the previous review file first.** A same-day re-run writes to the same path and destroys the
-findings that you must keep.
+**Read the previous review file first.** A same-day re-run writes to the same path. A write
+before the read destroys the findings that you must keep.
 
 **Context.** Still run `git-diff-context.sh` with the same scope args - the header needs the
 post-fixup commit count and diffstat. Skip `docs-index.sh` and open no docs. Copy the previous
