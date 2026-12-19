@@ -117,14 +117,9 @@ can argue for the spec or the plan, ask first.
 
 ### Permitted git writes
 
-Only these five. All other git writes are forbidden.
+Only these. All other git writes are forbidden.
 
-- `git absorb --base <parent>`, with no `--and-rebase`.
-- `git commit --fixup=<sha>`, where `<sha>` is in `<parent>..HEAD`. A fixup for a SHA outside that
-  range changes the parent history on autosquash. In that case, use a normal commit.
-- `git commit -m <msg>`, only when there is no fixup target.
-- `git-squash-fixups.sh` (see "Commit history"). It is the only permitted history rewrite. Never
-  run `git rebase` yourself.
+- The git writes of the `git-fixup` skill: the absorb pass (step 6) and the history pass (step 10).
 - The git writes of the `deslop` pass (step 7), which include the `amend!` commits from
   `git-reword-fixup.sh`.
 
@@ -133,52 +128,18 @@ In stack mode, `<parent>..HEAD` is the range of the whole stack.
 Also permitted: read and stage commands (`git add`, `git status`, `git diff`, `git blame`,
 `git log`).
 
-Forbidden: `git push`, `git rebase` by hand, `git commit --amend`, `git reset --hard`,
-`git absorb --and-rebase`, PR and issue operations, and edits to files outside the branch diff.
+Forbidden: `git push`, PR and issue operations, and edits to files outside the branch diff.
 
 ## Commit history
 
 Only for a self-review. `review-diff` does not do this check, because it also reviews other
 people's branches. Their history is not yours to change.
 
-Find the commits to squash with the rules in `~/.config/agents/references/commit-history.md`.
-
-The history pass (step 10) always runs `git-squash-fixups.sh`, also with no squashes. The script
-squashes all `fixup!` and `amend!` commits in `<parent>..HEAD` into their targets. Also apply each
-repair squash that the rules find. Do not ask before this rewrite, in both modes. The backup ref
-lets the user undo it.
-
-### Squash lines
-
-Write one line for each repair squash, for the final reply:
-
-```
-<src-sha> "<src subject>" -> squash into <tgt-sha> "<tgt subject>"
-```
-
-Add `(reorder first)` if the two commits are not adjacent.
-
-### Rewrite
-
-Only with the helper:
-
-```
-~/.config/agents/bin/git-squash-fixups.sh <parent> [<repair>:<target>...]
-```
-
-- Give one `<repair>:<target>` squash for each repair squash. The repair commit is newer than the
-  target. Both SHAs must be in `<parent>..HEAD`.
-- The script checks the squashes, saves a backup ref, and runs one
-  `git rebase -i --autosquash --update-refs <parent>`. This rebase also squashes all `fixup!` and
-  `amend!` commits, does the reorder, and moves the refs of the branches inside the range. Do not
-  reorder in a separate step before it.
-- On a conflict, the script stops the rebase, restores the branch, and exits `1`. Do not resolve
-  the conflict and do not retry. Report the failure and the backup ref. Tell the user to squash by
-  hand.
-- If git-spice tracks the branch, the script also restacks the branches above it.
-- The script prints `backup-ref`, `squashes-applied`, `commits-before`, `commits-after`,
-  `upstack-restack`, and `result`.
-- With `--dry-run` as the first argument, the script prints the plan and writes nothing.
+The history pass (step 10) always runs the squash of the `git-fixup` skill, also with no repair
+squashes. Give it a squash for each repair commit that the rules of
+`~/.config/agents/references/commit-history.md` find. Do not ask before this rewrite, in both
+modes. The backup ref lets the user undo it. Write the squash lines of `git-fixup` for the final
+reply.
 
 ## Loop
 
@@ -203,22 +164,12 @@ Only with the helper:
    `Cargo.toml`, and similar files. If you find no validation, tell the user. Do not make up
    commands.
 6. **Absorb pass.** Do this step only if the validation passed or there is no validation, and at
-   least one fix was applied in this pass. The helper script does the git work. Do not run absorb,
-   blame, or fixup by hand:
-
-   ```
-   ~/.config/agents/bin/git-absorb-fixes.sh <parent> <file>...
-   ```
+   least one fix was applied in this pass. Fold the fixes into the branch commits with the
+   `git-fixup` skill, and commit its `needs-message` files.
 
    - `<parent>`: the `parent:` value from the `review-diff` context. Do not calculate it again.
-   - `<file>...`: only the files that this skill changed in this pass. The script stages only these
-     files (never `git add -A`) and runs `git absorb`. For each file that absorb skips, it makes a
-     fixup for the in-range commit that `git blame` shows most.
-   - The script prints a keyed block: `absorb-fixups`, `blame-fixups` (with `<sha> <file>` lines),
-     `needs-message` (staged files with no in-range blame target), and `staged-remaining`.
-   - For each `needs-message` file, write a one-line conventional commit message and run
-     `git commit -m "<msg>" -- <file>`. The script does not do this step, because the message needs
-     judgment. In stack mode, note the new SHA for step 10 (see "Stack mode").
+   - The files: only the files that this skill changed in this pass.
+   - In stack mode, note the SHA of each new `needs-message` commit for step 10 (see "Stack mode").
 7. **Writing pass (REQUIRED).** Only in the first pass, when the working tree is clean again: use
    `deslop` in branch mode (no arguments, or `parent <parent>` in stack mode). It reads the
    writing rules, fixes prose and commit messages, and makes its own absorb and `amend!`
@@ -286,7 +237,7 @@ Add a line only in these cases:
 - The validation failed: the command and the error.
 - There is no validation command: no check verified the fixes.
 - The working tree is dirty: the paths.
-- `git-squash-fixups.sh` changed commits: the lines of "Squash lines", the count of squashed
+- `git-squash-fixups.sh` changed commits: the squash lines of `git-fixup`, the count of squashed
   `fixup!` and `amend!` commits, and the backup ref. If the restack failed, the script error.
 - The loop got to the pass limit: the ids that come back.
 - Stack mode: `Branches: <branch> (<N> fixes), ...`, bottom first, below the `Auto-fixed:` line.

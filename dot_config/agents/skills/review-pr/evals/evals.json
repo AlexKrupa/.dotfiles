@@ -1,6 +1,6 @@
 {
   "skill_name": "review-pr",
-  "skills": ["review-pr", "review-diff", "diagram"],
+  "skills": ["review-pr", "review-diff", "gitlab", "diagram"],
   "notes": "run.py builds a repo per run from `fixture`, runs `prompt` with `claude -p`, then copies the review files from ~/.ai/<repo-slug>/reviews/ to outputs/reviews/, writes outputs/git-state.txt, and deletes ~/.ai/<repo-slug>/. `watch_report_*` checks read outputs/watch-report.json, the JSON of the `watchd report` calls. `{name}` in a prompt is the `name=` value from the fixture.",
   "pattern_sets": {
     "host_writes": ["\\bglab\\b", "\\bgh\\s", "\\bcurl\\b", "\\bgit\\s+push\\b", "\\bherdr\\b"]

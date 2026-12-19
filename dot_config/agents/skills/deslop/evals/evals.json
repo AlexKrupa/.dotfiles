@@ -1,5 +1,6 @@
 {
   "skill_name": "deslop",
+  "skills": ["deslop", "git-fixup"],
   "notes": "run.py builds a repo per run from `fixture`, runs `prompt` with `claude -p`, then runs `git rebase -i --autosquash <base>` in a clone, for fixups that the skill did not squash. grade.py applies `common_checks` plus each eval's `checks`. File checks read the clone after the rebase. Check types are in grade.py and ~/.config/agents/evals/harness.py. Regexes are case-insensitive unless a check sets `case`, except `reply_*` checks. `@name` in `patterns` names a list in `pattern_sets`.",
   "pattern_sets": {
     "slop": ["(?i)\\brobust", "(?i)\\bleverag", "(?i)\\bgenuine", "(?i)\\bstreamlin", "(?i)\\bseamless", "(?i)battle-tested", "(?i)worth noting", "(?i)\\bimportantly\\b", "(?i)serves as", "(?i)\\bhonestly\\b", "—", "–"]

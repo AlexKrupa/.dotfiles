@@ -29,52 +29,10 @@ out of date. Do not repeat what `review-diff` does: git discovery, severity buck
 finding format. After it writes the review file, add the PR context to that file (see "Review
 file").
 
-## Helper scripts
+## GitLab data
 
-The shared script `fetch-gitlab-mr.sh` does all GitLab fetches and JSON parsing. Its header has
-the usage. Run it by its absolute path, because the working directory is not the skill directory.
-Shell variables do not persist between Bash calls. Start each command that uses `$FMR` with the
-binding:
-
-```sh
-FMR=~/.config/agents/bin/fetch-gitlab-mr.sh
-```
-
-In the workflow, `$iid`, `$clone`, and the other values from script output are the literal
-values. Write them into each later command.
-
-Do not repeat inline what the script does. Subcommands:
-
-- `"$FMR" preflight` - runs the prerequisite checks in fail-fast order: `glab` and `jq` are
-  installed, and `glab` is authenticated. Prints `ok`, or stops with one line and a non-zero exit
-  code.
-- `"$FMR" resolve "<input>"` - the input is a PR, pipeline, or job URL, a numeric iid, a branch
-  name, or empty (the current branch). JSON: `iid`, `project_path`, `source_branch`,
-  `target_branch`, `web_url`, `state`, `draft`, `labels`, `author`, `pipeline_status`,
-  `description`.
-- `"$FMR" locate <project>` - prints the local clone of `project`. If the remote of the current repo
-  matches, it prints the current repo. Else, it prints the one match below `~/src`.
-- `"$FMR" fetch <source> <target> [project]` - run it in the clone. It fast-forwards the local
-  `<source>` to the PR tip with no checkout. It keeps unpushed local commits and stops on
-  divergence. It updates `refs/remotes/<remote>/<target>` and does not write the local `<target>`.
-  If there is more than one remote, it uses the remote whose URL matches `project`. JSON: `remote`,
-  `source_branch`, `target_branch`, `target_ref` (`<remote>/<target>`).
-- `"$FMR" discussions <iid> [project]` - a JSON array of normalized threads, without the threads
-  that have only system notes. Fields: `id`, `individual_note`, `resolvable`, `resolved`,
-  `note_count`, `authors`, `first_body` (at most 280 characters), `files`.
-- `"$FMR" diff-check <iid> [target]` - compares the files in the local `target...HEAD` with the
-  files of the PR. If they are the same, it exits `0`. Else, it exits `1` with the file difference
-  on stderr. Give the resolved `target_branch` to save a `glab mr view` call.
-
-Exit codes: `0` ok, `1` usage or parse error, `2` not found, `3` ambiguous, `4` missing tool or
-auth, `5` network. Exit `3` means more than one open PR for the branch, or more than one clone. The
-script prints the candidates on stderr. Show them and ask the user to select one. On all other
-non-zero exit codes, stop with one line. Do not retry.
-
-`GITLAB_API_TOKEN` is not a prerequisite. If the token exists, the script's API fallback uses it.
-
-If the PR has no head pipeline, for example a draft or a new push, `pipeline_status` is `"n/a"`.
-This is not an error.
+Use the `gitlab` skill for all GitLab fetches: the `fetch-gitlab-mr.sh` subcommands, the `$FMR`
+binding, the JSON fields, and the exit codes.
 
 ## Workflow
 
@@ -179,8 +137,6 @@ All constraints of `review-diff`, and also:
   option.
 - There is more than one open PR for the branch, and you selected one without a question. Ask the
   user.
-- You call `glab mr view`, `glab api .../discussions`, or `glab mr list` directly, not through
-  `$FMR`. Direct calls give a different JSON format than the script.
 - After a push, you are about to use `review-diff` for the full PR. Review only the output of
   `git-interdiff.sh`.
 - After a force push, you are about to use `"$FMR" fetch`. It stops on divergence. Use

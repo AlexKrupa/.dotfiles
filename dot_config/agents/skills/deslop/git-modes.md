@@ -137,8 +137,7 @@ diff of the backup ref against the branch, or in `git diff` in the working-tree 
    ~/.config/agents/bin/git-absorb-fixes.sh <parent> <file>...
    ```
 
-   Process its `needs-message` files as `review-me` does. Write one conventional-commit line for
-   each file. Then run `git commit -m "<msg>" -- <file>`.
+   Commit its `needs-message` files as the `git-fixup` skill tells.
 
 8. If the repo lints prose, run the linter on the touched files. Examples: markdownlint, vale, a
    formatter with a comment width. If the repo has no linter, tell the user. Do not invent a
@@ -149,7 +148,7 @@ diff of the backup ref against the branch, or in `git diff` in the working-tree 
    ~/.config/agents/bin/git-squash-fixups.sh <parent>
    ```
 
-   If it exits non-zero, show its error and the backup ref. Do not resolve a conflict.
+   If it exits non-zero, do as the `git-fixup` skill tells.
 
 ## Working-tree loop
 

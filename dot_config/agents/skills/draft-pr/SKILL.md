@@ -118,10 +118,9 @@ A PR branch is always clean. Do this step without asking the user.
    ~/.config/agents/bin/git-squash-fixups.sh "$(git merge-base <parent> HEAD)" [<repair>:<target>...]
    ```
 
-   Give one `<repair>:<target>` for each flagged commit. The script also squashes all `fixup!` and
-   `amend!` commits, and restacks the git-spice branches above the current branch. If it exits
-   non-zero, stop, and show its output and the backup ref. A `fixup!` commit whose target is below
-   `parent` stays. Name it in the cleanup line.
+   Give one `<repair>:<target>` for each flagged commit. The `git-fixup` skill tells what the
+   script does and what to do when it exits non-zero. If it exits non-zero, stop. A `fixup!`
+   commit whose target is below `parent` stays. Name it in the cleanup line.
 
 ### 4. Reuse check
 

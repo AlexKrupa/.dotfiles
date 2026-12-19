@@ -16,54 +16,25 @@ Output: one Markdown report in the reply.
 
 An empty argument means "the failed pipeline on the current branch".
 
+## GitLab data
+
+Use the `gitlab` skill for all GitLab fetches: the `gitlab-pipeline.sh` subcommands, the `$GL`
+binding, the JSON fields, the exit codes, and the trace rules.
+
 ## Prerequisites
 
-The working directory is the user's repo, not the skill directory. Always run the helper by its
-absolute path. Shell variables do not persist between Bash calls. Start each command that uses
-`$GL` with the binding:
-
-```sh
-GL=~/.config/agents/bin/gitlab-pipeline.sh; "$GL" check
-```
-
-`check` runs the checks in fail-fast order: local checks first, network checks last. It prints one
-line for each check:
-
-- `git-repo` - fails with "not in a git repo". The skill needs the repo to find the current branch
-  and for the checkout step of the repo-context analysis.
-- `glab` / `jq` - fails if the tool is missing. The helper uses `jq` to select JSON fields.
-- `glab-auth` - fails with "glab not authenticated, run `glab auth login`".
-- `GITLAB_API_TOKEN: present|absent` - a note only. `trace` and `signals` use the token for a
-  `curl` fallback when `glab api` cannot get to the project.
-- `worktree: clean|dirty` - a note only. Only the checkout step stops on a dirty tree.
-
-Exit code `4` means that a prerequisite failed. Show the printed line to the user and stop.
+Run `"$GL" check`. If the exit code is `4`, show the printed line to the user and stop. This skill
+needs the git repo to find the current branch and for the checkout step of the repo-context
+analysis. Only the checkout step stops on a dirty worktree.
 
 ## Input resolution
 
-Run `"$GL" resolve <input>`. The input can be:
+Run `"$GL" resolve <input>`. Use the field values of its output unchanged in the report header.
 
-- empty - the failed pipeline of the current branch
-- a pipeline URL (`.../-/pipelines/<id>`)
-- a job URL (`.../-/jobs/<id>`) - the helper finds the parent pipeline
-- an MR URL (`.../-/merge_requests/<iid>`) - the helper uses `head_pipeline`. If there is no head
-  pipeline, it uses the most recent pipeline.
-- a branch name - the same as empty, for the named branch
-
-The helper rejects a bare numeric id because it is ambiguous. Ask the user for the URL.
-
-The output is one JSON object:
-`{project_path, pipeline_id, sha, status, ref, source_branch, target_branch, web_url, mr_iid}`.
-`mr_iid` is `null` when the branch has no open MR. Use the field values unchanged in the report
-header.
-
-Helper exit codes:
+Exit codes:
 
 - `2` - not found: no pipeline, no test report, or an empty trace. Write in the report what is
   missing. Do not retry.
-- `3` - ambiguous: more than one open MR for the branch. The helper prints the candidates on
-  stderr. Ask the user to select one by iid.
-- `4` - `glab`, `jq`, or auth is missing. See "Prerequisites".
 - `5` - network or API failure. Retry one time. If it fails again, tell the user.
 
 ## Failure signals - cheapest first
@@ -71,58 +42,13 @@ Helper exit codes:
 Get the signals in this sequence. Stop when the cause is clear. Most failures do not need the raw
 trace.
 
-### 1. `failure_reason` for each failed job
-
-`"$GL" failed-jobs <pipeline_id>` prints an array of
-`{id, name, stage, failure_reason, allow_failure, web_url, started_at, finished_at, duration,
-verdict, action}`. The helper sets `verdict` and `action` from `failure_reason`. The table is for
-reference only. Do not apply it yourself.
-
-| `failure_reason`             | `verdict`         | `action`               |
-| ---------------------------- | ----------------- | ---------------------- |
-| `script_failure`             | `needs-analysis`  | `analyze`              |
-| `stuck_or_timeout_failure`   | `infra-stall`     | `retry`                |
-| `runner_system_failure`      | `infra`           | `retry`                |
-| `job_execution_timeout`      | `hit-timeout`     | `retry-or-raise-limit` |
-| `api_failure`                | `api-hiccup`      | `retry`                |
-| `missing_dependency_failure` | `upstream-failed` | `fix-upstream`         |
-| `scheduler_failure`          | `infra`           | `retry`                |
-| `archived_failure`           | `infra`           | `retry`                |
-| null or unknown              | `unknown`         | `analyze`              |
-
-Only the verdicts `needs-analysis` and `unknown` need step 2 or step 3. For all other verdicts,
-write the report and do not get the trace.
-
-### 2. Pipeline test report (for jobs that ran tests)
-
-`"$GL" test-failures <pipeline_id>` prints only the failed JUnit cases as
-`{name, classname, file, execution_time, system_output, stack_trace}`. `system_output` and
-`stack_trace` each have a limit of 800 characters. Exit code `2` means that the pipeline has no
-test report. Then go to step 3.
-
-### 3. Raw trace - only if step 1 and step 2 do not find the cause
-
-`"$GL" signals <job_id>` downloads the trace to `/tmp/gl-trace-<job_id>.log`. If `glab api`
-cannot get to the project, it uses `curl` with `GITLAB_API_TOKEN`. Then it prints these parts of
-the trace:
-
-- the trace path
-- `tail`: the last 200 lines
-- hot lines with line numbers: error, fail, exception, fatal, panic, traceback, killed, non-zero
-  exit. The last 60 hot lines.
-- step boundaries: `$ <command>` lines, with ANSI reset codes removed
-
-The full log stays on disk. Only these parts go into the context.
-
-To see the lines around hot line N, run `sed -n '<N-15>,<N+5>p' /tmp/gl-trace-<job_id>.log`.
-
-`"$GL" trace <job_id>` prints only the path, with no parts. Use it if you need the raw file for a
-different reason. Never `cat` or `Read` the full file. Never use `glab ci trace` for analysis. It
-puts the full log into the conversation. Use `glab ci trace` only when the user wants to watch a
-running job.
-
-If the pipeline has more than one failed job, run the `"$GL" signals` calls in parallel: one
-message with one Bash call for each job.
+1. **`failure_reason` for each failed job:** `"$GL" failed-jobs <pipeline_id>`. Only the verdicts
+   `needs-analysis` and `unknown` need step 2 or step 3. For all other verdicts, write the report
+   and do not get the trace.
+2. **Pipeline test report (for jobs that ran tests):** `"$GL" test-failures <pipeline_id>`. If it
+   exits `2` (no test report), go to step 3.
+3. **Raw trace - only if step 1 and step 2 do not find the cause:** `"$GL" signals <job_id>` for
+   each failed job.
 
 ## Classification
 
@@ -211,7 +137,6 @@ trunk, do not check out. Start at step 4 in the current worktree.
 
 - You are about to run `glab ci retry` because the log "looks like a flaky test". Recommend the
   retry in the report. The user runs it.
-- You read a downloaded trace with `Read` or `cat`. Use `tail`, `grep`, or `sed` to get parts.
 - You go to the raw trace before you check `failure_reason` and the test report. Cheap signals
   come first.
 - You do not resolve the MR because the user gave a job URL. Always show the pipeline and the MR.
