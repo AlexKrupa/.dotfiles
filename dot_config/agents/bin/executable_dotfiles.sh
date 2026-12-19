@@ -3,8 +3,8 @@
 #        dotfiles.sh context [dir]
 # The only script that knows about the chezmoi dotfiles. A folder is live dotfiles when chezmoi
 # manages it. dir defaults to the current folder.
-# slug: prints the ~/.ai/ slug of the chezmoi source repo, so that work on the live files and work
-#   in the source repo share one folder. Exits 1 if the folder is not live dotfiles.
+# slug: prints the ~/.ai/ slug of the chezmoi source repo. Work on the live files and work in the
+#   source repo share one folder. Exits 1 if the folder is not live dotfiles.
 # context: prints a note for the agent, or nothing if the folder is not live dotfiles.
 # Writes nothing. Exit codes: 0 ok, 1 not live dotfiles (slug only).
 set -euo pipefail

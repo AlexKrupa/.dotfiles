@@ -264,8 +264,8 @@ Layout:
 
 `<repo-name>`:
 
-- Get via `~/.config/agents/bin/ai-workspace.sh` (handles bare repos, submodules, worktrees - one
-  name per repo across worktrees - and workspaces outside git)
+- Get via `~/.config/agents/bin/ai-workspace.sh`. It handles bare repos, submodules,
+  worktrees, and workspaces outside git. All worktrees of a repo get one name.
 - Create subdirectory if missing
 
 `<optional-ticket-id>` - infer from conversation context or branch name.

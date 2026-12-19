@@ -69,8 +69,8 @@ fi
 
 bases=("$HOME/.claude/projects" "$HOME/.claude-sandbox/config/projects")
 
-# Print "<mtime>\t<file>" for each session whose cwd is in the current workspace. Claude Code
-# keeps the sessions of one cwd in one project dir, so the first cwd decides for the dir.
+# Prints "<mtime>\t<file>" for each session of the workspace. Claude Code keeps the sessions of
+# one cwd in one project dir. Thus the first cwd decides for the dir.
 candidates() {
   local base d f cwd
   for base in "${bases[@]}"; do
@@ -79,7 +79,7 @@ candidates() {
       cwd=""
       for f in "$d"*.jsonl; do
         [ -f "$f" ] || continue
-        # first() stops jq at the first match. With `| head -1`, pipefail fails on large files.
+        # Not `| head -1`: jq gets SIGPIPE on a large file, and pipefail fails the pipe.
         cwd="$(jq -rn 'first(inputs | select(.cwd) | .cwd) // empty' < "$f" 2>/dev/null)" || cwd=""
         [ -z "$cwd" ] || break
       done
