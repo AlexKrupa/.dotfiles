@@ -22,7 +22,8 @@
 # (one indented `<repair> -> <target>` line for each squash), commits-before, commits-after,
 # upstack-restack, result. --dry-run prints dry-run, commits-before, and planned-squashes.
 # Makes no other git writes (no push, no remote change, no commit outside the rebase and the
-# restack). Exit codes: 0 ok, 1 failure (the branch stays at the backup ref).
+# restack). Exit codes: 0 ok, 1 failure. A failure before the restack leaves the branch at the
+# backup ref. A failed restack keeps the squash, and its error has the backup ref.
 set -euo pipefail
 
 die() { printf 'git-squash-fixups: %s\n' "$1" >&2; exit 1; }
