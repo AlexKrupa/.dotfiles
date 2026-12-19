@@ -71,6 +71,36 @@ Both scripts use the same codes: `0` ok, `1` usage or parse error, `2` not found
   files of the MR. If they are the same, it exits `0`. Else, it exits `1` with the file difference
   on stderr. Give the resolved `target_branch` to save a `glab mr view` call.
 
+## Forge-neutral PR data
+
+A calling skill can ask for PR data in forge-neutral terms. PR is MR, and the PR number is `iid`.
+Get the data with these steps, in this order. The calling skill can do its own steps between two
+steps.
+
+1. `"$FMR" preflight`. If the exit code is not `0`, show the line and stop.
+2. `"$FMR" resolve "<input>"` - the PR. If there is more than one open MR for the branch, do not
+   select one: ask the user (exit code `3`). The fields map as follows:
+
+   | PR            | `resolve` field   |
+   | ------------- | ----------------- |
+   | number        | `iid`             |
+   | URL           | `web_url`         |
+   | draft flag    | `draft`           |
+   | CI status     | `pipeline_status` |
+   | source branch | `source_branch`   |
+   | target branch | `target_branch`   |
+   | project       | `project_path`    |
+
+   The title, description, state, labels, and author have the same names.
+3. `"$FMR" locate "<project_path>"` - the local clone.
+4. `cd <clone> && "$FMR" fetch "<source_branch>" "<target_branch>" "<project_path>"` - the update
+   of the branches. It gives `remote` and `target_ref`.
+5. `"$FMR" discussions "<iid>" "<project_path>"` - the threads. The script removes the threads that
+   have only system notes: label and assignee changes, pipeline status messages, and WIP changes.
+   The note count is `note_count`, and the first body is `first_body`.
+6. Optional: `"$FMR" diff-check "<iid>" "<target_branch>"` - the file check. Exit code `1` means
+   that the files are different.
+
 ## Pipelines and jobs: `gitlab-pipeline.sh`
 
 With no `project_path`, the script uses the glab remote of the repo.
