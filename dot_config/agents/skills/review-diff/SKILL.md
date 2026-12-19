@@ -246,7 +246,7 @@ against the actual diff/code: the cited `file:line` exists, the operator or cond
 claimed, and the code is in audit scope. Audit scope is the branch's diff, plus the adjacent radius
 that **Simplicity** defines below. That radius is the only reach outside the diff. No other
 checklist item uses it. Code outside audit scope goes to "Out of scope". Drop any finding you cannot
-verify.
+verify. Verify by reading the code. Run tests, lints, or builds only to test a specific suspicion.
 
 - **Correctness** - off-by-one, wrong conditions, null/undefined, wrong operator (`<` vs `<=`).
 - **Concurrency & data races** - shared mutable state without sync, lock ordering / deadlock,

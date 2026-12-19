@@ -199,7 +199,8 @@ Only with the helper:
    After steps 3 and 4, add each applied fix to a `## Fixes applied` section at the end of the
    review file, one line for each fix: ``- **<id>** `<file>:<line>` - <what changed>``. A
    re-review file keeps this section.
-5. Run the validation of the repo if you can find it: tests, type check, lint. Look in the
+5. If you can find the validation of the repo, run it for the affected code only: its tests, type
+   check, lint. Look in the
    `package.json` scripts, `Makefile`, `justfile`, `pyproject.toml`, `Cargo.toml`, and similar
    files. If you find no validation, tell the user. Do not make up commands.
 6. **Absorb pass.** Do this step only if the validation passed or there is no validation, and at
