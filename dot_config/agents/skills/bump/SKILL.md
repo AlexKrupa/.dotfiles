@@ -9,10 +9,10 @@ allowed-tools:
 
 # bump
 
-This skill checks one dependency bump. If CI fails, it fixes the bump. The output is a verdict
-in the reply: `safe`, `safe after fixes`, or `needs you`.
+Checks one dependency bump, and fixes it if CI fails. The reply gives a verdict: `safe`,
+`safe after fixes`, or `needs you`.
 
-For more than one bump, run this skill for each bump, one after the other.
+For more than one bump, run this skill for each, one after the other.
 
 The helper `bump-host.sh` in the skill folder does all calls to the forge. Run it with no
 arguments to see its subcommands. If it exits with code 4 (unsupported host), ask the user for the

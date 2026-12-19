@@ -19,10 +19,10 @@ allowed-tools:
 # deslop
 
 This skill applies the writing rules from the instructions to prose that an agent wrote. In branch
-and path mode, `git absorb` folds the file edits into their originating commits, and commit
+and path mode, `git absorb` makes the file edits fixups of their originating commits, and commit
 messages get `amend!` commits. Then `git-squash-fixups.sh` squashes them, with no prompt. In the
-working-tree modes, the skill writes the edits to the working tree. In file mode, the skill edits
-the files in place and uses no git.
+working-tree modes, it writes the edits to the working tree. In file mode, it edits the files in
+place and uses no git.
 
 ## Rules source - read, do not recall
 
@@ -43,7 +43,7 @@ In all modes except reply mode, also read these files in the same step:
   these docs have priority over the personal rules.
 
 This skill defines no writing rules. Do not recall them - recall causes the defect that this skill
-must correct. The files are in your context, but in a long session they are far from the task.
+corrects. The files are in your context, but in a long session they are far from the task.
 Read them again. If `~/.config/agents/instructions-agents.md` is missing, tell the user and stop.
 
 ## Modes

@@ -5,7 +5,7 @@ parts: `review-diff` adds findings, `draft-pr` adds commit-by-commit review.
 
 ## High-impact changes
 
-A high-impact change is a correct and intended change that a reader must know about before merge,
+A high-impact change is a correct, intended change that a reader must know about before merge,
 because it is hard to undo or affects many places. The commit messages and the diff tell you if a
 change is intended.
 
@@ -28,8 +28,8 @@ Mark a change only when it is one of these, with its evidence:
   or a search.
 
 Not an item: new tables, fields, or keys with no existing data, internal refactors, test code,
-changes behind a flag that is off, a DI module that provides only local dependencies. A layer or an
-external library that only one build unit uses is not an item either.
+changes behind a flag that is off, a DI module that provides only local dependencies, a layer or
+external library that only one build unit uses.
 
 Be conservative. Most diffs have no item. The usual count is 0-3. This is a soft limit: write more
 when the diff has more independent stored data changes. Put related changes in one item: three cache

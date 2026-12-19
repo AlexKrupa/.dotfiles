@@ -4,7 +4,7 @@ Shared by `review-me` and `draft-pr`. The rules find the branch commits that mus
 an earlier branch commit. Each skill decides how it confirms and reports the squashes. Both rewrite
 history only with `~/.config/agents/bin/git-squash-fixups.sh`.
 
-Goal: each commit on the branch has value by itself. Find only commits that must be squashed.
+Goal: each branch commit has value by itself. Find only commits that must be squashed.
 
 ## Input
 
@@ -15,7 +15,7 @@ git log --reverse --name-only --format='--- %h %s' <parent>..HEAD
 
 ## Flag a commit if one of these is true
 
-- **Repair subject** - the subject or the body tells that it repairs an earlier branch commit:
+- **Repair subject** - the subject or body says that it repairs an earlier branch commit:
   "fix typo", "address review", "oops", "forgot", "adjust X", "revert of <earlier commit>".
 - **Placeholder subject** - `wip`, `tmp`, `fix`, `stash`, `.`, or a subject that names no
   capability.

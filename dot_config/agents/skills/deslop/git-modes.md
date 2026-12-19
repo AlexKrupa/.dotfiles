@@ -33,27 +33,26 @@ Test: does the reader lose data that the adjacent code or doc does not show?
 | Same content, shorter sentence                        | Removal of the only example of a thing |
 | Reflow to 100 chars, heading case, list structure     | Merge or deletion of a full doc        |
 
-Keep Markdown links in files. The plain-URL rule is for replies only. Do not touch links.
+Do not touch Markdown links in files. The plain-URL rule is for replies only.
 
-Ask with **one** grouped prompt at the end. Put one item in it for each finding. Do not use one
-prompt per finding.
+Ask with **one** grouped prompt at the end, with one item for each finding.
 
-When you update prose, replace the obsolete text with accurate text. Do not keep the obsolete text
-and add a correction. The final document must read as if it was correct from the start.
+When you update prose, replace obsolete text. Do not keep it and add a correction. The final
+document must read as if it was correct from the start.
 
-Comments do not use this table. The comment pass applies to them. That pass never asks.
+Comments do not use this table. The comment pass, which never asks, applies to them.
 
 ## Comments: delete first, then justify
 
 If you examine a comment in place, you will defend it. Delete the comment first. Then restore it
 only if it passes the test below. Do the two passes in this sequence. Never merge them.
 
-An added comment does not exist at the base of the mode (see "Modes" in `SKILL.md`). An old comment exists at the
-base.
+An added comment does not exist at the mode's base (see "Modes" in `SKILL.md`). An old comment
+does.
 
-**Pass 1 - delete all of them.** In the target, delete each added comment and docstring. Delete all
-of them. Use no judgment. Make no exceptions. Do not read them first. Do not change the code lines.
-Stage nothing. The deletions stay in the working tree. Pass 2 reads them there.
+**Pass 1 - delete all of them.** In the target, delete each added comment and docstring. Use no
+judgment. Make no exceptions. Do not read them first. Do not change the code lines. Stage nothing.
+The deletions stay in the working tree. Pass 2 reads them there.
 
 Pass 1 does not delete old comments:
 
@@ -71,11 +70,11 @@ working-tree loop. Process them in diff order, one comment per step. For each co
 these questions in sequence. Stop at the first question that gives a decision.
 
 1. **Is it redundant?** Does it look unrelated to the code at that location? Can a reader infer it
-   from that code? If the answer to one of these questions is yes, the comment **stays deleted**.
-   This is the default result.
+   from that code? If either answer is yes, the comment **stays deleted**. This is the default
+   result.
 2. **Does it fit in one simple sentence?** If the comment is already one simple sentence that
-   obeys the rule files, restore it unchanged. If it fits in one sentence but is longer, write that
-   sentence. Write the point again in one line. Do not write the original with fewer words.
+   obeys the rule files, restore it unchanged. If it fits in one sentence but is longer, write the
+   point again in one line. Do not write the original with fewer words.
 3. **If not:** cut the comment, then write it again as the rule files tell. Give the why, not the
    what. Include no history, no filler, and no banned words.
 
@@ -105,7 +104,7 @@ diff of the backup ref against the branch, or in `git diff` in the working-tree 
 ## Branch and path loop
 
 0. **Precondition:** `git status --porcelain` must give no output. If it gives output, show the
-   dirty paths to the user. Tell the user to commit or stash. Do not stash automatically.
+   dirty paths and tell the user to commit or stash. Do not stash automatically.
 1. Read the rule files and this file (see `SKILL.md`).
 2. Find the base. Also do this step with path args - step 7 needs `<parent>`. Path args change
    only the targets. If the arguments have `parent <ref>`, `<parent>` is `<ref>`. Skip the script.
@@ -132,7 +131,7 @@ diff of the backup ref against the branch, or in `git diff` in the working-tree 
    The script builds the `amend!` commit. It stops on an out-of-range sha, a duplicate subject, or a
    dirty index. Do not write `amend!` commits manually.
 
-7. Fold the file edits into their commits. Give only the files that you edited in this pass:
+7. Absorb the file edits. Give only the files that you edited in this pass:
 
    ```
    ~/.config/agents/bin/git-absorb-fixes.sh <parent> <file>...
@@ -220,4 +219,4 @@ other lists. The fixups or `git diff` show each edit.
 - You make an edit outside prose: a renamed symbol, a changed condition, moved code.
 - You delete a fact to make a sentence shorter. Make the sentence shorter instead.
 - You edit files outside the mode's target.
-- In branch and path mode, you fold edits or reword messages without the three helper scripts.
+- In branch and path mode, you absorb edits or reword messages without the helper scripts.

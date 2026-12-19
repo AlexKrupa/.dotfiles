@@ -16,13 +16,12 @@ allowed-tools:
 
 # draft-pr
 
-Writes one PR draft as a Markdown file: metadata, title, description, and review comments. A person
-or a wrapper skill (for example a GitLab `/mr` skill) reads the file and publishes it. The draft
-does not depend on the forge. This skill does not publish. After the wrapper publishes, the
-wrapper tells this skill to watch the PRs (see "Watch"). If a fix during the watch is clear,
-obvious, and needs no decision of the user, the agent pushes it. Else the agent does not push.
+Writes one forge-independent PR draft as a Markdown file: metadata, title, description, and review
+comments. This skill does not publish. A person or a wrapper skill (for example a GitLab `/mr`
+skill) publishes the file. The wrapper then tells this skill to watch the PRs (see "Watch").
+During the watch, the agent pushes a fix only if it is obvious and needs no decision of the user.
 
-Before it writes, it prepares the branch: it syncs and restacks with git-spice, and it squashes
+Before it writes, it prepares the branch: it syncs and restacks with git-spice, and squashes
 repair commits. The reviewer gets a clean branch and a description that agrees with it.
 
 The goal is a PR that reviewers want to review. Give them all relevant facts and no wall of text.
@@ -49,22 +48,21 @@ Stop with one line when:
 - there is no current branch (detached HEAD), or the branch is mainline: `main`, `master`,
   `develop`, or the git-spice trunk
 
-The git-spice trunk is the `trunk` field of `git show refs/spice/data:repo`. If
-`git rev-parse --verify -q refs/spice/data` succeeds, read it. Else skip it. Do not run a
-`git-spice` command for it.
+The git-spice trunk is the `trunk` field of `git show refs/spice/data:repo`. Read it only if
+`git rev-parse --verify -q refs/spice/data` succeeds. Do not run a `git-spice` command for it.
 
 ### 2. Branch preparation
 
-Give each `git-spice` command `--no-prompt`, after the subcommand. A prompt stops a session that
-has no terminal. The flag after the subcommand keeps the command in the form of the permission
-rules, for example `git-spice log:*`.
+Give each `git-spice` command `--no-prompt`, after the subcommand. A prompt stops a session with
+no terminal. The flag after the subcommand keeps the command in the form of the permission rules,
+for example `git-spice log:*`.
 
 ```sh
 git-spice log short --json --no-prompt
 ```
 
-If you set up git-spice in the repo, tell it in the 🧹 line of the reply. If the command fails, skip the git-spice commands in this step and in step 3. Tell it in the 🧹
-line.
+If you set up git-spice in the repo, tell it in the cleanup line. If the command fails, skip the
+git-spice commands in this step and in step 3, and tell it in the cleanup line.
 
 If no output object has `"name"` equal to the current branch, git-spice does not track the branch.
 Run:
@@ -74,9 +72,9 @@ git-spice downstack track --no-prompt
 ```
 
 It tracks the current branch and each untracked branch below it, down to trunk or to a tracked
-branch. `branch track` is not sufficient: it gives the base of the nearest tracked branch, and in a
-stack with no tracked branch that base is trunk. Name each tracked branch and its base in the 🧹
-line. If the command fails, skip the git-spice commands as above.
+branch. `branch track` is not enough: it gives the base of the nearest tracked branch, and in a
+stack with no tracked branch that base is trunk. Name each tracked branch and its base in the
+cleanup line. If the command fails, skip the git-spice commands as above.
 
 Then run:
 
@@ -86,44 +84,44 @@ git-spice stack restack --no-prompt
 ```
 
 `repo sync` pulls mainline and deletes the local branches whose PRs are merged. If it fails, for
-example with no network, continue, and tell it in the 🧹 line. `stack restack` rebases each branch
-of the stack on its base. For a branch with no stack, it rebases only that branch. If it stops on
-a conflict, do "Restack conflicts". If it fails for a different cause, stop and show its output.
+example with no network, continue, and tell it in the cleanup line. `stack restack` rebases each
+branch of the stack on its base. For a branch with no stack, it rebases only that branch. If it
+stops on a conflict, do "Restack conflicts". If it fails for another cause, stop and show its
+output.
 
 #### Restack conflicts
 
 - If the conflict is trivial (imports, or adjacent lines that do not depend on each other),
   resolve it, stage the files, and run `git-spice rebase continue --no-edit --no-prompt`. It
   continues the restack of the full stack. Do not use `git rebase --continue`: it continues only
-  the current rebase, and it can open an editor. If the restack stops again, do this rule again.
-  Then run the validation of the repo: tests, type check, lint. Look in the `package.json`
-  scripts, `Makefile`, `justfile`, `pyproject.toml`, `Cargo.toml`, and similar files. If the
-  validation fails, stop and show the command and the error. Name the resolved files in the 🧹
-  line.
+  the current rebase, and it can open an editor. If the restack stops again, repeat this rule.
+  Then run the repo's validation: tests, type check, lint. Look in the `package.json` scripts,
+  `Makefile`, `justfile`, `pyproject.toml`, `Cargo.toml`, and similar files. If the validation
+  fails, stop and show the command and the error. Name the resolved files in the cleanup line.
 - Else run `git-spice rebase abort --no-prompt` and stop. Name the files of the conflict. The user
   decides how to resolve it.
 
 Then run `git-spice log short --json --no-prompt` again. `repo sync` can delete the lower branch
-and move the current branch onto mainline. Then the first output is out of date.
+and move the current branch onto mainline, which makes the first output out of date.
 
 ### 3. Commit cleanup
 
-A PR branch is always clean. Do this step and do not ask the user first.
+A PR branch is always clean. Do this step without asking the user.
 
 1. Run `~/.config/agents/bin/git-diff-context.sh` and get `parent` from its output.
 2. Read `~/.config/agents/references/commit-history.md` and apply its rules to `<parent>..HEAD`.
 3. If the rules flag commits, or a subject in the range starts with `fixup!` or `amend!`, run the
    script with the merge base, not with `parent`. When step 2 did not run, `parent` can be a newer
-   `origin/main`, and the script then rebases the branch onto it:
+   `origin/main`, and the script rebases the branch onto it:
 
    ```sh
    ~/.config/agents/bin/git-squash-fixups.sh "$(git merge-base <parent> HEAD)" [<repair>:<target>...]
    ```
 
    Give one `<repair>:<target>` for each flagged commit. The script also squashes all `fixup!` and
-   `amend!` commits. If it exits non-zero, stop. Show its output and the backup ref. A `fixup!`
-   commit whose target is below `parent` stays. Name it in the 🧹 line. The script also restacks
-   the git-spice branches above the current branch.
+   `amend!` commits, and restacks the git-spice branches above the current branch. If it exits
+   non-zero, stop, and show its output and the backup ref. A `fixup!` commit whose target is below
+   `parent` stays. Name it in the cleanup line.
 
 ### 4. Reuse check
 
@@ -133,15 +131,15 @@ A PR branch is always clean. Do this step and do not ask the user first.
 ```
 
 `<file>` is the `file` value of `pr-path.sh`. `<parent>` is the `parent` value of step 3. The
-script prints `reuse`, `reason`, `diff-base`, and `diff-head`. If the branch's own diff did not
-change since the last full write of the draft, the script prints `reuse: yes`. A rebase onto a new
-base is not a change.
+script prints `reuse`, `reason`, `diff-base`, and `diff-head`. It prints `reuse: yes` if the
+branch's own diff did not change since the last full write of the draft. A rebase onto a new base
+is not a change.
 
 - `reuse: yes`: skip steps 5 to 7. In the file, set `base` (see "File format"), `draft` from the
   arguments, `diff-base`, and `diff-head`. If the file has no `visual-change`, read the diff and
-  add it. If the arguments have notes, add them to the sections
-  that they are about, for example Testing. Do not write the other sections again. The user's
-  edits in the file stay. Tell "draft reused, no content change" in the 🧹 line. Go to step 8.
+  add it. Add the notes of the arguments to the sections that they are about, for example
+  Testing. Do not write the other sections again. The user's edits in the file stay. Write "draft
+  reused, no content change" in the cleanup line. Go to step 8.
 - `reuse: no`, or the user asks for a new draft: continue with step 5.
 - If the script exits `1`, stop and show its error.
 
@@ -155,14 +153,15 @@ If step 3 changed commits, run `git-diff-context.sh` again. Then read:
 - if the diff alone does not explain a change, the code around the diff
 
 Read enough to find the changes, the high-impact changes, the focus files, the value of
-`visual-change` (see "File format"), and the code for review comments. Do not look for defects. That is the job of `review-diff`.
+`visual-change` (see "File format"), and the code for review comments. Do not look for defects:
+`review-diff` does that.
 
 ### 6. Local conventions
 
 If a calling skill tells you to ignore the local conventions, skip this step.
 
 - PR template: `.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE/`, or
-  `.gitlab/merge_request_templates/`. If one exists, use its sections in place of the sections in
+  `.gitlab/merge_request_templates/`. If one exists, use its sections in place of those in
   "Description", and fill them with the content rules of this skill.
 - Title convention: `CONTRIBUTING.md`, and the last 20 subjects on mainline
   (`git log --first-parent --format=%s -20 <mainline>`). If they show a pattern, for example a
@@ -170,10 +169,10 @@ If a calling skill tells you to ignore the local conventions, skip this step.
 
 ### 7. Write the file
 
-Write the draft to the `file` path of step 4. If the file exists, edit it. Keep the user's text
-where it still agrees with the diff. Name the sections that you replaced in the 🧹 line. Set
-`diff-base` and `diff-head` from the output of step 4. Put media files in the `media` path of
-`pr-path.sh`. If there are media files, create that directory.
+Write the draft to the `file` path of step 4. If the file exists, edit it, and keep the user's text
+where it still agrees with the diff. Name the replaced sections in the cleanup line. Set
+`diff-base` and `diff-head` from the output of step 4. Put media files, if any, in the `media` path
+of `pr-path.sh`, and create that directory.
 
 ### 8. Reply
 
@@ -221,11 +220,11 @@ Start here. This is the core change.
 
 - The first H1 is the title. The description is all text between the title and
   `# Review comments`. A wrapper splits the file on the `# Review comments` heading.
-- The `---` line before `# Review comments` is only a visual marker. Put an empty line above it.
-  Without the empty line, Markdown makes the previous paragraph a heading.
-- When there are no review comments, omit the `---` line and the `# Review comments` part.
+- The `---` line before `# Review comments` is only a visual marker. Put an empty line above it,
+  or Markdown makes the previous paragraph a heading.
+- With no review comments, omit the `---` line and the `# Review comments` part.
 
-Metadata fields. The wrapper uses them to select the labels of its platform.
+Metadata fields, which the wrapper uses to select the labels of its platform:
 
 - `type`: one of `feature`, `fix`, `refactor`, `chore`, `docs`, `test`, `build`, `perf`.
 - `draft`: from the arguments.
@@ -233,10 +232,10 @@ Metadata fields. The wrapper uses them to select the labels of its platform.
   is `main`). The script reads the stack parent from git-spice after the sync.
 - `ticket`: the ticket id. If there is no ticket, omit the field.
 - `breaking`: `true` only for a contract break or a stored data change from "High-impact changes".
-- `visual-change`: required. If the diff changes layouts, UI components, styles, themes, icons, or
-  user-visible strings, write `true`. Else write `false`. A wrapper skill reads it before it publishes.
-- `diff-base`, `diff-head`: the merge base and the head of the branch at the last full write. Step
-  4 uses them. A wrapper skill does not use them.
+- `visual-change`: required. `true` if the diff changes layouts, UI components, styles, themes,
+  icons, or user-visible strings. Else `false`. A wrapper skill reads it before it publishes.
+- `diff-base`, `diff-head`: the merge base and the head of the branch at the last full write. Only
+  step 4 uses them.
 
 ## Content rules
 
@@ -261,14 +260,14 @@ Metadata fields. The wrapper uses them to select the labels of its platform.
 - Tell what changes, not how: "Change foo to get bar", "Fix the foo crash on rotation".
 - If the change is an implementation detail, for example build or infrastructure work, use
   implementation words. Else do not use them.
-- Approximately 72 characters or less. No prefix, unless the local convention has one.
+- At most about 72 characters. No prefix, unless the local convention has one.
 
 ### Description
 
 Sections, in this order:
 
 1. **Context** (required): why the change is necessary, in 1-3 sentences. Links to what caused
-   the change: the ticket, an issue, a design (for example Figma). Put one link above the text. Put
+   the change: the ticket, an issue, a design (for example Figma). Put one link above the text, or
    two or more links in a list above the text.
 2. **Changes** (required): what changes in behavior, UX, API, and data, at a high level. Add only
    the implementation details that have high impact. Put links that helped to make the change
@@ -277,10 +276,11 @@ Sections, in this order:
      units or types, add the diagrams. Find a review file in
      `~/.ai/<repo>/reviews/` with the branch in its title `# Review: <branch> (vs <parent>)`. If
      its file time is later than the tip commit (`git log -1 --format=%ct`), copy its "Boundary
-     changes" diagram and its "Structure changes" diagram. Else, draw the diagrams.
+     changes" and "Structure changes" diagrams. Else, draw the diagrams.
      **REQUIRED SUB-SKILL:** Use `diagram` to draw them.
    - `### High-impact changes` (optional) at the end of Changes. Use the criteria in
-     `~/.config/agents/references/review-guide.md`, section "High-impact changes". Most PRs have none.
+     `~/.config/agents/references/review-guide.md`, section "High-impact changes". Most PRs have
+     none.
 3. **How to review** (optional): if the diff is not a simple change, write this section. Use the
    focus files and their order from `~/.config/agents/references/review-guide.md`, section "Focus
    files". If there are 2 or more commits and each commit has value by itself, recommend a review
@@ -294,9 +294,9 @@ Sections, in this order:
    - Images: `<img src="<branch-slug>/after.png" alt="..." width="300">`. Videos:
      `![alt](<branch-slug>/demo.mp4)`.
    - Use a width of approximately 300 px for portrait screenshots and phone videos, also in tables.
-   - The local relative paths are placeholders. They let a local Markdown preview show the media.
+   - The local relative paths are placeholders that let a local Markdown preview show the media.
      Before it publishes, the wrapper uploads each file and replaces each path with the uploaded
-     URL. If its platform needs a different syntax, the wrapper also changes the syntax.
+     URL. It also changes the syntax if its platform needs a different one.
    - When the diff changes reference images of screenshot tests, do not embed them. Write one line
      that tells the reviewer that the image diffs are in the changed files.
 6. **Out of scope** (optional): only for clear cases: the next branches of a stack, or an
@@ -309,9 +309,9 @@ Sections, in this order:
 
 - Each comment is an H2 with `` `path:line` `` or `` `path:start-end` ``. The lines are on the new
   side of the diff. The comment text follows.
-- If the comment is about a block, for example a function, use a range that covers the block. Do
-  not use only its first line, its doc comment, or its signature. If the block is long, use the
-  range of the part that the comment is about.
+- For a comment about a block, for example a function, use a range that covers the block, not
+  only its first line, its doc comment, or its signature. For a long block, use the range of the
+  part that the comment is about.
 - Use them for context that helps during the review: "start here", "moved code, no changes", "I
   chose X over Y because Z", "check this edge case", "this part is important".
 - When the explanation stays true after merge, it belongs in a code comment. Add a review comment
@@ -321,8 +321,8 @@ Sections, in this order:
 ## Reply
 
 1. The PR title. Do not print the file content: the user opens the file.
-2. One line for each item that applies, with its marker:
-   - 🧹 Branch preparation and cleanup: the tracked branches and their bases, sync, restack, the
+2. One line for each item that applies:
+   - The cleanup line, `Cleanup: <text>`: the tracked branches and their bases, sync, restack, the
      squashed commits and the backup ref. Or "no git-spice, preparation skipped".
    - ✂️ Split suggestion: the commits contain parts that someone can review and merge separately,
      for example a refactor and a behavior change, or two independent features. Use this test, not
@@ -339,8 +339,8 @@ Sections, in this order:
    - The description has no media.
    - The diff changes no reference images of screenshot tests.
 
-   Capture only after the user answers yes. If a media capture skill for the platform of the app
-   is available, use it. When a wrapper skill runs this skill, ask the question before the wrapper
+   Capture only after the user answers yes. If a media capture skill for the app's platform is
+   available, use it. When a wrapper skill runs this skill, ask the question before the wrapper
    publishes.
 4. The last line: `` 📄 PR draft: `<path>` ``.
 
@@ -349,7 +349,7 @@ When the user asks for changes, edit the same file. Each reply that changes the 
 
 ## Watch
 
-If a wrapper skill tells you to do this step after it publishes, do it. Else do not do it.
+Do this step only if a wrapper skill tells you to, after it publishes.
 
 Watch the PRs of the stack. Read `~/.config/agents/references/watch/common.md` and follow it,
 with the role file `author.md`.

@@ -29,16 +29,11 @@ comments.
 
 ## When to use
 
-Shared audit step, not a standalone entry point. Run it when:
+It runs only when `review-me` or `review-pr` call it, or when the user names it. A plain "review
+my branch" or "review the diff" request goes to `review-me` (self-review) or `review-pr` (MR).
 
-- `review-me` or `review-pr` invoke it as their REQUIRED SUB-SKILL.
-- The user names it directly (slash command or "run review-diff").
-
-Do not pick it on your own for a "review my branch" or "review the diff" request. Those go through
-`review-me` (self-review) or `review-pr` (MR), which call this skill themselves.
-
-**Do not use** for a PR or MR number - `review-pr` resolves the MR. This skill only reads
-local refs and the local working tree.
+**Do not use** for a PR or MR number - `review-pr` resolves the MR. This skill reads only local
+refs and the local working tree.
 
 ## REQUIRED SUB-SKILL
 
@@ -72,26 +67,26 @@ file.
 
 ## Gather context
 
-Run the helper with the args from "Diff scope". It resolves branch/parent deterministically and
-prints a keyed metadata block. Use an absolute path (skill cwd is the user's repo):
+Run the helper with the args from "Diff scope". It resolves branch/parent and prints a keyed
+metadata block. Use an absolute path (skill cwd is the user's repo):
 
     ~/.config/agents/bin/git-diff-context.sh [parent-override]
     ~/.config/agents/bin/git-diff-context.sh --uncommitted | --staged [--with-branch [parent-override]]
     ~/.config/agents/bin/git-diff-context.sh --rev <rev | A..B>
 
-It runs cheap guards before any diff, in fail-fast order: repo check, branch name, parent detection,
-the empty-diff guard, `git status`, diffstat, commit log, and author shortlog. It aborts with exit 1
-and a message on stderr in three cases: no repo, an empty diff scope, or an unresolved parent. If it
-aborts, relay that message and stop.
+Before any diff, it runs cheap guards in fail-fast order: repo, branch name, parent detection, empty
+diff, `git status`, diffstat, commit log, author shortlog. It aborts with exit 1 and a stderr
+message in three cases: no repo, an empty diff scope, or an unresolved parent. Then relay that
+message and stop.
 
-Parent detection (`branch` and the `branch-*` scopes, no override arg): if git-spice tracks the
-current branch, its base branch is the immediate stack parent. Else the nearest local branch that
-is a strict ancestor of HEAD is the immediate stack parent. If that branch is mainline
-(`main`/`master`/`develop` or a remote default branch), the base is mainline. Then the script
-anchors on the remote-tracking ref from the last fetch, for example `origin/main`. Thus a stale
-local mainline does not add the commits of other people to the diff. It does not fetch. If the remote-tracking ref does
-not exist, it falls back to the local mainline ref. An intermediate stack parent stays anchored on
-its local tip (its split point is your local tip).
+Parent detection (`branch` and the `branch-*` scopes, no override arg): the immediate stack parent
+is the git-spice base of the current branch. If git-spice does not track it, the parent is the
+nearest local branch that is a strict ancestor of HEAD. If that branch is mainline
+(`main`/`master`/`develop` or a remote default branch), the script anchors on its remote-tracking
+ref from the last fetch, for example `origin/main`, with no fetch. Thus a stale local mainline adds
+no commits of other people to the diff. With no remote-tracking ref, it uses the local mainline
+ref. An intermediate stack parent stays anchored on its local tip, because its split point is your
+local tip.
 
 Output keys: `scope` (`branch` | `uncommitted` | `staged` | `branch-uncommitted` | `branch-staged`
 | `rev`), `branch` (the current branch), `tip` (the branch, or the end of a `rev` range), `parent`,
@@ -101,50 +96,44 @@ Output keys: `scope` (`branch` | `uncommitted` | `staged` | `branch-uncommitted`
 (`git status --porcelain`).
 
 The script does **not** print the full diff (unbounded). Run the emitted `diff-command` yourself to
-get the reviewable content. In the scopes with branch commits, it diffs from the merge base, so
-parent drift stays out of the diff. The `uncommitted` and `staged` scopes diff against `HEAD`. In
-the uncommitted scopes, `git diff` does not show untracked files: read each `??` file from
-`## Uncommitted` in full and audit it as a new file. Count these files in the diffstat file count.
-Surface `parent` and `parent-source` in the review file header, so the reader knows what the diff
-was anchored against.
+get it. In the scopes with branch commits, it diffs from the merge base, which keeps parent drift
+out of the diff. The `uncommitted` and `staged` scopes diff against `HEAD`. `git diff` does not
+show untracked files: in the uncommitted scopes, read each `??` file of `## Uncommitted` in full and
+audit it as a new file. Count these files in the diffstat file count. Put `parent` and
+`parent-source` in the review file header: the reader needs the anchor of the diff.
 
 ### Project docs / conventions
 
-After resolving the diff, gather the project's own documented conventions so findings can be checked
-against them. Run the docs helper `docs-index.sh` in the skill folder (the working folder is the
-user's repo):
+Then gather the project's documented conventions, to check findings against them. Run
+`docs-index.sh` of the skill folder (the working folder is the user's repo):
 
     <skill folder>/docs-index.sh
 
-It lists tracked docs with `git ls-files`. The list has no gitignored paths, for example `build/`,
-`.gradle/`, `node_modules/`, or generated doc output. Thus the script needs no skip list. The list
-has three groups:
+It lists the tracked docs (`git ls-files`), with no gitignored paths such as `build/`, `.gradle/`,
+`node_modules/`, or generated doc output. The list has three groups:
 
 - doc dirs: `docs/`, `documentation/`, `doc/`
 - root convention files: `CONTRIBUTING*`, `README*`, `ARCHITECTURE*`, `STYLE*`, `docs/adr/**`
 - agent instruction files: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`
 
-It prints a cheap index: a `docs-found: N` count, then a `file:` line for each doc, with the
-headings of that file indented below it. It reads no file bodies and is read-only.
+It prints a cheap index: a `docs-found: N` count, then a `file:` line for each doc, with its
+headings indented below. It reads no file bodies and is read-only.
 
-Then **select, do not read everything**: match the index headings and paths against the changed
-files and the topics of the diff. Open in full only the docs that can apply to the code that the
-branch changed. An example: a branch with no snapshot tests does not need a snapshot-testing doc.
-`docs-found: 0` means that the repo has no discoverable conventions. In that case, skip the
-docs-alignment check and write no docs-related findings.
+Then match the index headings and paths against the changed files and the topics of the diff.
+Open in full only the docs that can apply to the changed code. For example, a branch with no
+snapshot tests does not need a snapshot-testing doc. If `docs-found: 0`, the repo has no
+discoverable conventions: skip the docs-alignment check and write no docs-related findings.
 
-Record which docs you actually opened in the review file's required `Convention docs consulted:`
-header line (see "Review file structure"). If the helper reported `docs-found: 0`, write `none
-found`.
+Write the docs that you opened in the required `Convention docs consulted:` header line (see
+"Review file structure"). With `docs-found: 0`, write `none found`.
 
 ### Existing implementations
 
-If the diff adds a symbol for reuse, search the repo for the same behavior before you treat it as
-new. Examples of such symbols: a shared helper, an extension function, a base class, an interface,
-or a generic wrapper. Search by name,
-by signature, and in the module that is the usual place for such a symbol. A duplication finding
-needs the `file:line` of the existing symbol. If you did not find one, there is no finding. If the
-diff adds no reusable symbol, skip this step.
+If the diff adds a symbol for reuse, for example a shared helper, an extension function, a base
+class, an interface, or a generic wrapper, search the repo for the same behavior before you treat
+it as new. Search by name, by signature, and in the module that is the usual place for such a
+symbol. A duplication finding needs the `file:line` of the existing symbol. No existing symbol, no
+finding.
 
 **Parent override:** pass the parent branch as the last arg (callers like `review-pr` do this).
 The script verifies that the ref exists locally and reports `parent-source: override`.
@@ -166,36 +155,35 @@ A caller that already ran this skill, applied fixes, and wants a fresh review fi
 mode. It passes the files it modified, which of those got a behavior change, and the previous review
 file path. `review-me` step 8 does this.
 
-Re-review mode is always single-agent. Never fan out - the scope is too small to justify it.
+Re-review mode is always single-agent, because the scope is too small for a fan-out.
 
-**Read the previous review file first.** A same-day re-run resolves to the same path. Writing before
-reading destroys the findings you must keep.
+**Read the previous review file first.** A same-day re-run writes to the same path and destroys the
+findings that you must keep.
 
 **Context.** Still run `git-diff-context.sh` with the same scope args - the header needs the
 post-fixup commit count and diffstat. Skip `docs-index.sh` and open no docs. Copy the previous
 review file's `Convention docs consulted:` line as is.
 
 **Scope.** The named files, plus one hop out: direct callers and callees of any symbol the caller
-removed or renamed. Nothing else. A removed export can leave a now-unused symbol in a file nobody
-edited - one hop catches that, a plain changed-files list does not.
+removed or renamed. Nothing else. One hop catches a symbol that a removed export left unused in a
+file that nobody edited.
 
-**Checklist.** The caller gives the same spec and plan paths as in the first pass. On a file
-that got a behavior change, run the full checklist. On a file that got only typo, lint, dead-code,
-or comment fixes, run Dead code, Docs & comments, and Style & consistency only.
+**Checklist.** The caller gives the same spec and plan paths as in the first pass. Run the full
+checklist on a file with a behavior change. On a file with only typo, lint, dead-code, or comment
+fixes, run only Dead code, Docs & comments, and Style & consistency.
 
 **Keep old findings.** Copy every finding from the previous review file into the new one - text,
-severity, and **id** unchanged. A scoped pass did not read that code. It cannot clear it. Give new
-findings the next free ordinal in their severity section. Never renumber a copied id. The caller
-already told the user "`H2` unresolved", and a pass that renumbers makes that reference point
-somewhere else. Dropping a copied finding is a silent regression - the caller reads the new review
-file as complete. If the previous review file has a `## Fixes applied` section (written by
-`review-me`), copy it as is.
+severity, and **id** unchanged. A scoped pass did not read that code and cannot clear it. Give new
+findings the next free ordinal in their severity section. Never renumber a copied id: the caller
+already told the user "`H2` unresolved", and a renumbered id points somewhere else. A dropped copied
+finding is a silent regression, because the caller reads the new review file as complete. If the
+previous review file has a `## Fixes applied` section (written by `review-me`), copy it as is.
 
 **Mark fixed findings.** A finding is fixed if the `## Fixes applied` section or the caller names
 its id, and the scoped pass shows that the problem is gone. Add `(fixed)` after its id, e.g.
 `- **M1** (fixed) \`Totals.kt:4\` - fold reinvents sumOf`. Keep its text. If the fix is not
-complete, do not mark the finding, and add a line to its What text that tells what is left. A
-finding that the previous review file marked stays marked.
+complete, do not mark the finding. Add a line with what is left to its What text. A finding that
+the previous review file marked stays marked.
 
 ### Full audit
 
@@ -231,7 +219,7 @@ the review file item format, with their `Alternative:` lines.
 ### Merge
 
 1. Verify every returned finding and high-impact item yourself against the diff: the `file:line`
-   exists and the claim holds. Agent output is unverified. Drop what you cannot verify. For an
+   exists and the claim holds. Drop what you cannot verify. For an
    `Alternative:` line, also open its evidence `file:line`. If the evidence does not hold, drop
    the line.
 2. Two findings on the same `file:line` with the same claim are one finding. Keep the higher
@@ -241,28 +229,28 @@ the review file item format, with their `Alternative:` lines.
 
 ## Audit checklist
 
-Group findings under these. Each finding cites `file:line`. Before writing any finding, verify it
+Group findings under these. Each finding cites `file:line`. Before you write a finding, verify it
 against the actual diff/code: the cited `file:line` exists, the operator or condition is as
 claimed, and the code is in audit scope. Audit scope is the branch's diff, plus the adjacent radius
-that **Simplicity** defines below. That radius is the only reach outside the diff. No other
-checklist item uses it. Code outside audit scope goes to "Out of scope". Drop any finding you cannot
-verify. Verify by reading the code. Run tests, lints, or builds only to test a specific suspicion.
+that only **Simplicity** uses (see below). Code outside audit scope goes to "Out of scope". Drop any
+finding you cannot verify. Verify by reading the code. Run tests, lints, or builds only to test a
+specific suspicion.
 
 - **Correctness** - off-by-one, wrong conditions, null/undefined, wrong operator (`<` vs `<=`).
 - **Concurrency & data races** - shared mutable state without sync, lock ordering / deadlock,
   check-then-act atomicity, missing memory visibility, blocking call inside an async/coroutine
   context, unbounded parallelism. Always checked. If the diff touches core concurrency code (lock
   primitives, coroutine/async infrastructure, low-level shared utilities, caches, channels), go
-  deeper. Only races that can actually happen - do not manufacture findings.
+  deeper. Only races that can actually happen.
 - **Conventions & docs alignment** - check the branch against the docs selected in "Gather context":
   (1) code contradicts a documented convention (naming, layering, error-handling pattern, "always
   use util X"). (2) The branch changes behavior a doc describes without updating that doc. (3) The
   branch adds a pattern or public API the docs say must be documented, but no doc was added. Cite
   the doc source in the finding, for example `violates docs/testing.md:L20`. If the helper found no
   docs, skip this item. Never invent a convention the docs do not state.
-- **Spec alignment** - if the caller gave no spec, skip this item. Large drift is a `high` finding: a spec
-  requirement is missing or behaves differently, or the branch adds behavior or scope that the
-  spec does not have. Cite the spec section. Small drift from the plan is not a finding: other
+- **Spec alignment** - if the caller gave no spec, skip this item. Large drift is a `high` finding:
+  a spec requirement is missing or behaves differently, or the branch adds behavior or scope that
+  the spec does not have. Cite the spec section. Small drift from the plan is not a finding: other
   names, file layout, task order, or a different approach with the same behavior. Write at most one
   line about it under "Out of scope / mentions".
   - The spec states what the software must do. It does not list each input or condition. If the
@@ -274,8 +262,7 @@ verify. Verify by reading the code. Run tests, lints, or builds only to test a s
   against the branch. If the issue still holds, or you disagree with a decision, write a finding
   with the severity of its effect. Put each line that you reject, or that the branch already
   fixed, under "Out of scope / mentions", with one reason.
-- **Error handling & edge cases** - only what can actually happen. Flag overcautious validation as a
-  finding too.
+- **Error handling & edge cases** - only what can actually happen. Flag overcautious validation too.
 - **Tests** - coverage of new behavior, missing edges, brittle assertions, flaky patterns. Also
   excessive mocking (mocking what you own / value objects), and asserting implementation detail over
   behavior.
@@ -297,7 +284,7 @@ verify. Verify by reading the code. Run tests, lints, or builds only to test a s
 
   If the simpler form is clearly better, flag it. Do not flag a preference.
 
-  _Adjacent scope._ These criteria apply one hop out from the diff as well as inside it. In scope:
+  _Adjacent scope._ These criteria also apply one hop out from the diff. In scope:
   (1) the whole body of every file in the diffstat, not only the changed hunks. (2) Direct callees -
   the functions and types the changed lines call. (3) Direct callers of the symbols the branch
   changed. Stop there. A callee of a callee is out.
@@ -316,13 +303,13 @@ verify. Verify by reading the code. Run tests, lints, or builds only to test a s
 - **Docs & comments** - per `~/.config/agents/instructions-agents.md`
   (`### Comments (inline and doc)`) and `~/.config/agents/skills/documenting/SKILL.md`, scrutinize
   each comment the branch adds or changes on two axes:
-  - _why not what_: the comment explains the reason for the code, not a restatement of what the code
-    does. Flag each comment whose content a reader can infer from the surrounding code itself
-    (paraphrased control flow, obvious assignments, method-name echoes). A comment is justified only
-    by a non-obvious choice, constraint, or workaround.
+  - _why not what_: the comment explains the reason for the code, not what the code does. Flag each
+    comment that a reader can infer from the surrounding code (paraphrased control flow, obvious
+    assignments, method-name echoes). Only a non-obvious choice, constraint, or workaround justifies
+    a comment.
   - _brevity_: the comment is short enough to grasp at a glance - no wall-of-text, no inflated
-    language. Flag verbose comments a human must read through. The fix is to cut to the essential
-    _why_, not to expand.
+    language. Flag verbose comments a human must read through. The fix cuts to the essential _why_,
+    it does not expand.
 
   Also: stale docs, and missing context on non-obvious code.
 - **Dependencies** - new deps justified, version pinned, license acceptable.
@@ -348,13 +335,13 @@ and the soft limit.
 
 Findings are defects. High-impact items are correct and intended changes. An intended change is not
 a finding only because it is hard to undo or affects many places. Put it here, not under a
-severity. If the change also has a defect, write the finding too, and cite its id in the item. An
-example is a renamed stored field with no migration.
+severity. If the change also has a defect, write the finding too, and cite its id in the item, for
+example for a renamed stored field with no migration.
 
 A new shared symbol with few callers is not wide reach. Simplicity covers it.
 
-An item can have an `Alternative:` line: a different design that is better in the context of this
-repo. Most items have none. Write it only when all of these hold:
+An item can have an `Alternative:` line: a different design that is better in this repo. Most items
+have none. Write it only when all of these hold:
 
 - The repo shows that the alternative fits, for example an existing library, layer, or migration
   pattern for the same job. Cite its `file:line`.
@@ -363,7 +350,7 @@ repo. Most items have none. Write it only when all of these hold:
 - The alternative keeps the behavior that the branch needs.
 
 A preference, a trend, or a design that fits only other repos is not an alternative. If you
-are not sure, write no line. A better design is not a defect, so it is never a finding.
+are not sure, write no line. A better design is not a defect and never a finding.
 
 If the diff has no item, omit the section.
 
@@ -374,7 +361,7 @@ that item.
 
 List the changes to the boundaries between build units. A build unit is what the build tool calls a
 module, package, crate, or workspace member. Source directories are not build units. The section
-has three groups: dependencies, visibility, and moves. Omit an empty group. When all three groups
+has three groups: dependencies, visibility, and moves. Omit an empty group. If all three
 are empty, omit the section.
 
 ### Dependencies
@@ -401,10 +388,10 @@ manifest (an unused or a missing dependency), list the manifest dependency and w
 ### Visibility
 
 Write one line for each declaration that exists at the parent and at the tip and changes its
-visibility. This includes a change to make a declaration visible to tests, for example `private` to
-`internal`. Use the words of the language: a modifier (`internal`, `pub(crate)`), a Go name that
-changes case, or an entry in the npm `exports` field. A new declaration is not a visibility change.
-Test code is not in the list.
+visibility, also to make it visible to tests, for example `private` to `internal`. Use the words
+of the language: a modifier (`internal`, `pub(crate)`), a Go name that changes case, or an entry in
+the npm `exports` field. A new declaration is not a visibility change. Test code is not in the
+list.
 
 If more code can use the declaration, add `(wider)`. If less code can use it, add `(narrower)`.
 
@@ -482,20 +469,18 @@ Use the `log-range` and `report-prefix` values. If `report-prefix` is empty, omi
 
 The helper does these steps:
 
-- It finds the worktree-aware main-repo name with `--git-common-dir`. Thus every worktree of `foo`
-  writes under one directory, whatever the name of the worktree folder is.
+- It finds the main-repo name with `--git-common-dir`, which is the same for each worktree.
 - It slugifies names, with diacritic transliteration: `Józef Mąka` -> `jozef-maka`.
 - It flattens `/` to `-` in the branch name.
 - It finds the majority author. If the range has no commits, the author is the current git user.
 - It adds a leading `<date>` prefix: today, ISO.
 - It runs `mkdir -p` on the parent.
 
-It prints the absolute path on stdout. A cross-day re-run gets a new dated file. A same-day re-run resolves to the identical path
-and overwrites (re-runs supersede within a day).
+It prints the absolute path on stdout. A cross-day re-run gets a new dated file. A same-day re-run
+gets the same path and overwrites the file.
 
 Optional second arg `prefix` -> `<date>-<prefix>-<branch>-<author>.md` (the prefix is slugified
-too).
-Callers like `review-pr` pass `pr-<number>` this way. Omit it for the plain
+too). Callers like `review-pr` pass `pr-<number>` this way. Omit it for the plain
 `<date>-<branch>-<author>.md` form.
 
 Do **not** substitute `git rev-parse --show-toplevel` - that returns the worktree root and breaks
@@ -596,8 +581,8 @@ omit both lines. The branch of a finding is the branch whose range has the commi
 shows for the lines of the finding. A finding about missing code takes the branch of its plan
 task. If no plan task matches, it takes the top branch.
 
-If the High-impact changes section, the Boundary changes section, the Structure changes section, or
-a severity section has no items, omit it. Reference `file:line`, do not paste surrounding context.
+Omit each section with no items: High-impact changes, Boundary changes, Structure changes, or a
+severity section. Reference `file:line`, do not paste surrounding context.
 If the prose is not clear, add a snippet.
 
 ## Final reply

@@ -11,8 +11,8 @@ allowed-tools:
 
 # debug-gitlab
 
-This skill finds the root cause of a failed GitLab pipeline, job, or merge request. It does not
-change GitLab. The output is one Markdown report in the reply.
+Finds the root cause of a failed GitLab pipeline, job, or merge request. It does not change GitLab.
+Output: one Markdown report in the reply.
 
 An empty argument means "the failed pipeline on the current branch".
 
@@ -54,8 +54,8 @@ The helper rejects a bare numeric id because it is ambiguous. Ask the user for t
 
 The output is one JSON object:
 `{project_path, pipeline_id, sha, status, ref, source_branch, target_branch, web_url, mr_iid}`.
-`mr_iid` is `null` when the branch has no open MR. Use the field values without changes in the
-report header.
+`mr_iid` is `null` when the branch has no open MR. Use the field values unchanged in the report
+header.
 
 Helper exit codes:
 

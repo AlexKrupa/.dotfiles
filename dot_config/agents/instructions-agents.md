@@ -7,8 +7,8 @@
 - Follow the instructions in `README.md` files, including subdirectories
 - Follow the documentation in any `docs/` or similar directories
 - Do not start edits until the user's questions and concerns have answers.
-- Ask, not assume. If you have to pick between interpretations, name them and ask. If uncertain,
-  interview me about requirements, edge cases, and trade-offs.
+- Ask, not assume. If several interpretations fit, name them and ask. If uncertain, interview me
+  about requirements, edge cases, and trade-offs.
   - Do not ask about the obvious follow-through of a decided change: the tests, docs, and README of
     the changed code. Do it, and list it in the reply.
 - If the options of a question differ in code or UI, show a short snippet or mockup for each.
@@ -21,20 +21,19 @@
 
 ### Plans
 
-- Avoid excessive project builds between steps. Prefer superficial verification for safer or less
-  important steps like local reformatting or refactoring.
+- Avoid extra builds between steps. Verify low-risk steps, like local reformatting or refactoring,
+  superficially.
 - CI is the broad test. Locally, run only the tests of the changed code. Run broad checks at the end
   only if the change is heavy or touches shared code. After a CI failure, run only the failed tests,
   not the full suite.
 - If a step does not need my input, continue. Do not stop for a status note. After I approve the
-  design, make the open choices that are easy to undo and inside the scope yourself. List them in
-  the final report: the choice, the option taken, the alternatives. Stop and ask only in these
-  cases:
+  design, make the in-scope open choices that are easy to undo yourself. List them in the final
+  report: the choice, the option taken, the alternatives. Stop and ask only in these cases:
   - You cannot continue without me.
   - The next action or choice is hard to undo or outward-facing.
     - Hard to undo: an undo loses data, needs a migration, or needs work from other people.
     - Outward-facing: it sends something to other people, for example a comment or a message. For
-      pushes and PRs, the rules in `### Git` apply instead.
+      pushes and PRs, `### Git` applies instead.
   - The choice affects security or goes outside the scope.
 - Delegate to subagents only for large, parallel tracks: wide multi-file investigation, independent
   features. Not for simple work finishable in a few tool calls, never to verify your own output.
@@ -58,12 +57,11 @@ When my message starts with one of these phrases, do the action. Then read the r
 - `go`, `go ahead`, `continue` - do the next action that you proposed. Do not ask again.
 - `done` - I did the step that you gave me. Make sure that the result is correct, then continue.
 - `commit this` - commit the changes of this conversation as atomic commits. Do not push.
-- `push`, `update MR` - I permit a push. If the branch is part of a stack, push all branches of the
-  stack. Follow the push rules in `### Git`.
+- `push`, `update MR` - I permit a push. If the branch is in a stack, push the whole stack. Follow
+  the push rules in `### Git`.
 - `fix nits`, `fix minors`, `fix majors`, `fix criticals` - fix the findings of the last review at
   one level: nit is `low`, minor is `medium`, major is `high`, critical is `critical`.
-- `squash fixups`, `squash branch` - find the repair commits of the branch in the same way that
-  `review-me` does. Then run
+- `squash fixups`, `squash branch` - find the branch's repair commits as `review-me` does. Then run
   `~/.config/agents/bin/git-squash-fixups.sh <parent> <repair>:<target>...`. It also squashes the
   `fixup!` and `amend!` commits.
 
@@ -82,11 +80,11 @@ When my message starts with one of these phrases, do the action. Then read the r
 - If the repo has no `refs/spice/data`, run
   `git-spice repo init --trunk <default-branch> --no-prompt` before the first git-spice command.
   Without it, git-spice cannot find the trunk.
-- If the branch is part of a stack, use `git-spice stack` commands, not `git-spice branch` commands.
+- If the branch is in a stack, use `git-spice stack` commands, not `git-spice branch` commands.
   Only `stack` commands update the stack comment in each PR or MR.
 - Push when the conversation shows that I want the change pushed. Do not assume. A force push that
-  updates my published branch with local changes is fine. Never force push `main` or the branches of
-  other people.
+  updates my published branch with local changes is fine. Never force push `main` or other people's
+  branches.
 - Never open, publish, or merge a PR or MR, unless I ask. With git-spice, push with
   `submit --update-only` or `submit --no-publish`.
 - Before each `submit`, run `git-spice repo sync --no-prompt` and
@@ -95,8 +93,7 @@ When my message starts with one of these phrases, do the action. Then read the r
 
 ### Memory
 
-- Save or update a memory only after the user approves it. First show the proposed memory text and
-  ask.
+- Show the proposed memory text. Save or update the memory only after I approve it.
 
 ## Code
 
@@ -118,9 +115,8 @@ When my message starts with one of these phrases, do the action. Then read the r
 - To read the source of a third-party Gradle dependency, use the ksrc MCP tools
   (`mcp__plugin_ksrc_ksrc__search`, `mcp__plugin_ksrc_ksrc__cat`, `mcp__plugin_ksrc_ksrc__deps`),
   not the files in `~/.gradle`.
-- Every changed line traces to the request. Implement only what was asked, nothing more. Mention
-  unrelated issues or dead code only if important.
-- Validate only at system boundaries. Handle only errors that can actually happen.
+- Every changed line traces to the request. Mention unrelated issues or dead code only if important.
+- Validate only at system boundaries. Handle only errors that can happen.
 - No abstractions for single-use code. If a senior engineer calls it overcomplicated, simplify it.
 
 ### Design
@@ -164,7 +160,7 @@ When my message starts with one of these phrases, do the action. Then read the r
     comment is fine
 - Comment what is there, not the diff
   - No conversation-specific context, nothing about what changed, no "now handles", no "previously"
-- Are extremely concise and only provide relevant information
+- Are very short and relevant only
 - Explain WHY, not WHAT
 - A comment to generic code must not reference specific callers or cases
 
@@ -182,7 +178,7 @@ When my message starts with one of these phrases, do the action. Then read the r
 
 - Test doubles: prefer real implementations or fakes over mocks
 - Test names: active voice, 3rd person, never start with "should"
-- Test body: visually separate setup/action/assertion in longer tests, but without section comments
+- Test body: visually separate setup/action/assertion in longer tests, without section comments
 - Test class/spec structure: read top-to-bottom - put setup and relevant context (private methods)
   before the tests
 - Avoid change-detector tests
@@ -192,7 +188,7 @@ When my message starts with one of these phrases, do the action. Then read the r
 
 ### General rules
 
-These rules apply to both conversation replies and written documentation, code comments, etc.
+These rules apply to replies, documentation, code comments, etc.
 
 #### Simple language
 
@@ -212,8 +208,8 @@ Follow the simple-english rules in Plain mode. Do not use Strict mode.
 - No filler words or transitions: "three defects", not "three real defects". No "It's worth noting",
   "Importantly", "Truth is", no -ing tails ("...highlighting its importance"), no pedagogical asides
   ("let's unpack this"), no signposted summaries ("In conclusion").
-- When updating prose, replace obsolete text with accurate text rather than preserving the obsolete
-  text and adding a correction. Write the final document as if it was correct from the beginning.
+- When updating prose, replace obsolete text. Do not keep it and add a correction. Write the final
+  document as if it was correct from the beginning.
 - Match document length to the task - substance, no padding, no redundant summaries, no boilerplate
   sections. Applies to plans, specs, reviews, and any file written to disk.
 
@@ -249,8 +245,7 @@ delve, leverage, streamline, land, carry, overstep, ship,
   em-dashes. No smart quotes.
   - Exceptions: diacritics (e.g. Polish ąęóśżźćłń), linguistic scripts, technical notation, tables,
     diagrams, and code.
-- Code: backticks for inline (`Class.method()`), fences for multi-line. Including in commit message
-  title and body.
+- Code: backticks for inline (`Class.method()`), fences for multi-line, also in commit messages.
 - Headings: sentence case (`## This format`), except proper names or code
 
 ## ~/.ai/ work directory

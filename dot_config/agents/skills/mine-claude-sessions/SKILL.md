@@ -9,9 +9,9 @@ allowed-tools:
 
 # mine-claude-sessions
 
-Finds corrections that the user gave the agent more than one time in past Claude Code sessions of
-the current repo. It writes them to a findings file. Then it proposes repo instructions that stop
-the repeats, and it writes only the instructions that the user approves.
+Finds corrections that the user repeated in past Claude Code sessions of the current repo, and
+writes them to a findings file. Then it proposes repo instructions that stop the repeats. It
+writes only the instructions that the user approves.
 
 The findings file does not depend on one agent tool. A later run, the user, or another tool can read
 it.
@@ -47,14 +47,14 @@ Each line in the candidates file is one JSON object:
 - `kind: "rejected"`: the user rejected a tool call. `before` is the tool call. If the user gave a
   reason, `text` is the reason.
 
-Read the whole file. If the file is large, read it in parts.
+Read the whole file, in parts if it is large.
 
 ## 2. Find and group the corrections
 
-A correction is an event where the user tells the agent that its action or plan was wrong. It can
-also tell the agent how to do the work next time. Examples: "no, use X", "do not do Y", "I said Z", "stop", an interrupt, a
-rejected tool call. To understand an interrupt or a rejection, read the next user message of the
-same session. It often gives the reason.
+A correction tells the agent that its action or plan was wrong, or how to do the work next time.
+Examples: "no, use X", "do not do Y", "I said Z", "stop", an interrupt, a rejected tool call. To
+understand an interrupt or a rejection, read the next user message of the same session. It often
+gives the reason.
 
 Ignore:
 
@@ -63,7 +63,7 @@ Ignore:
   they do not apply again
 - headless sessions with scripted prompts, for example "Run exactly this with Bash"
 
-If corrections ask for the same behavior, put them in one group. The words can be different. Then
+Put corrections that ask for the same behavior in one group, also if the words differ. Then
 apply "Repeats" from the reference. A correction is one signal, and a session is one source.
 
 ## 3. Write the findings file
@@ -87,7 +87,7 @@ the "mined dir" line of the script. Use these values:
   - "do not open the browser" (`a2788774`, after: `Bash: open index.html`)
   ```
 
-After the file is saved, save the state:
+Then save the state:
 
 ```bash
 bash "${CLAUDE_SKILL_DIR}/sessions.sh" save-state

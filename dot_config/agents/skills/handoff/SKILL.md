@@ -30,7 +30,7 @@ Input: the skill arguments are optional free text.
    ```
 
 2. Write the handoff document to that path:
-   - Summarize this session so that a fresh agent can continue the work.
+   - Summarize this session for the fresh agent.
    - Include a "Suggested skills" section with the skills that the next agent must load.
    - Do not copy content that other artifacts record (specs, plans, ADRs, issues, commits,
      diffs). Refer to them by path or URL.
@@ -39,8 +39,8 @@ Input: the skill arguments are optional free text.
      one small object." Do not edit the spec or plan for this.
    - If only a status in an artifact is out of date, for example a done plan step that is not
      ticked, update the artifact.
-   - Keep the instructions of the user to ignore something, for example "ignore the lint warning
-     in `:settings`". Without them, the next agent can try to fix it.
+   - Keep the user's instructions to ignore something, for example "ignore the lint warning in
+     `:settings`". Without them, the next agent can try to fix it.
    - Redact sensitive data, for example API keys, passwords, or personal data.
 
 3. Park: end the turn. The last line of the reply is `` 📄 Handoff: `<path>` ``.
@@ -51,9 +51,8 @@ Input: the skill arguments are optional free text.
    <skill folder>/handoff.sh refresh <path>
    ```
 
-   In a `nono` sandbox (`printenv NONO_CAP_FILE` prints a path), run it as a background task.
-   `nono` blocks `herdr` calls from a detached helper. There, the script runs its helper in the
-   foreground of the background task.
+   In a `nono` sandbox (`printenv NONO_CAP_FILE` prints a path), run it as a background task,
+   because `nono` blocks `herdr` calls from a detached helper.
 
 5. Report the result, then end the turn. Do not call more tools.
    - Exit `0`: "This session clears after this turn and continues from the file. Do not type in

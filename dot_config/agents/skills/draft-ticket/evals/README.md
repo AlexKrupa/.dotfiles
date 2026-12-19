@@ -25,7 +25,7 @@ W=~/.ai/ai/evals/draft-ticket-workspace
 ~/.config/agents/evals/compare.py $W/iteration-1 $W/iteration-2
 ```
 
-Use `--effort medium`. It is the usual effort for ticket work.
+Use `--effort medium`, the usual effort for ticket work.
 
 The checks cannot test an interview, because `claude -p` gets one prompt only. The prompts of all
 evals except `no-context-asks` contain all the context, so the skill must write the ticket with

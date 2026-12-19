@@ -25,8 +25,8 @@ earlier file marks a finding as skipped, do not propose it again. If the signal 
 mention it.
 
 For each finding, search the `CLAUDE.md`, `CLAUDE.local.md`, and `AGENTS.md` files in the repo
-for a rule that already covers it. If a rule exists, people or agents ignored it. Then propose a
-more specific rule in the place of the existing rule, not a second rule. If only a project doc
+for a rule that already covers it. If a rule exists, people or agents ignored it. Propose a more
+specific rule to replace it, not a second rule. If only a project doc
 (for example `docs/`, `CONTRIBUTING.md`) has the rule, the proposed rule points to that doc.
 
 ## Findings file
@@ -81,6 +81,5 @@ worktree, tell the user that an untracked local agent instruction file of the re
 this worktree.
 
 Write the approved rules. Keep the style of the target file. Then set `Decision` in the findings
-file to `approved`, `edited`, or `skipped`. Tell the user the path of the findings file and the
-files that you changed. The last lines of the reply are `` 📄 Findings: `<path>` ``, then the
+file to `approved`, `edited`, or `skipped`. The last lines of the reply are `` 📄 Findings: `<path>` ``, then the
 changed files in the format of the output style.

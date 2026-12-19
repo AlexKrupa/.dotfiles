@@ -18,8 +18,8 @@ stop and report.
 
 ## Result
 
-- Each change of behavior has a test, if the project can test it. The order of test and code is your
-  decision. For a bug fix, see the regression test fail before the fix.
+- Each change of behavior has a test, if the project can test it. You decide the order of test and
+  code. For a bug fix, see the regression test fail before the fix.
 - Each task is one or more atomic commits. If the project saves changes in a different way, use
   that way.
 - After a task, set its `**Status:**` line to `done`.
@@ -31,7 +31,7 @@ stop and report.
 
 - Run the smallest check that can find the likely failure of the change. A text change can need
   none.
-- Consider the cost. If a build or test run is slow, use one run for several edits or tasks.
+- If a build or test run is slow, use one run for several edits or tasks.
 - Do not run a check again if nothing changed that can affect its result.
 - Run broad checks at the end only if the change is heavy or touches shared code. Say why. Else, CI
   does it.

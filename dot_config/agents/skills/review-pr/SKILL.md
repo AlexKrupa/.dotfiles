@@ -14,9 +14,9 @@ allowed-tools:
 
 # review-pr
 
-This skill adds PR context to `review-diff`. It has the same read-only constraints. The output is
-one Markdown review file at `~/.ai/<repo>/reviews/<date>-pr-<number>-<branch>-<author>.md`. After
-the reply, it watches the PR in the background (see "Watch").
+This skill adds PR context to `review-diff`, with the same read-only constraints. Output: one
+Markdown review file at `~/.ai/<repo>/reviews/<date>-pr-<number>-<branch>-<author>.md`. After the
+reply, it watches the PR in the background (see "Watch").
 
 An empty argument means "the PR of the current branch". Outside the PR's repo, only a URL works.
 
@@ -25,16 +25,16 @@ An empty argument means "the PR of the current branch". Outside the PR's repo, o
 Use `review-diff` for the audit and the review file. Give it the `target_ref` from `fetch` as the
 parent override (see "Parent override" in `review-diff`). `target_ref` is the fresh
 `<remote>/<target>` remote-tracking ref. Do not use the local `target_branch`, because it can be
-out of date. Do not do again what `review-diff` does: git discovery, severity buckets, and the
+out of date. Do not repeat what `review-diff` does: git discovery, severity buckets, and the
 finding format. After it writes the review file, add the PR context to that file (see "Review
 file").
 
 ## Helper scripts
 
 The shared script `fetch-gitlab-mr.sh` does all GitLab fetches and JSON parsing. Its header has
-the usage. The working directory is not the skill directory. Always run the script by
-its absolute path. Shell variables do not persist between Bash calls. Start each command that uses
-`$FMR` with the binding:
+the usage. Run it by its absolute path, because the working directory is not the skill directory.
+Shell variables do not persist between Bash calls. Start each command that uses `$FMR` with the
+binding:
 
 ```sh
 FMR=~/.config/agents/bin/fetch-gitlab-mr.sh
@@ -43,11 +43,11 @@ FMR=~/.config/agents/bin/fetch-gitlab-mr.sh
 In the workflow, `$iid`, `$clone`, and the other values from script output are the literal
 values. Write them into each later command.
 
-Do not do again inline what the script does. Subcommands:
+Do not repeat inline what the script does. Subcommands:
 
 - `"$FMR" preflight` - runs the prerequisite checks in fail-fast order: `glab` and `jq` are
-  installed, and `glab` is authenticated. Prints `ok`, or stops
-  with one line and a non-zero exit code.
+  installed, and `glab` is authenticated. Prints `ok`, or stops with one line and a non-zero exit
+  code.
 - `"$FMR" resolve "<input>"` - the input is a PR, pipeline, or job URL, a numeric iid, a branch
   name, or empty (the current branch). JSON: `iid`, `project_path`, `source_branch`,
   `target_branch`, `web_url`, `state`, `draft`, `labels`, `author`, `pipeline_status`,
@@ -59,23 +59,21 @@ Do not do again inline what the script does. Subcommands:
   divergence. It updates `refs/remotes/<remote>/<target>` and does not write the local `<target>`.
   If there is more than one remote, it uses the remote whose URL matches `project`. JSON: `remote`,
   `source_branch`, `target_branch`, `target_ref` (`<remote>/<target>`).
-- `"$FMR" discussions <iid> [project]` - a JSON array of normalized threads. The script removes the
-  threads that have only system notes. Fields: `id`, `individual_note`, `resolvable`, `resolved`,
+- `"$FMR" discussions <iid> [project]` - a JSON array of normalized threads, without the threads
+  that have only system notes. Fields: `id`, `individual_note`, `resolvable`, `resolved`,
   `note_count`, `authors`, `first_body` (at most 280 characters), `files`.
 - `"$FMR" diff-check <iid> [target]` - compares the files in the local `target...HEAD` with the
   files of the PR. If they are the same, it exits `0`. Else, it exits `1` with the file difference
-  on stderr. Give the resolved `target_branch` to prevent one more `glab mr view` call.
+  on stderr. Give the resolved `target_branch` to save a `glab mr view` call.
 
-Exit codes: `0` ok, `1` usage or parse error, `2` not found, `3` ambiguous, `4` a missing tool,
-or missing auth, `5` network. Exit `3` means more than one open PR for the branch,
-or more than one clone. The script prints the candidates on stderr. Show them to the user and ask
-the user to select one. On all other non-zero exit codes, stop with one line. Do not retry.
+Exit codes: `0` ok, `1` usage or parse error, `2` not found, `3` ambiguous, `4` missing tool or
+auth, `5` network. Exit `3` means more than one open PR for the branch, or more than one clone. The
+script prints the candidates on stderr. Show them and ask the user to select one. On all other
+non-zero exit codes, stop with one line. Do not retry.
 
-`GITLAB_API_TOKEN` is not a prerequisite. If the token exists, the API fallback of the script uses
-it.
+`GITLAB_API_TOKEN` is not a prerequisite. If the token exists, the script's API fallback uses it.
 
-If the PR has no head pipeline, `pipeline_status` is `"n/a"`. For example, a draft or a new push
-has no head pipeline.
+If the PR has no head pipeline, for example a draft or a new push, `pipeline_status` is `"n/a"`.
 This is not an error.
 
 ## Workflow
@@ -86,8 +84,8 @@ This is not an error.
 3. `"$FMR" locate "$project_path"` - the output is `clone`.
 4. Run `git -C "$clone" branch --show-current`. If the output is not `source_branch`, stop. Tell
    the user the current branch and the PR branch, and give the options. For example: switch to
-   the PR branch. If the working tree is dirty, stash the changes first. Do not do one of them
-   until the user selects it.
+   the PR branch. If the working tree is dirty, stash the changes first. Do none of them before
+   the user selects it.
 5. `cd "$clone" && "$FMR" fetch "$source_branch" "$target_branch" "$project_path"` - get
    `target_ref` (for example `origin/main`) from the JSON. Get `reviewed_head` with
    `git rev-parse HEAD`.
@@ -109,16 +107,16 @@ This is not an error.
 ## Discussion filtering
 
 The script removed the threads that have only GitLab system notes (label and assignee changes,
-pipeline status messages, WIP changes). If one of these is true, put a thread in the review file:
+pipeline status messages, WIP changes). If one of these is true, put a thread in the review file.
+Else, leave it out.
 
 - `note_count >= 2`
 - `resolvable == true && resolved == false`
 - `files` has a file that an audit finding names
 
-Else, do not put it in the review file. A bot thread has the SAST, coverage, or CI bot in `authors`.
-If `first_body` of a bot thread names a specific file or function, or has a real failure message,
-put the thread in the review file. Else, do not put it in the review file. Do not include status
-messages. Write one line for each thread. Do not copy full bodies.
+A bot thread has the SAST, coverage, or CI bot in `authors`. If its `first_body` names a specific
+file or function, or has a real failure message, put it in the review file. Else, leave it out. Do
+not include status messages. Write one line for each thread. Do not copy full bodies.
 
 ## Review file
 
@@ -182,7 +180,7 @@ All constraints of `review-diff`, and also:
 - There is more than one open PR for the branch, and you selected one without a question. Ask the
   user.
 - You call `glab mr view`, `glab api .../discussions`, or `glab mr list` directly, not through
-  `$FMR`. The script defines the JSON format. Direct calls give a different format.
+  `$FMR`. Direct calls give a different JSON format than the script.
 - After a push, you are about to use `review-diff` for the full PR. Review only the output of
   `git-interdiff.sh`.
 - After a force push, you are about to use `"$FMR" fetch`. It stops on divergence. Use

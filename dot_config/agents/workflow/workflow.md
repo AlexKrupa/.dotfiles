@@ -18,7 +18,7 @@ The skills of each phase are in `phases.toml` of the active adapter,
 `~/.config/agents/workflow/<adapter>/`. `watchd config get workflow.adapter` prints `<adapter>`.
 The skill of a phase is the output of `watchd config get phases.<phase>`: the skill of
 `phases.toml`, or the wrapper skill that the config maps it to. Do not read `phases.toml` yourself.
-Before the entry phase, read `rules.md` of the adapter. Its rules override the skills and the
+Before the entry phase, read the adapter's `rules.md`. Its rules override the skills and the
 SessionStart hooks of all workflow plugins.
 
 - `classify`: pick the kind from the first prompt of the work. If the kind is not obvious, ask me.
@@ -57,7 +57,7 @@ The main session reads their reports. `execution.md` of the adapter has the part
 the adapter.
 
 1. Save the spec. For a bounded size, the spec is short: goal, approach, files, tests. A diagnosis
-   is saved as the spec with its own content: cause, fix, regression test. Do not ask me to review
+   is the spec, with its own content: cause, fix, regression test. Do not ask me to review
    it. Ask only about content that the conversation did not agree on.
 2. Architectural size: write the plan. Do not ask for a plan review or an execution mode.
 3. Implement:
@@ -76,17 +76,17 @@ the adapter.
      each branch with `git-spice branch create <name> --no-prompt`, unless it exists.
 4. Review: when all tasks are done and the working tree is clean, start one subagent.
    - The subagent reads the `SKILL.md` of the skill that `watchd config get phases.review` prints,
-     in `~/.config/agents/skills/` or the skills folder of the agent. It follows the file in auto
-     mode. A skill tool refuses a skill with `disable-model-invocation`. Thus the subagent reads the
-     file. The review skill starts its own reviewers.
+     in `~/.config/agents/skills/` or the agent's skills folder, and follows it in auto mode. It
+     reads the file because a skill tool refuses a skill with `disable-model-invocation`. The
+     review skill starts its own reviewers.
    - Give it the plan or spec path. If the adapter has `open-findings.sh`, run
      `open-findings.sh '<plan path>'` first. Its first output line is the plan workspace. The
      second line is the open findings file. Give the subagent the open findings file.
    - With a `## Branches` section, check out the last branch first. Tell the subagent to use stack
      mode, with the first branch as the bottom branch.
-   - Tell it to report the verdict and the path of the review file. Then, in a git repo, run
-     `watchd artifact review <review file>`, because the hooks of the main session can miss the
-     writes of a subagent.
+   - Tell it to report the verdict and the review file path. Then, in a git repo, run
+     `watchd artifact review <review file>`, because the main session's hooks can miss a
+     subagent's writes.
 5. PR draft: if the verdict is "ready to push", run the skill that
    `watchd config get phases.pr-draft` prints. If a finding needs my decision, or the validation
    failed, ask me, apply the fixes, then run the skill.
@@ -98,7 +98,7 @@ the adapter.
 7. In the final reply, list word for word the `Ruling:` lines of step 6, and the lines of the
    `## Deviations` section of the plan or the spec.
 
-- Effort and model: pick the effort and the model of each subagent for its task. State each choice
+- Effort and model: pick each subagent's effort and model for its task. State each choice
   with a one-sentence reason.
 - Outside a git repo, for chezmoi targets: before the review, run `chezmoi re-add` with the changed
   paths. An empty `chezmoi status <changed paths>` replaces the clean working tree. Other targets

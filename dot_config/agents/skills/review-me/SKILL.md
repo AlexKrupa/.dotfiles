@@ -15,21 +15,21 @@ allowed-tools:
 
 # review-me
 
-This skill adds a fix loop to `review-diff`. `review-diff` does the audit and the review file. This
-skill decides what to do with the findings. It folds the fixes into the commits that they fix, with
-`git absorb`. It never pushes. It rewrites history only through `git-squash-fixups.sh`, with no
-prompt, and reports each squash.
+This skill adds a fix loop to `review-diff`, which does the audit and the review file. This skill
+decides what to do with the findings. It makes each fix a fixup of its commit, with `git absorb`. It
+never pushes. It rewrites history only through `git-squash-fixups.sh`, with no prompt, and reports
+each squash.
 
 ## Auto mode
 
-Auto mode is on when the caller tells you to use auto mode, for example the review subagent of the
-workflow. A direct `/review-me` call is standalone mode.
+Auto mode is on when the caller asks for it, for example the review subagent of the workflow. A
+direct `/review-me` call is standalone mode.
 
 ## Stack mode
 
-Stack mode reviews a whole git-spice stack in one audit, and folds each fix into the branch that
-added the code. It is on when the caller tells you to use stack mode, or when the skill arguments
-have `stack`. Else the scope is one branch, also on a stacked branch.
+Stack mode reviews a whole git-spice stack in one audit, and moves each fix into the branch that
+added the code. It is on when the caller asks for it, or when the skill arguments have `stack`. Else
+the scope is one branch, also on a stacked branch.
 
 - Step 0 also runs `~/.config/agents/bin/git-stack-ranges.sh`. If the caller gives a bottom
   branch, add it as the argument. Then the stack starts at that branch, and the branches below it
@@ -45,9 +45,9 @@ have `stack`. Else the scope is one branch, also on a stacked branch.
 
 ## Dotfiles mode
 
-If the files of the change are chezmoi targets, dotfiles mode is on. For a target,
-`chezmoi source-path <path>` succeeds. chezmoi commits and pushes each `chezmoi re-add` to the trunk. Thus there is no
-branch, and no history to fold fixes into. The other sections apply, with these changes:
+Dotfiles mode is on if the changed files are chezmoi targets, for which `chezmoi source-path <path>`
+succeeds. It has no branch and no history to squash fixes into, because chezmoi commits and pushes
+each `chezmoi re-add` to the trunk. The other sections apply, with these changes:
 
 - The change is the SHA or the range in the skill arguments. Else it is the last commit in the
   source repo that changes the source paths of the change:
@@ -69,9 +69,8 @@ branch, and no history to fold fixes into. The other sections apply, with these 
 
 - `review-diff` - does the audit and writes the review file. Do not do its git discovery, checklist,
   severity scheme, or review file yourself. Read the review file before you continue.
-- `deslop` - the writing pass on prose, comments, and commit messages (loop step 7). This pass is
-  necessary. Do not edit wording or messages yourself. Do not skip it because the diff "has no
-  docs". It also examines comments and commit messages.
+- `deslop` - the required writing pass on prose, comments, and commit messages (loop step 7). Do
+  not edit wording or messages yourself. Do not skip it because the diff "has no docs".
 
 ## Spec and plan
 
@@ -99,7 +98,7 @@ The severities are the `review-diff` severities: `critical`, `high`, `medium`, `
 - Findings of all severities in code that this branch added. If a fix is not clear, move the
   finding to the ask group. The re-review pass (step 8) checks the fixes.
 - Typos in string literals. Comments and docs are for `deslop` (step 7).
-- Lint and format problems. Use the configured tool of the repo, for example `eslint --fix`,
+- Lint and format problems. Use the repo's configured tool, for example `eslint --fix`,
   `ruff format`, `gofmt`, or `cargo fmt`. Find the tool. Do not edit by hand.
 
 Small drift from the plan does not block these fixes.
@@ -139,8 +138,8 @@ Forbidden: `git push`, `git rebase` by hand, `git commit --amend`, `git reset --
 
 ## Commit history
 
-Only for a self-review. `review-diff` does not do this check, because it also reviews the
-branches of other people. Their history is not yours to change.
+Only for a self-review. `review-diff` does not do this check, because it also reviews other
+people's branches. Their history is not yours to change.
 
 Find the commits to squash with the rules in `~/.config/agents/references/commit-history.md`.
 
@@ -167,12 +166,12 @@ Only with the helper:
 ~/.config/agents/bin/git-squash-fixups.sh <parent> [<repair>:<target>...]
 ```
 
-- Give one squash for each repair squash. Each squash is `<repair>:<target>`. The
-  repair commit is newer than the target. Both SHAs must be in `<parent>..HEAD`.
+- Give one `<repair>:<target>` squash for each repair squash. The repair commit is newer than the
+  target. Both SHAs must be in `<parent>..HEAD`.
 - The script checks the squashes, saves a backup ref, and runs one
   `git rebase -i --autosquash --update-refs <parent>`. This rebase also squashes all `fixup!` and
-  `amend!` commits. The reorder occurs in that rebase. Do not reorder as a separate step before.
-  The rebase also moves the refs of the branches inside the range.
+  `amend!` commits, does the reorder, and moves the refs of the branches inside the range. Do not
+  reorder in a separate step before it.
 - On a conflict, the script stops the rebase, restores the branch, and exits `1`. Do not resolve
   the conflict and do not retry. Report the failure and the backup ref. Tell the user to squash by
   hand.
@@ -185,7 +184,7 @@ Only with the helper:
 
 0. **Precondition:** run `git status --porcelain`. If the output is not empty, stop. Show the
    changed paths and tell the user to stash or commit, then try again. Do not stash. The user's
-   work and the work of this skill must stay separate.
+   work and this skill's work must stay separate.
 1. Use `review-diff` with the spec and plan paths and the open findings path (see "Spec and
    plan"). In stack mode, also give it the parent override and the stack ranges. Read the review
    file.
@@ -199,10 +198,10 @@ Only with the helper:
    After steps 3 and 4, add each applied fix to a `## Fixes applied` section at the end of the
    review file, one line for each fix: ``- **<id>** `<file>:<line>` - <what changed>``. A
    re-review file keeps this section.
-5. If you can find the validation of the repo, run it for the affected code only: its tests, type
-   check, lint. Look in the
-   `package.json` scripts, `Makefile`, `justfile`, `pyproject.toml`, `Cargo.toml`, and similar
-   files. If you find no validation, tell the user. Do not make up commands.
+5. If you can find the repo's validation, run it for the affected code only: its tests, type
+   check, lint. Look in the `package.json` scripts, `Makefile`, `justfile`, `pyproject.toml`,
+   `Cargo.toml`, and similar files. If you find no validation, tell the user. Do not make up
+   commands.
 6. **Absorb pass.** Do this step only if the validation passed or there is no validation, and at
    least one fix was applied in this pass. The helper script does the git work. Do not run absorb,
    blame, or fixup by hand:
@@ -211,11 +210,10 @@ Only with the helper:
    ~/.config/agents/bin/git-absorb-fixes.sh <parent> <file>...
    ```
 
-   - `<parent>`: the `parent:` value from the context of `review-diff`. Do not calculate it
-     again.
+   - `<parent>`: the `parent:` value from the `review-diff` context. Do not calculate it again.
    - `<file>...`: only the files that this skill changed in this pass. The script stages only these
-     files (never `git add -A`) and runs `git absorb`. For each file that absorb does not fold, it
-     makes a fixup for the in-range commit that `git blame` shows most.
+     files (never `git add -A`) and runs `git absorb`. For each file that absorb skips, it makes a
+     fixup for the in-range commit that `git blame` shows most.
    - The script prints a keyed block: `absorb-fixups`, `blame-fixups` (with `<sha> <file>` lines),
      `needs-message` (staged files with no in-range blame target), and `staged-remaining`.
    - For each `needs-message` file, write a one-line conventional commit message and run
@@ -230,18 +228,17 @@ Only with the helper:
 
    Else, use `review-diff` again in **re-review mode** with the spec and plan paths and three
    inputs: each file that this pass changed (the files of step 6 and the files that `deslop`
-   changed in step 7), the files among them that got a behavior change, and the path of the
-   previous review file. It audits that
-   scope plus one hop, and keeps the unresolved findings. Pass 1 can dispatch review agents. Later
-   passes never do. Then go to step 2 with the new review file.
-9. Stop when no findings remain that you can apply with no prompt. This is the stop condition.
-   **3 passes** is only a limit for a loop that does not stop. A normal run needs pass 1 to fix,
+   changed in step 7), the files among them that got a behavior change, and the previous review
+   file's path. It audits that scope plus one hop, and keeps the unresolved findings. Pass 1 can
+   dispatch review agents. Later passes never do. Then go to step 2 with the new review file.
+9. Stop when no findings remain that you can apply with no prompt. **3 passes** is only a limit
+   for a loop that does not stop. A normal run needs pass 1 to fix,
    and pass 2 to confirm and to find cascades: a removed dead symbol can make its neighbor dead.
    Pass 3 is a margin. If you get to the limit, the run does not converge: a fix adds a finding
    again, or two findings contradict each other. Tell the user which finding ids come back.
 10. **History pass (last, one time).** After the loop ends, with a clean working tree, do "Commit
-    history". It runs last, so that it sees the commits of steps 6 and 7. In stack mode, it also
-    squashes the step 6 commits into their branches.
+    history". It runs last to see the commits of steps 6 and 7. In stack mode, it also squashes the
+    step 6 commits into their branches.
 
 ## Final reply
 

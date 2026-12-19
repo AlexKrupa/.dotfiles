@@ -13,13 +13,13 @@ allowed-tools:
 
 # android-capture
 
-This skill captures screenshots and videos of an Android app for a reviewer. The files are small
-for upload and stay easy to read.
+Captures screenshots and videos of an Android app for a reviewer, in files that are small for
+upload and easy to read.
 
 `capture.sh` in this directory does the fixed steps. Its header has the commands and the exit
-codes. Run it as `bash <skill folder>/capture.sh <command>`. Use the `android`
-CLI first (the `android-cli` skill). Use `adb` and `emulator` for the steps that the CLI does not
-have: recording, input, and device settings.
+codes. Run it as `bash <skill folder>/capture.sh <command>`. Prefer the `android` CLI (the
+`android-cli` skill). Use `adb` and `emulator` for the steps that it does not have: recording,
+input, and device settings.
 
 ## Select the scenario
 
@@ -40,7 +40,8 @@ in the MR. Capture nothing, unless the user asks.
 ## Output path
 
 - A PR draft is in progress: the `media` path of `pr-path.sh`. Use the names `before.png`,
-  `after.png`, `after-dark.png`, `diff.png`, and `demo.mp4`. If two files get the same name, add the state to the names.
+  `after.png`, `after-dark.png`, `diff.png`, and `demo.mp4`. If two files get the same name, add
+  the state to the names.
 - Else: `capture.sh path <label> <ext>` gives a path in `~/Downloads`. The label is the screen and
   the state, for example `settings-dark`.
 
@@ -64,7 +65,7 @@ in the MR. Capture nothing, unless the user asks.
    - Dark mode: `capture.sh night on`, capture, then `capture.sh night off`.
 7. Before/after: capture "before" on the parent commit, then "after" on the branch, with the same
    steps and the same device state.
-   1. Make sure that the working tree is clean. If it is not clean, stop and tell the user.
+   1. If the working tree is not clean, stop and tell the user.
    2. Get the parent from `diff-base` of the PR draft, or with
       `~/.config/agents/bin/git-diff-context.sh --parent-only`.
    3. Run `git switch --detach <parent>`, build, install, and capture "before".

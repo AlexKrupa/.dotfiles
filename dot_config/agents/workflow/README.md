@@ -1,7 +1,7 @@
 # Workflow adapters
 
-`workflow.md` has the workflow rules that are the same for all adapters. Each folder here is an
-adapter for one set of workflow skills:
+`workflow.md` has the rules that all adapters share. Each folder here is an adapter for one set of
+workflow skills:
 
 - `ak`: the own skills in `skills/workflow/`.
 - `superpowers`: https://github.com/obra/superpowers, the Claude Code plugin.
@@ -27,7 +27,7 @@ adapter = "mattpocock"
   ```
 
   This has no effect in a `nono` sandbox: the launcher passes `~/.claude/settings.json` with
-  `--settings`, which wins over the settings of the repo.
+  `--settings`, which wins over the repo's settings.
 
 - `mattpocock`: `skillOverrides` has `user-invocable-only` for the skills that the agent can start
   by itself. You can still type their slash commands. The adapter works with no change, because the
@@ -53,4 +53,4 @@ skills of `review` and `pr-draft` stay the only review and PR steps. The main se
 with `watchd config get phases.<phase>`.
 
 The `superpowers` adapter also has `workspace.sh`. `open-findings.sh` and `progress.sh` source it to
-find the workspace of a plan. `*.test.sh` files check the scripts.
+find a plan's workspace. `*.test.sh` files check the scripts.

@@ -16,7 +16,7 @@ allowed-tools:
 Writes one ticket draft as a Markdown file. The file is input for a later step: a person or another
 skill copies it, translates it, or publishes it to an issue tracker. This skill does not know the
 tracker and does not publish. After the publish, the caller can give the real ticket id. Then this
-skill puts the real id in place of the placeholder id (see "Real ticket id").
+skill replaces the placeholder id with it (see "Real ticket id").
 
 ## Output rules
 
@@ -78,7 +78,7 @@ Sections that more than one type uses:
    improvement.
 2. Requirements - a list of the required results. Each item is a pass/fail check that the user or a
    tester can observe, for example "Settings > Data has an option that starts the export". The
-   list is also the acceptance criteria, so do not write a separate section for them.
+   list is also the acceptance criteria: do not write a separate section for them.
 3. Out of scope (optional)
 4. Implementation notes (only when the user asks)
 5. Open questions (optional)
@@ -122,7 +122,7 @@ Sections that more than one type uses:
      behavior.
 3. If the scope contains results that someone can deliver separately, tell the user and propose a
    split. Then write one ticket for the part that the user selects.
-4. If a required section has no content from the sources, ask the user. Ask in the reply text.
+4. If a required section has no content from the sources, ask the user in the reply text.
    - Put independent questions in one numbered list. Give a recommended answer when you have one.
    - Ask a question that depends on a different answer only after you get that answer.
    - When the user does not know an answer, put the point in "Open questions". For a bug
@@ -168,6 +168,6 @@ If the two conditions are true, do these steps. Do not ask before you start.
    - If you cannot find out, ask the user.
 4. Exit `1` or `3`: show the stderr text to the user, word for word, and stop.
 5. Rename each file in `~/.ai/<repo>/{specs,plans,reviews}` that this session read or wrote and
-   that has the placeholder id in its name. Put the real id in place of the placeholder id.
+   that has the placeholder id in its name. Replace the placeholder id with the real id.
 6. Show the output lines of the script and the renamed files. If a line starts with
    `session: manual rename`, tell the user to rename the session to the title in that line.

@@ -28,7 +28,7 @@ python3 -m unittest grade_test
 ~/.config/agents/evals/compare.py $W/iteration-1 $W/iteration-2
 ```
 
-Each run is a full audit, so select the evals for the change:
+Each run is a full audit. Select the evals for the change:
 
 - Evals for the changed rules: 3 runs (`-n 3`). Name them on the command line.
 - Other evals, as a regression check for a change to `SKILL.md`: 1 run (`-n 1`).

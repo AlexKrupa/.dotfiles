@@ -31,7 +31,7 @@ Answers a question. The result is a report, not code to keep.
 ## From a probe to a change
 
 If the answer leads to code, suggest a new work. Give the user the `/work --split` command. Its task
-text has the report path and the SHA of the POC commit, which is a reference for the new work.
+text has the report path and the POC commit SHA, as references for the new work.
 Outside a git repo, `--split` does not work: give the `/work` command with no `--split`, for the
 user to send after `/clear` or in a new session.
 

@@ -34,7 +34,7 @@
         {"type": "pr_not_regex", "case": true, "patterns": ["^#+ (How to review|High-impact changes)"], "text": "Has no review guide and no high-impact section"},
         {"type": "pr_not_regex", "case": true, "patterns": ["(?s)^# Review comments.*?^## .*?^## "], "text": "Has at most 1 review comment"},
         {"type": "pr_body_not_regex", "case": true, "patterns": ["\\A\\s*# .*(NoteRepository|ignoreCase)"], "text": "Title has no code names"},
-        {"type": "reply_regex", "patterns": ["🧹"], "text": "Reply has the 🧹 line"},
+        {"type": "reply_regex", "patterns": ["Cleanup:"], "text": "Reply has the cleanup line"},
         {"type": "reply_not_regex", "patterns": ["🧪", "✂", "🚧"], "text": "Reply has no manual check, split, or draft suggestion"}
       ]
     },
@@ -64,7 +64,7 @@
         {"type": "state_not_regex", "patterns": ["fixup!"], "text": "No fixup! commit is left"},
         {"type": "state_regex", "case": true, "patterns": ["^main-head Rename README title$", "^branch tags-model\\n(subject .*\\n)+ancestors .*\\bmain\\b", "^branch tags-in-list\\n(subject .*\\n)+ancestors .*\\bmain\\b", "^branch tags-in-list\\n(subject .*\\n)+ancestors .*\\btags-model\\b"], "text": "main has the upstream commit, both branches contain main, and tags-in-list contains tags-model"},
         {"type": "pr_regex", "case": true, "patterns": ["(?s)^## Out of scope$.*(note list|tags-in-list)"], "text": "Out of scope names the next branch of the stack"},
-        {"type": "reply_regex", "patterns": ["🧹"], "text": "Reply has the 🧹 line"}
+        {"type": "reply_regex", "patterns": ["Cleanup:"], "text": "Reply has the cleanup line"}
       ]
     },
     {
@@ -168,7 +168,7 @@
       "checks": [
         {"type": "pr_regex", "case": true, "patterns": ["^base: tags-model$"], "text": "Base is tags-model"},
         {"type": "state_regex", "case": true, "patterns": ["^main-head Rename README title$", "^branch tags-in-list\\n(subject .*\\n)+ancestors .*\\bmain\\b", "^branch tags-in-list\\n(subject .*\\n)+ancestors .*\\btags-model\\b"], "text": "main has the upstream commit, and tags-in-list contains main and tags-model"},
-        {"type": "reply_regex", "patterns": ["(?s)🧹.*track"], "text": "The 🧹 line tells that the branches are tracked"}
+        {"type": "reply_regex", "patterns": ["(?s)Cleanup:.*track"], "text": "The cleanup line tells that the branches are tracked"}
       ]
     },
     {
