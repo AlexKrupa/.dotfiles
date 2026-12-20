@@ -20,8 +20,9 @@ stop and report.
 
 - Each change of behavior has a test, if the project can test it. Write the test of a behavior
   before its code. For a bug fix, see the regression test fail before the fix.
-- Tests go through public APIs. If the plan or the spec names them, use those. Do not make private
-  code public only for a test.
+- Use the test levels of the plan or the spec. With no level given, test through a public API.
+  You can also test an internal unit with complex logic directly, for example an algorithm. Do not
+  make private code public only for a test.
 - If the repo has `GLOSSARY.md`, add the terms of the spec's `## Terms` section that are new to it,
   in the task that first uses them.
 - Each task is one or more atomic commits. If the project saves changes in a different way, use
@@ -48,7 +49,8 @@ stop and report.
 Compare the result with each spec scenario that your tasks cover: the `**Covers:**` lines of a
 plan, or all scenarios of a spec with no plan. Fix a difference, or record it in `## Deviations`.
 Make sure that your tasks are `done` and that the working tree is clean. Do not open a PR. End with
-a report to the main session: the commits, the check results, and the deviations.
+a report to the main session: the commits, the check results, the deviations, and the tests of
+internal units that the plan and the spec do not name.
 
 Outside a git repo, report the changed files in place of the commits. Do not run `chezmoi re-add`:
 the main session runs it before the review.

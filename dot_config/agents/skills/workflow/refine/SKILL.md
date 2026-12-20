@@ -23,9 +23,9 @@ The size is trivial. A request that is small only after questions gets the full 
      the user the `/work --split` command with its task text. Outside a git repo, `--split` does
      not work: give the `/work` command with no `--split`, for the user to send after `/clear` or
      in a new session.
-4. Show the summary: goal, approach, decisions, terms, the public APIs that the tests go through,
-   what is out of scope, how to prove that it works, and the size. Ask about the public APIs only
-   if the choice is not obvious. Wait for the confirmation.
+4. Show the summary: goal, approach, decisions, terms, the public APIs that the change adds or
+   changes, the tests (what they prove and at which level), what is out of scope, and the size. Ask
+   about the test level only if it is not obvious. Wait for the confirmation.
 5. If the size is not trivial, save the spec to
    `~/.ai/<repo-name>/specs/YYYY-MM-DD-<optional-ticket-id>-<topic>-design.md`. List the decisions
    of the conversation and find each one in the spec. Read the spec once for contradictions, open
@@ -45,14 +45,15 @@ The size is trivial. A request that is small only after questions gets the full 
 ## Decisions
 <each decision, its reason, and the options that the user rejected>
 
-## Interfaces
-<only if the change has them: public APIs, data formats, schemas>
+## Public APIs
+<only if the change adds or changes them: signatures, commands, data formats, schemas>
 
 ## Terms
 <only if the interview gave terms an exact meaning>
 
 ## Tests
-<the public APIs that the tests go through, and the behaviors to prove>
+<the behaviors to prove, and the level of each test: a public API by default, or an internal
+unit with complex logic, for example an algorithm>
 
 ## Files
 <the areas or files that change>
@@ -63,6 +64,6 @@ The size is trivial. A request that is small only after questions gets the full 
 
 - The spec is a summary of the conversation, not a transcript. It drops no decision.
 - Test: an implementer who did not see the conversation builds the same thing from the spec.
-- Use snippets for interfaces, data formats, and schemas. Write no step-by-step implementation.
+- Use snippets for public APIs, data formats, and schemas. Write no step-by-step implementation.
 - The detail follows the work: a few lines for each section of a small change, subsections for a
   large one.
