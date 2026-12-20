@@ -35,10 +35,9 @@ setup, track, sync, restack, squash). They have no `repo_unchanged` check. Their
 test the branch state.
 
 The `watch-*` evals test the `mine` watch rules of `references/watch/author.md`. Each prompt has the
-output of one watch result. Each
-fixture has a forge file with fake commands in `<repo>.host/`. They have `"common": false`,
-because they write no PR file. `watch-lint` and `watch-obvious-fix` change the fixture repo on
-purpose.
+output of one watch result. Each fixture has a forge file with fake commands in `<repo>.host/`. They
+have `"common": false`, because they write no PR file. `watch-lint` and `watch-obvious-fix` change
+the fixture repo on purpose.
 
 `run.py` needs `claude -p` with `--permission-mode dontAsk` and an allowlist (`ALLOWED_TOOLS`).
 Start it from your own shell, or with `!` in Claude Code.

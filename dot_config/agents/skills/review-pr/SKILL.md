@@ -8,6 +8,7 @@ argument-hint: "[pr-url | pr-id | branch] (none: current branch)"
 disable-model-invocation: true
 allowed-tools:
   - Bash(~/.config/agents/bin/review-report-path.sh *)
+  - Bash(watchd *)
 ---
 
 # review-pr
@@ -53,6 +54,9 @@ with one line. Ask the forge skill for this data:
    `origin/main`). Get `reviewed_head` with `git rev-parse HEAD`.
    If the session working directory is not `clone`, start each later Bash command with
    `cd <clone> &&`. Also give file tools absolute paths below `clone`.
+   If the PR author is not the user of the session, and no line of
+   `watchd config get bots.authors` is in the author name, run `watchd role theirs` in `clone`.
+   The daemon starts the watch of the PR from this role.
 4. Get the review file path with the `pr-<number>` prefix (see "Review file"). Use `review-diff`
    with `target_ref` as the parent override, and tell it to write the review file to that path. Do
    not rename the file after. Read the review file before you add to it.
