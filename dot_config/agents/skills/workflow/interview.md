@@ -13,8 +13,8 @@ The rules of `refine`, `diagnose`, and `probe` for questions to the user.
 - Give a recommendation with each question, and options if there are any.
 - Show more than one approach only if they are comparable. Else, give one approach and its reason.
 - Make terms exact. If the user uses a vague term, or a term that can mean more than one thing in
-  the code, ask which meaning. If the repo has `GLOSSARY.md`, compare the terms with it, and add
-  each term that gets an exact meaning.
+  the code, ask which meaning. If the repo has `GLOSSARY.md`, compare the terms with it. Do not
+  edit it during the interview.
 - Check what the user says about the code against the code. If they do not agree, name the
   contradiction and ask which one is correct.
 - Challenge the idea: name a simpler solution or a conflict with the code. Make up concrete edge
@@ -24,6 +24,7 @@ The rules of `refine`, `diagnose`, and `probe` for questions to the user.
   settles everything, ask nothing and go to the summary.
 
 End with one summary in the chat. The summary has the decisions that you made for the user, so that
-they can correct them. It ends with a request to confirm that you and the user have the same
+they can correct them. It lists each term that got an exact meaning, and says which terms are new
+to `GLOSSARY.md`. It ends with a request to confirm that you and the user have the same
 understanding. This confirmation is the approval. Do not ask for an approval of each section, or for
 a second approval of the saved file.

@@ -22,6 +22,8 @@ stop and report.
   before its code. For a bug fix, see the regression test fail before the fix.
 - Tests go through public APIs. If the plan or the spec names them, use those. Do not make private
   code public only for a test.
+- If the repo has `GLOSSARY.md`, add the terms of the spec's `## Terms` section that are new to it,
+  in the task that first uses them.
 - Each task is one or more atomic commits. If the project saves changes in a different way, use
   that way.
 - After a task, set its `**Status:**` line to `done`.

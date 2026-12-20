@@ -23,8 +23,8 @@ The size is trivial. A request that is small only after questions gets the full 
      the user the `/work --split` command with its task text. Outside a git repo, `--split` does
      not work: give the `/work` command with no `--split`, for the user to send after `/clear` or
      in a new session.
-4. Show the summary: goal, approach, decisions, the public APIs that the tests go through, what is
-   out of scope, how to prove that it works, and the size. Ask about the public APIs only if the
+4. Show the summary: goal, approach, decisions, terms, the public APIs that the tests go through,
+   what is out of scope, how to prove that it works, and the size. Ask about the public APIs only if the
    choice is not obvious. Wait for the confirmation.
 5. If the size is not trivial, save the spec to
    `~/.ai/<repo-name>/specs/YYYY-MM-DD-<optional-ticket-id>-<topic>-design.md`. List the decisions
