@@ -103,7 +103,7 @@ folder in `integrations/`.
   hook use it.
 - `watchd/` - one Rust program, `watchd`, with the daemon (one process for each user), the forge
   checks, and the client commands. `watchd/build.sh` builds it and installs it to
-  `~/.local/bin/watchd`. `hub`, `draft-pr`, and `review-pr` use it.
+  `~/.local/bin/watchd`. The skills and the watch rules use it.
   `watchd/integrations/` has the Claude Code plugin, the herdr plugin, and the Rex watch pane.
 - `workflow/workflow.md` - the workflow rules: kinds, phases, sizes, and the pipeline from the spec
   to the PR draft. `instructions-agents.md` and the first prompt of `/work` tell the agent to read
@@ -118,8 +118,8 @@ folder in `integrations/`.
 - `references/` - the rules that two or more skills read by absolute path
   (`~/.config/agents/references/...`). The installers do not make symlinks for them.
 - `references/watch/` - the watch rules. `common.md` contains the shared rules. A forge file
-  (`gitlab.md`) contains the commands of a forge. Each skill has one role file with its events
-  and actions.
+  (`gitlab.md`) contains the commands of a forge. Each watch role has one role file with its
+  events and actions.
 - `evals/` - the shared eval code: `harness.py` (run, isolation, timing, common checks),
   `compare.py`, `snapshot.sh`, `fixture-lib.sh`. An eval run loads `instructions-agents.md` and
   only the skills in the `skills` list of `evals.json`. The default list is `skill_name`. The run

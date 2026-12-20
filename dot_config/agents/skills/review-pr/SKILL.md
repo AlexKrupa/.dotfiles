@@ -8,14 +8,12 @@ argument-hint: "[pr-url | pr-id | branch] (none: current branch)"
 disable-model-invocation: true
 allowed-tools:
   - Bash(~/.config/agents/bin/review-report-path.sh *)
-  - Bash(watchd *)
 ---
 
 # review-pr
 
 This skill adds PR context to `review-diff`, with the same read-only constraints. Output: one
-Markdown review file at `~/.ai/<repo>/reviews/<date>-pr-<number>-<branch>-<author>.md`. After the
-reply, it watches the PR in the background (see "Watch").
+Markdown review file at `~/.ai/<repo>/reviews/<date>-pr-<number>-<branch>-<author>.md`.
 
 An empty argument means "the PR of the current branch". Outside the PR's repo, only a URL works.
 
@@ -66,7 +64,6 @@ with one line. Ask the forge skill for this data:
 8. Reply as `review-diff` "Final reply" tells. Put one line before the review verdict:
    `Change: <what the PR changes and why, in 1-2 sentences>`. Use the description and the diff.
    Do not copy the description.
-9. Start the watch (see "Watch").
 
 ## Discussion filtering
 
@@ -110,11 +107,6 @@ Add to the base review file:
    - One bullet for each selected bot finding.
 5. **Out of scope / mentions**: no change from the base review file.
 
-## Watch
-
-Watch the PR for its reviewer. Read `~/.config/agents/references/watch/common.md` and follow it,
-with the role file `review.md`.
-
 ## Hard constraints
 
 All constraints of `review-diff`, and also:
@@ -123,10 +115,7 @@ All constraints of `review-diff`, and also:
   with a CLI or the API.
 - No `git push`, commits, amends, or rebases.
 - Branch changes occur only through the update of the branches by the forge skill (fast-forward
-  only), or after the user selects an option in workflow step 2. During the watch, `git fetch`
-  changes only the remote-tracking refs. The daemon moves the local branch to the PR head after a
-  push.
-- No job retries, replies, or reactions during the watch.
+  only), or after the user selects an option in workflow step 2.
 
 ## Red flags - stop and think again
 

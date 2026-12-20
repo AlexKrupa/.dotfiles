@@ -92,5 +92,6 @@ put "$host/host.md" <<EOF
 The id of a PR is \`!<number>\`.
 EOF
 echo "host=$host"
-echo "intro=Use the draft-pr skill. The wrapper published the PRs of this stack. This is the" \
-  "Watch step. Use the forge file \`$host/host.md\`."
+echo "intro=The PRs of this stack are open, and the watch of this worktree runs. Follow" \
+  "\`~/.config/agents/references/watch/common.md\` with the role file \`author.md\`. Use the" \
+  "forge file \`$host/host.md\`."

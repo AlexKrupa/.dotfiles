@@ -2,24 +2,22 @@
 name: draft-pr
 description:
   Writes one pull request draft (title, description, metadata, review comments) as a Markdown
-  file under ~/.ai/<repo>/prs/, for any forge. After a wrapper skill publishes it, watches the PRs
-  of the stack. If the user calls /draft-pr, or if the instructions of another skill tell you to
-  run draft-pr, run it. Do not run it for other requests about pull requests.
+  file under ~/.ai/<repo>/prs/, for any forge. If the user calls /draft-pr, or if the instructions
+  of another skill tell you to run draft-pr, run it. Do not run it for other requests about pull
+  requests.
 argument-hint: "[draft] [notes]"
 allowed-tools:
   - Bash(~/.config/agents/bin/git-diff-context.sh *)
   - Bash(~/.config/agents/bin/git-squash-fixups.sh *)
   - Bash(~/.config/agents/bin/pr-path.sh *)
   - Bash(~/.config/agents/skills/draft-pr/pr-draft-reuse.sh *)
-  - Bash(watchd *)
 ---
 
 # draft-pr
 
 Writes one forge-independent PR draft as a Markdown file: metadata, title, description, and review
 comments. This skill does not publish. A person or a wrapper skill (for example a GitLab `/mr`
-skill) publishes the file. The wrapper then tells this skill to watch the PRs (see "Watch").
-During the watch, the agent pushes a fix only if it is obvious and needs no decision of the user.
+skill) publishes the file.
 
 Before it writes, it prepares the branch: it syncs and restacks with git-spice, and squashes
 repair commits. The reviewer gets a clean branch and a description that agrees with it.
@@ -345,10 +343,3 @@ Sections, in this order:
 
 When the user asks for changes, edit the same file. Each reply that changes the file ends with the
 `📄 PR draft:` line.
-
-## Watch
-
-Do this step only if a wrapper skill tells you to, after it publishes.
-
-Watch the PRs of the stack. Read `~/.config/agents/references/watch/common.md` and follow it,
-with the role file `author.md`.
