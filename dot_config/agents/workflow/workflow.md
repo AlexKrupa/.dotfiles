@@ -56,9 +56,10 @@ It gives the implementation and the review to subagents. Each subagent starts wi
 The main session reads their reports. `execution.md` of the adapter has the parts that depend on
 the adapter.
 
-1. Save the spec. For a bounded size, the spec is short: goal, approach, files, tests. A diagnosis
-   is the spec, with its own content: cause, fix, regression test. Do not ask me to review
-   it. Ask only about content that the conversation did not agree on.
+1. Save the spec. For a bounded size, use the spec template of the adapter's spec skill. If the
+   skill has no template for this size, the spec is short: goal, approach, files, tests. A
+   diagnosis is the spec, with its own content: cause, fix, regression test. Do not ask me to
+   review it. Ask only about content that the conversation did not agree on.
 2. Architectural size: write the plan. Do not ask for a plan review or an execution mode.
 3. Implement:
    - Group the tasks of the plan into chains. A chain is a sequence of tasks that depend on each

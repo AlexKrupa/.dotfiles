@@ -30,6 +30,11 @@ sure that each requirement of the spec has a task. Do not ask for a review of th
 
 <What works after this task, and why, in a few sentences.>
 
+**Covers:** <the spec scenarios or sections of this task>
+**Uses:** <optional: the interfaces from earlier tasks, by name>
+**Gives:** <optional: the interfaces for later tasks, by name>
+**Tested through:** <the public API that the tests of this task go through>
+
 **Done when:**
 - <a result that a test or a command can show>
 

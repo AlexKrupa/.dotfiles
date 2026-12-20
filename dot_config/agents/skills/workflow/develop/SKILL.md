@@ -18,8 +18,10 @@ stop and report.
 
 ## Result
 
-- Each change of behavior has a test, if the project can test it. You decide the order of test and
-  code. For a bug fix, see the regression test fail before the fix.
+- Each change of behavior has a test, if the project can test it. Write the test of a behavior
+  before its code. For a bug fix, see the regression test fail before the fix.
+- Tests go through public APIs. If the plan or the spec names them, use those. Do not make private
+  code public only for a test.
 - Each task is one or more atomic commits. If the project saves changes in a different way, use
   that way.
 - After a task, set its `**Status:**` line to `done`.
@@ -31,7 +33,8 @@ stop and report.
 
 - Run the smallest check that can find the likely failure of the change. A text change can need
   none.
-- If a build or test run is slow, use one run for several edits or tasks.
+- Run the tests after a group of edits, not after each edit. If a build or test run is slow, use
+  one run for several tasks.
 - Do not run a check again if nothing changed that can affect its result.
 - Run broad checks at the end only if the change is heavy or touches shared code. Say why. Else, CI
   does it.
@@ -40,6 +43,8 @@ stop and report.
 
 ## End
 
+Compare the result with each spec scenario that your tasks cover: the `**Covers:**` lines of a
+plan, or all scenarios of a spec with no plan. Fix a difference, or record it in `## Deviations`.
 Make sure that your tasks are `done` and that the working tree is clean. Do not open a PR. End with
 a report to the main session: the commits, the check results, and the deviations.
 
