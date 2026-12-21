@@ -70,7 +70,6 @@ The core is `instructions-agents.md`, `skills/`, `references/`, `bin/`, and `ins
 has no agent-specific text, except the evals and `mine-claude-sessions`. A new agent is one new
 folder in `integrations/`.
 
-- `GLOSSARY.md` - the terms of watchd, its skills, and its integrations
 - `integrations/claude-code/` - the Claude Code integration: the installer `install.sh` and
   `CLAUDE.md`, the Claude notes for the skills.
 - `integrations/<agent>/agent.sh` - the runtime adapter. In the core, it is the only place with the
@@ -106,7 +105,8 @@ folder in `integrations/`.
   checks, and the client commands. `watchd/build.sh` builds it and installs it to
   `~/.local/bin/watchd`. The skills use it. `watchd/references/` has the watch rules: the shared
   rules, the forge file, and one role file for each watch role. `watchd/integrations/` has the
-  Claude Code plugin, the herdr plugin, and the Rex watch pane.
+  Claude Code plugin, the herdr plugin, and the Rex watch pane. `watchd/GLOSSARY.md` has the terms
+  of watchd, its skills, and its integrations.
 - `workflow/workflow.md` - the workflow rules: kinds, phases, sizes, and the pipeline from the spec
   to the PR draft. `instructions-agents.md` and the first prompt of `/work` tell the agent to read
   it.
