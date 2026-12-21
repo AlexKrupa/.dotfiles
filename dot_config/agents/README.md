@@ -94,8 +94,9 @@ folder in `integrations/`.
 - `bin/mux.sh` - the multiplexer interface. It runs `bin/mux/herdr.sh` in herdr and
   `bin/mux/rex.sh` in Rex. Only these backends call `herdr` or `rex`. The other scripts call
   `mux.sh` and do not read `HERDR_*` or `REX_*`.
-- `bin/repo-slug.sh` - gives the `~/.ai/<repo-name>/` slug of a git repo. watchd, the fish
-  configuration, and the skills that need git use it.
+- `bin/repo-slug.sh` - gives the `~/.ai/<repo-name>/` slug of a git repo. The fish configuration
+  and the skills that need git use it. watchd has its own copy of the rules in `src/key.rs`: keep
+  the two the same.
 - `bin/ai-workspace.sh` - gives the `~/.ai/` slug of a folder: the repo slug, or the slug of a
   workspace outside git. `instructions-agents.md` and the other skills use it.
 - `bin/dotfiles.sh` - the only script that knows about the chezmoi dotfiles. It tells if chezmoi
@@ -103,8 +104,9 @@ folder in `integrations/`.
   hook use it.
 - `watchd/` - one Rust program, `watchd`, with the daemon (one process for each user), the forge
   checks, and the client commands. `watchd/build.sh` builds it and installs it to
-  `~/.local/bin/watchd`. The skills and the watch rules use it.
-  `watchd/integrations/` has the Claude Code plugin, the herdr plugin, and the Rex watch pane.
+  `~/.local/bin/watchd`. The skills use it. `watchd/references/` has the watch rules: the shared
+  rules, the forge file, and one role file for each watch role. `watchd/integrations/` has the
+  Claude Code plugin, the herdr plugin, and the Rex watch pane.
 - `workflow/workflow.md` - the workflow rules: kinds, phases, sizes, and the pipeline from the spec
   to the PR draft. `instructions-agents.md` and the first prompt of `/work` tell the agent to read
   it.
@@ -117,9 +119,6 @@ folder in `integrations/`.
 - `bin/watch/watch-lib.sh` - the sleep, wake, and network rules of `skills/hub/hub-retry.sh`.
 - `references/` - the rules that two or more skills read by absolute path
   (`~/.config/agents/references/...`). The installers do not make symlinks for them.
-- `references/watch/` - the watch rules. `common.md` contains the shared rules. A forge file
-  (`gitlab.md`) contains the commands of a forge. Each watch role has one role file with its
-  events and actions.
 - `evals/` - the shared eval code: `harness.py` (run, isolation, timing, common checks),
   `compare.py`, `snapshot.sh`, `fixture-lib.sh`. An eval run loads `instructions-agents.md` and
   only the skills in the `skills` list of `evals.json`. The default list is `skill_name`. The run
@@ -142,13 +141,12 @@ scripts, the scripts have no `--help`, no prompts, and no color.
   records.
 - The exit codes are 0 and 1. If a skill must act on a different code, use a code from the shared
   list: 2 not found, 3 ambiguous, 4 missing dependency, auth, or multiplexer, 5 network, 6 timeout.
-  These scripts give some codes a different meaning:
-  - `watchd check`: 4 network, 5 permanent error.
+  These scripts give some codes a different meaning (for `watchd`, see
+  [watchd/README.md](watchd/README.md#development)):
   - `skills/draft-ticket/ticket-id-rename.sh`: 2 the branches are pushed, 3 the restack failed.
   - `integrations/claude-code/start-claude`: 2 bad arguments.
   - `integrations/claude-code/agent.sh`: 2 usage error, 3 the agent has no such action.
   - `install-skills.sh`: 2 no agent name, an unknown set, or not in a main worktree.
-  - `watchd/integrations/claude-code/wait.sh`: 2 wake Claude (the `asyncRewake` code).
 - Before a script rewrites commits, it saves a backup ref. If a conflict or a failure occurs, the
   script resets to the backup and does not leave a partial rebase.
 
@@ -163,9 +161,7 @@ support the macOS `/bin/bash` 3.2. Exception: `bin/mux.sh`, `bin/mux/*.sh` and
   `bash <file>`.
 - After a change, do only the tests of the changed scripts. Use the default bash.
 - Each test file uses its own temporary folder. Start independent test files at the same time.
-- The tests of `watchd` are `cargo` tests: the unit tests in `watchd/src/`, the forge and daemon
-  tests in `watchd/tests/`. Start them with `watchd/test.sh`, which starts all test binaries at the
-  same time and takes about 45 seconds. A test binary starts one test daemon at a time.
+- The tests of `watchd` are in [watchd/README.md](watchd/README.md#development).
 
 ## Editing conventions
 

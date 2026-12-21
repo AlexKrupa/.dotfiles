@@ -34,8 +34,8 @@ Use Opus with `--effort medium`, the usual setup for PR work.
 setup, track, sync, restack, squash). They have no `repo_unchanged` check. Their `state_*` checks
 test the branch state.
 
-The `watch-*` evals test the `mine` watch rules of `references/watch/author.md`. Each prompt has the
-output of one watch result. Each fixture has a forge file with fake commands in `<repo>.host/`. They
+The `watch-*` evals test the `mine` watch rules of `watchd/references/author.md`. Each prompt has
+the output of one watch result. Each fixture has a forge file with fake commands in `<repo>.host/`. They
 have `"common": false`, because they write no PR file. `watch-lint` and `watch-obvious-fix` change
 the fixture repo on purpose.
 
