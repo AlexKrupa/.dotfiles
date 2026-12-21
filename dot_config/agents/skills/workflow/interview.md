@@ -14,10 +14,9 @@ The rules of `refine`, `diagnose`, and `probe` for the decisions of the user.
   - A round has each open decision whose prerequisites are settled. A decision that depends on an
     open decision waits for a later round. A hard decision can have a round of its own: then the
     other decisions wait. After the replies, find the decisions that they open.
-  - Each statement says what you will do, with a short reason and the alternatives. Pick a default
-    for each decision, also for a decision that is a matter of the user's taste.
-  - Show more than one approach only if they are comparable. Else, give one approach and its
-    reason.
+  - Each statement says what you will do and gives a short reason. Pick a default for each
+    decision, also for a decision that is a matter of the user's taste.
+  - Add only the alternatives that are comparable with the statement.
   - Put the large decisions first, and the decisions that build on them after them.
 - Read the user's reply with these rules:
   - Each decision before the last number in the reply is accepted, unless the reply changes it.
