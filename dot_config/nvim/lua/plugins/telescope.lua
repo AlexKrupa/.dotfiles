@@ -71,8 +71,59 @@ return {
         },
       }
 
+      -- 0: name equals the query, with or without extension. 1: name starts with it.
+      -- 2: name contains it. 3: other matches. The name is the text after the last `/`.
+      local function name_tier(query, ordinal)
+        local name = ordinal:match '[^/]*$'
+        if not query:match '%u' then
+          name = name:lower()
+        end
+        if name == query or name:match '^(.+)%.[^.]*$' == query then
+          return 0
+        end
+        local start = name:find(query, 1, true)
+        if start == 1 then
+          return 1
+        elseif start then
+          return 2
+        else
+          return 3
+        end
+      end
+
+      -- Telescope ranks lower scores first and filters negative ones. The original score
+      -- maps into [0, 1), so it orders matches only inside a tier.
+      local function with_name_tiers(sorter)
+        local score_match = sorter.scoring_function
+        sorter.scoring_function = function(self, prompt, ordinal, ...)
+          local score = score_match(self, prompt, ordinal, ...)
+          local query = vim.trim(prompt)
+          if score < 0 or query == '' then
+            return score
+          end
+          return name_tier(query, ordinal) + score / (score + 1)
+        end
+        return sorter
+      end
+
       pcall(require('telescope').load_extension, 'fzf')
       pcall(require('telescope').load_extension, 'ui-select')
+
+      local values = require('telescope.config').values
+      local file_sorter, generic_sorter = values.file_sorter, values.generic_sorter
+      values.file_sorter = function(opts)
+        return with_name_tiers(file_sorter(opts))
+      end
+      values.generic_sorter = function(opts)
+        return with_name_tiers(generic_sorter(opts))
+      end
+
+      -- The frecency picker has no sorter option, so this replaces its internal module
+      -- before the extension loads it.
+      local substr_matcher = require 'frecency.substr_matcher'
+      package.loaded['frecency.substr_matcher'] = function()
+        return with_name_tiers(substr_matcher())
+      end
       pcall(require('telescope').load_extension, 'frecency')
 
       local builtin = require 'telescope.builtin'
