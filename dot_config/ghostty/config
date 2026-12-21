@@ -17,12 +17,14 @@ window-theme = auto
 window-width = 9999
 window-height = 9999
 
-font-size = 13
+font-size = 14
 font-family = JetBrainsMono Nerd Font
 # Fallback font
 font-family = Apple Symbols
 # Disable ligatures
 font-feature = -calt, -liga, -dlig
+# Line spacing
+adjust-cell-height = 10%
 bold-color = bright
 
 mouse-hide-while-typing = true
