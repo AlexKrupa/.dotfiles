@@ -1,17 +1,37 @@
 # Interview rules
 
-The rules of `refine`, `diagnose`, and `probe` for questions to the user.
+The rules of `refine`, `diagnose`, and `probe` for the decisions of the user.
 
 - Facts are your job. Read the code, the docs, and the history, or run a command, before you ask.
   Look them up yourself, not with a subagent, so that the facts stay in this conversation.
   Decisions are the user's job.
-- Ask about a decision if the user would notice the result later: behavior, scope, a public
-  interface, a data format, or something that is costly to undo. Make the other decisions yourself.
-- Ask in rounds. A round has each open decision whose prerequisites are settled. A question that
-  depends on an unanswered question waits for a later round. A hard question can have a round of
-  its own: then the other questions wait. After the answers, find the questions that they open.
-- Give a recommendation with each question, and options if there are any.
-- Show more than one approach only if they are comparable. Else, give one approach and its reason.
+- If the user can notice the result of a decision later, raise the decision. Examples: behavior,
+  scope, a public interface, a data format, or something that is costly to undo. Make the other
+  decisions yourself.
+- Leave out decisions that keep the current behavior.
+- Present the decisions in rounds. A round is one message with decision statements. Use the layout
+  of decision statements in `brief.md`.
+  - A round has each open decision whose prerequisites are settled. A decision that depends on an
+    open decision waits for a later round. A hard decision can have a round of its own: then the
+    other decisions wait. After the replies, find the decisions that they open.
+  - Each statement says what you will do, with a short reason and the alternatives. Pick a default
+    for each decision, also for a decision that is a matter of the user's taste.
+  - Show more than one approach only if they are comparable. Else, give one approach and its
+    reason.
+  - Put the large decisions first, and the decisions that build on them after them.
+- Read the user's reply with these rules:
+  - Each decision before the last number in the reply is accepted, unless the reply changes it.
+  - A number with a letter, for example `3B`, replaces decision 3 with its alternative B.
+  - Free text on a number changes that decision as the text says.
+  - Each decision after the last number in the reply is unread. It comes back in the next round.
+  - `ok` accepts all open decisions of the round. `rest ok` accepts all open decisions that the
+    reply does not mention.
+  - Examples for a round with decisions 1 to 6: `3B` accepts 1 and 2, replaces 3, and brings back
+    4 to 6. `3B 5A` accepts 1, 2, and 4, replaces 3 and 5, and brings back 6. `3B, rest ok`
+    accepts all except 3, which it replaces.
+- After each reply, start your message with one line that says how you read the reply: which
+  decisions are accepted, replaced, or still open.
+- A decision that comes back in a later round is updated for the alternatives that the user picked.
 - Make terms exact. If the user uses a vague term, or a term that can mean more than one thing in
   the code, ask which meaning. If the repo has `GLOSSARY.md`, compare the terms with it. Do not
   edit it during the interview.
@@ -21,7 +41,7 @@ The rules of `refine`, `diagnose`, and `probe` for questions to the user.
   cases that test the limits of each decision, for example "two syncs start at the same time".
 - Answer the user's questions before you continue. A question is not an approval.
 - Stop when every decision is settled and nothing is assumed silently. If the request already
-  settles everything, ask nothing and go to the summary.
+  settles everything, present no round and go to the summary.
 
 End with one summary in the chat. The summary has the decisions that you made for the user, so that
 they can correct them. It lists each term that got an exact meaning, and says which terms are new

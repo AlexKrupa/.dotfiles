@@ -62,6 +62,23 @@ final reply. When you finish, lead with the outcome: your first sentence answers
   - Option order: do not put the recommended option first. Choose its letter at random for each
     question, so that over many questions each letter has the recommended option equally often.
     This rule overrides the "first option" rule of the `AskUserQuestion` tool.
+  - Q/R questions are for questions outside interview rounds, for example a blocker during
+    `implement`, or a question with no default that you can pick, such as a missing fact.
+- Decision statements in interview rounds:
+  - A numbered line with the statement in bold: what you will do.
+  - Below it, a blockquote with the reason on the first line and one alternative on each next line.
+    End each line except the last with a `\` hard break. No "Why:" label.
+  - Alternatives get letters in a fixed order: `3A`, `3B`, `3C`. The random-letter rule of the
+    options does not apply: the statement is the pick, and no alternative is recommended.
+  - Example:
+
+    ```markdown
+    1. **The cache stores responses in `~/.cache/foo/`, one file for each URL.**
+    > This follows the XDG spec and survives a reboot.\
+    > 1A: one SQLite file.\
+    > 1B: memory only, cleared when the process ends.
+    ```
+
 - Changed files: if the reply created or changed files, list the paths at the bottom of the reply,
   directly above the next action. Do this after each change, also when an earlier reply has the
   path, for example when the user asks for changes to a draft. Write each path one time.
