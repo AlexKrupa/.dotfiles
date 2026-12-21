@@ -105,8 +105,15 @@ check "a plugin folder that is missing: FAILED line" \
 core=$(cd "$here/../.." && pwd)
 check "a skill in the group folder: a link with no group folder" "$core/skills/workflow/refine/" \
   "$(readlink "$CLAUDE_CONFIG_DIR/skills/refine")"
-check "a skill outside the group folder: a link" "$core/skills/work/" \
-  "$(readlink "$CLAUDE_CONFIG_DIR/skills/work")"
+check "a skill of watchd: a link" "$core/watchd/skills/watchd/" \
+  "$(readlink "$CLAUDE_CONFIG_DIR/skills/watchd")"
+ln -sfn "$core/skills/hub/" "$CLAUDE_CONFIG_DIR/skills/hub"
+ln -s "$core/watchd/skills/missing/" "$CLAUDE_CONFIG_DIR/skills/missing"
+"$here/install.sh" >/dev/null 2>&1
+check "a skill that moved into watchd: relinked" "$core/watchd/skills/hub/" \
+  "$(readlink "$CLAUDE_CONFIG_DIR/skills/hub")"
+check "a link into watchd with no source: removed" no \
+  "$([ -L "$CLAUDE_CONFIG_DIR/skills/missing" ] && echo yes || echo no)"
 ln -sfn "$core/skills/refine/" "$CLAUDE_CONFIG_DIR/skills/refine"
 "$here/install.sh" >/dev/null 2>&1
 check "a skill that moved into the group folder: relinked" "$core/skills/workflow/refine/" \

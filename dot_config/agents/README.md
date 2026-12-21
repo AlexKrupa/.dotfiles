@@ -33,7 +33,7 @@ The script makes these links:
   `instructions-agents.md`, the global instructions for all projects. It also imports
   `machine.md`, the dotfile rules of this machine. chezmoi makes `machine.md` from a template, with
   the `dotfilesEditable` answer of `chezmoi init`.
-- `skills/*/` and `skills/workflow/*/` -> `~/.claude/skills/`
+- `skills/*/`, `skills/workflow/*/`, and `watchd/skills/*/` -> `~/.claude/skills/`
 
 The script installs the plugins that have the value `true` in `enabledPlugins` of
 `~/.claude/settings.json`. Before that, it adds each marketplace of `extraKnownMarketplaces`. It
@@ -105,8 +105,9 @@ folder in `integrations/`.
   checks, and the client commands. `watchd/build.sh` builds it and installs it to
   `~/.local/bin/watchd`. The skills use it. `watchd/references/` has the watch rules: the shared
   rules, the forge file, and one role file for each watch role. `watchd/integrations/` has the
-  Claude Code plugin, the herdr plugin, and the Rex watch pane. `watchd/GLOSSARY.md` has the terms
-  of watchd, its skills, and its integrations.
+  Claude Code plugin, the herdr plugin, and the Rex watch pane. `watchd/skills/` has the `watchd`,
+  `hub`, and `work` skills. The daemon runs the scripts of `hub` and `work`. `watchd/GLOSSARY.md`
+  has the terms of watchd, its skills, and its integrations.
 - `workflow/workflow.md` - the workflow rules: kinds, phases, sizes, and the pipeline from the spec
   to the PR draft. `instructions-agents.md` and the first prompt of `/work` tell the agent to read
   it.
@@ -116,7 +117,7 @@ folder in `integrations/`.
   implementation subagents (`execution.md`), and optional scripts for the plan progress
   (`progress.sh`) and the open findings (`open-findings.sh`). The `workflow.adapter` key of the
   watchd config has the name of the active folder. See `workflow/README.md`.
-- `bin/watch/watch-lib.sh` - the sleep, wake, and network rules of `skills/hub/hub-retry.sh`.
+- `bin/watch/watch-lib.sh` - the sleep, wake, and network rules of `watchd/skills/hub/hub-retry.sh`.
 - `references/` - the rules that two or more skills read by absolute path
   (`~/.config/agents/references/...`). The installers do not make symlinks for them.
 - `evals/` - the shared eval code: `harness.py` (run, isolation, timing, common checks),
@@ -128,8 +129,8 @@ folder in `integrations/`.
 
 ## Scripts
 
-The skills call the scripts in `bin/` and `skills/<name>/`. Because persons do not start these
-scripts, the scripts have no `--help`, no prompts, and no color.
+The skills call the scripts in `bin/`, `skills/<name>/`, and `watchd/skills/<name>/`. Because
+persons do not start these scripts, the scripts have no `--help`, no prompts, and no color.
 
 - The header comment is the interface. It contains the `# Usage:` lines, the function of the
   script, the data that it writes (or "Writes nothing"), the output format, and the exit codes.

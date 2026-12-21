@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: integrations/claude-code/install.sh
-# Links CLAUDE.md of this folder to ~/.claude/CLAUDE.md, and the skills/*/ and skills/workflow/*/ of
-# the core into ~/.claude/skills/ with no group folder. Installs the plugins that
+# Links CLAUDE.md of this folder to ~/.claude/CLAUDE.md, and the skills/*/, skills/workflow/*/, and
+# watchd/skills/*/ of the core into ~/.claude/skills/ with no group folder. Installs the plugins that
 # ~/.claude/settings.json enables, from the marketplaces that it declares. Prints the status of each
 # entry (see README.md, section Sync). If claude is not on PATH, prints a skip line and does nothing.
 # Exit codes: 0 ok or skipped, 1 error or a failed plugin install.
@@ -46,6 +46,11 @@ else
   add_entry "CLAUDE.md" "NEW" "$(tilde_path "$source")"
 fi
 
+# A link into a skill folder of the core is a managed link.
+managed_link() {
+  [[ "$1" == "$core/skills/"* || "$1" == "$core/watchd/skills/"* ]]
+}
+
 # link_skills <glob>...: a match with no SKILL.md is a group folder and gets no link.
 link_skills() {
   local globs=("${@/#/$core/}")
@@ -62,7 +67,7 @@ link_skills() {
 
     if [ -L "$target" ] && [ "$(readlink "$target")" = "$src" ]; then
       add_entry "skills/$base" "linked" "$(tilde_path "$src")"
-    elif [ -L "$target" ] && [[ "$(readlink "$target")" == "$core/skills/"* ]]; then
+    elif [ -L "$target" ] && managed_link "$(readlink "$target")"; then
       ln -sfn "$src" "$target"
       add_entry "skills/$base" "relinked" "$(tilde_path "$src")"
     elif [ -e "$target" ] || [ -L "$target" ]; then
@@ -81,7 +86,7 @@ link_skills() {
     if [ -L "$entry" ]; then
       local link_target="$(readlink "$entry")"
       # A link into the core with no source entry is a stale managed link.
-      if [[ "$link_target" == "$core/skills/"* ]]; then
+      if managed_link "$link_target"; then
         rm "$entry"
         add_entry "skills/$base" "removed" "$(tilde_path "$link_target") (was stale)"
       else
@@ -93,7 +98,7 @@ link_skills() {
   done
 }
 
-link_skills "skills/*/" "skills/workflow/*/"
+link_skills "skills/*/" "skills/workflow/*/" "watchd/skills/*/"
 
 # Prints the source folder of a plugin from a directory marketplace with a relative plugin source.
 # Prints nothing for any other plugin.
