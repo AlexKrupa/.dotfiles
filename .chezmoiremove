@@ -36,3 +36,5 @@
 .config/agents/bin/watch/notify.jq
 .config/agents/bin/watch/notify.json
 .config/agents/watchd/lib/notify/notify.json
+.config/agents/skills/hub
+.config/agents/skills/work
