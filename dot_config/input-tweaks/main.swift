@@ -6,6 +6,12 @@ let browserBundleIdentifiers: Set<String> = [
     "com.microsoft.edgemac",
 ]
 let fingerCount = 3
+enum ClickSource {
+    case gesture
+    case raw
+}
+// Decides which finger count turns a click into a middle click. The log has both counts.
+let clickSource = ClickSource.gesture
 // Fraction of the trackpad height
 let swipeDistance: CGFloat = 0.1
 // NSEventType.gesture and NSEventType.systemDefined have no CGEventType case
@@ -37,6 +43,7 @@ struct Press {
     let touchCountAtDown: Int
     let restingCountAtDown: Int
     let gestureAgeMilliseconds: Double
+    let contactsAtDown: [RawContact]
     var maxTouchCount: Int
     // Counts all touches, also the touches that the touching filter drops
     var maxRawTouchCount: Int
@@ -81,7 +88,10 @@ func format(_ milliseconds: Double) -> String {
 
 func logPress(_ press: Press) {
     let reachedFingerCount = press.maxTouchCount >= fingerCount
-    guard press.button != "left" || reachedFingerCount else { return }
+    let pathsDiffer =
+        (press.touchCountAtDown == fingerCount) != (press.contactsAtDown.count == fingerCount)
+    guard press.button != "left" || reachedFingerCount || pathsDiffer else { return }
+    let peakContacts = RawTouches.peakContacts
     let verdict = press.button != "middle" && reachedFingerCount ? "SUSPECT" : "ok"
     let fingerCountDelay = press.fingerCountDelayMilliseconds.map(format) ?? "-"
     let duration = press.durationMilliseconds.map(format) ?? "-"
@@ -92,6 +102,9 @@ func logPress(_ press: Press) {
             + " maxTouches=\(press.maxTouchCount) reached\(fingerCount)After=\(fingerCountDelay)"
             + " duration=\(duration) maxRawTouches=\(press.maxRawTouchCount)"
             + " maxResting=\(press.maxRestingCount) phases=\(press.phases.sorted().joined(separator: ","))"
+            + " paths=\(pathsDiffer ? "differ" : "agree")"
+            + " contactsAtDown=\(press.contactsAtDown.count)\(press.contactsAtDown)"
+            + " maxContacts=\(peakContacts.count)\(peakContacts)"
     )
 }
 
@@ -187,19 +200,28 @@ func convertToMiddleButton(_ event: CGEvent, type: CGEventType) {
     event.setIntegerValueField(.mouseEventButtonNumber, value: Int64(CGMouseButton.center.rawValue))
 }
 
+func clickFingerCount() -> Int {
+    switch clickSource {
+    case .gesture: touchCount
+    case .raw: RawTouches.contacts.count
+    }
+}
+
 func handleMouse(_ type: CGEventType, _ event: CGEvent) {
     switch type {
     // macOS often reports a 3 finger click as a right click
     case .leftMouseDown, .rightMouseDown:
-        middleButtonDown = touchCount == fingerCount
+        middleButtonDown = clickFingerCount() == fingerCount
         if middleButtonDown { convertToMiddleButton(event, type: .otherMouseDown) }
         flushPress()
+        RawTouches.resetPeak()
         press = Press(
             button: middleButtonDown ? "middle" : type == .rightMouseDown ? "right" : "left",
             downNanoseconds: uptimeNanoseconds(),
             touchCountAtDown: touchCount,
             restingCountAtDown: restingCount,
             gestureAgeMilliseconds: millisecondsSince(lastGestureNanoseconds),
+            contactsAtDown: RawTouches.contacts,
             maxTouchCount: touchCount,
             maxRawTouchCount: touchCount,
             maxRestingCount: restingCount
@@ -290,5 +312,6 @@ guard let tap = CGEvent.tapCreate(
     exit(1)
 }
 eventTap = tap
+RawTouches.start()
 CFRunLoopAddSource(CFRunLoopGetCurrent(), CFMachPortCreateRunLoopSource(nil, tap, 0), .commonModes)
 CFRunLoopRun()

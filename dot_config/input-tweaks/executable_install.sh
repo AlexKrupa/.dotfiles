@@ -12,9 +12,9 @@ domain=gui/$(id -u)
 # macOS keeps the Accessibility permission across rebuilds only for a certificate signature.
 # An ad-hoc signature changes with each build.
 certificate="Local Code Signing"
-if [[ main.swift -nt $binary ]]; then
+if [[ ! -e $binary || -n $(find . -name "*.swift" -newer "$binary") ]]; then
     mkdir -p "$(dirname "$binary")"
-    swiftc -O main.swift -o "$binary"
+    swiftc -O ./*.swift -o "$binary"
     codesign --force -s "$certificate" -i "$name" "$binary"
     echo "Built $binary. If macOS asks for permission, give it, then run install.sh again."
 fi
