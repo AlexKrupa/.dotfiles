@@ -87,9 +87,14 @@ When my message starts with one of these phrases, do the action. Then read the r
   branches.
 - Never open, publish, or merge a PR or MR, unless I ask. With git-spice, push with
   `submit --update-only` or `submit --no-publish`.
-- Before each `submit`, run `git-spice repo sync --no-prompt` and
-  `git-spice stack restack --no-prompt`. Other sessions move the shared local trunk, and git-spice
-  does not submit a branch that needs a restack.
+- Before each `submit`, run `~/.config/agents/bin/git-stack-sync.sh restack`. It syncs the repo and
+  restacks the full stack, also the other branches of a fork. Other sessions move the shared local
+  trunk, and git-spice does not submit a branch that needs a restack.
+- To update the open PRs of a stack, run `~/.config/agents/bin/git-stack-sync.sh submit`. It pushes
+  the full stack and opens no PR.
+- If the script exits 2, a branch of the stack is checked out in another worktree. Do not push. Tell
+  me the branch and the path. Suggest: finish the work there, detach its HEAD or remove the
+  worktree, then continue the branch in this worktree. Do not change the other worktree.
 
 ### Memory
 

@@ -77,15 +77,20 @@ cleanup line. If the command fails, skip the git-spice commands as above.
 Then run:
 
 ```sh
-git-spice repo sync --no-prompt
-git-spice stack restack --no-prompt
+~/.config/agents/bin/git-stack-sync.sh restack
 ```
 
-`repo sync` pulls mainline and deletes the local branches whose PRs are merged. If it fails, for
-example with no network, continue, and tell it in the cleanup line. `stack restack` rebases each
-branch of the stack on its base. For a branch with no stack, it rebases only that branch. If it
-stops on a conflict, do "Restack conflicts". If it fails for another cause, stop and show its
-output.
+The script runs `git-spice repo sync`, which pulls mainline and deletes the local branches whose PRs
+are merged. If the script warns that the sync failed, for example with no network, continue, and
+tell it in the cleanup line. Then it rebases each branch of the stack on its base, also the other
+branches of a fork. For a branch with no stack, it rebases only that branch. Exit codes:
+
+- `0`: continue.
+- `1`: stop and show its output.
+- `2`: a branch of the stack is checked out in another worktree. The script did not restack, and it
+  prints `<branch> <path>` for each of these branches. Continue with no restack. Do not push, and do
+  not change the other worktree. Put each branch and its path under "Needs you" in the reply.
+- `3`: a conflict. Do "Restack conflicts".
 
 #### Restack conflicts
 
@@ -98,6 +103,8 @@ output.
   show the command and the error. Name the resolved files in the cleanup line.
 - Else run `git-spice rebase abort --no-prompt` and stop. Name the files of the conflict. The user
   decides how to resolve it.
+- After the last `rebase continue` or the abort, check out the branch that the script named:
+  `git-spice branch checkout <branch> --no-prompt`.
 
 Then run `git-spice log short --json --no-prompt` again. `repo sync` can delete the lower branch and
 move the current branch onto mainline, which makes the first output out of date.
@@ -322,6 +329,8 @@ Sections, in this order:
      for example a refactor and a behavior change, or two independent features. Use this test, not
      the line count. A mechanical refactor of many files is not a reason to split. Suggest
      `git-spice branch split`.
+   - ⚠️ Needs you: each branch of the stack in another worktree, with its path. Suggest: finish the
+     work there, detach its HEAD or remove the worktree, then continue the branch in this worktree.
    - 🚧 Draft suggestion: the description has high-impact changes, or the diff has high-risk code
      (concurrency, security, data migration).
    - 🧪 Manual check: a user-visible change, and no source tells how it was tested. Give the test
