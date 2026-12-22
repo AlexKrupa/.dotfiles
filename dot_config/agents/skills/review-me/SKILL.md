@@ -25,6 +25,9 @@ each squash.
 Auto mode is on when the caller asks for it, for example the review subagent of the workflow. A
 direct `/review-me` call is standalone mode.
 
+In auto mode, show no prompt (loop step 4). Leave the ask-first items open in the review file and
+report them in the final reply. The caller asks the user.
+
 ## Stack mode
 
 Stack mode reviews a whole git-spice stack in one audit, and moves each fix into the branch that
@@ -218,6 +221,9 @@ Review guide:
 Needs decision:
 
 - **H2** `<file>:<line>` - <title>
+
+Existing problems:
+
 - **E1** `<file>:<line>` - <the problem in at most 10 words>
 
 Auto-fixed: <N> (<C> critical, <H> high, <M> medium, <L> low)
@@ -235,6 +241,10 @@ Skipped:
 
 Copy the Boundary changes blocks and the Structure changes diagram as they are. Omit a block that
 the review file does not have.
+
+"Needs decision:" and its count N have only findings. Existing problems do not change the verdict:
+with no open finding to decide, it is "ready to push". List each existing problem that is not fixed
+under "Existing problems:".
 
 The `Auto-fixed:` line counts all `✅ fixed` findings and existing problems of the review file. Write
 a "Check these fixes:" item for each `critical` and `high` fix, and for each fix that changes
