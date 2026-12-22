@@ -175,4 +175,26 @@ run submit; code=$?
 check "open rebase: exit 1" 1 "$code"
 check "open rebase: message" "git-stack-sync: A rebase is in progress." "$(cat "$tmp/err")"
 
+new_fork dirty
+commit_on 2 5.txt conflict
+git -C "$repo" switch -q 5
+printf 'edit\n' >"$repo/5.txt"
+echo 'touch "'"$tmp"'/synced"' >"$tmp/sync"
+before="$(heads)"
+run restack; code=$?
+check "uncommitted changes: exit 1" 1 "$code"
+check "uncommitted changes: files" "git-stack-sync: Uncommitted changes. Commit or stash them first:
+ M 5.txt" "$(cat "$tmp/err")"
+check "uncommitted changes: no sync" no "$([ -e "$tmp/synced" ] && echo yes || echo no)"
+check "uncommitted changes: no change" "$before" "$(heads)"
+check "uncommitted changes: 5 is checked out" 5 "$(current)"
+
+new_fork untracked
+commit_on 3 new.txt new
+git -C "$repo" switch -q 5
+printf 'x\n' >"$repo/untracked.txt"
+run restack; code=$?
+check "untracked file: exit 0" 0 "$code"
+check "untracked file: all branches restacked" "" "$(not_restacked "${fork_pairs[@]}")"
+
 exit "$fail"

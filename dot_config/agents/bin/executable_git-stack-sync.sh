@@ -3,6 +3,7 @@
 # Works on the full git-spice stack of the current branch: the lowest branch above the trunk and all
 # branches above it, also the other branches of a fork.
 #   restack: `git-spice repo sync`, then a restack of the stack. A failed sync is a warning.
+#     Needs no uncommitted changes in tracked files.
 #   submit: push the branches of the stack that have an open PR. Opens no PR.
 # On the trunk or a detached HEAD, the stack is the only stack of the repo. With several, the script
 # lists them and stops: check out a branch of the correct stack, and run it again.
@@ -37,6 +38,12 @@ is_rebasing() {
   [ -d "$(git rev-parse --git-path rebase-merge)" ] || [ -d "$(git rev-parse --git-path rebase-apply)" ]
 }
 ! is_rebasing || die "A rebase is in progress."
+# git-spice stashes the changes. If they then conflict, it stops on a branch that is not the first.
+if [ "$command" = restack ]; then
+  changes="$(git status --porcelain --untracked-files=no)"
+  [ -z "$changes" ] || die "Uncommitted changes. Commit or stash them first:
+$changes"
+fi
 
 read_branches() { branches="$(git-spice log short --all --json --no-cr-status --no-prompt)"; }
 field() { jq -r --arg b "$1" "select(.name == \$b) | $2" <<< "$branches"; }
