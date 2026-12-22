@@ -5,7 +5,8 @@
 # The author is the majority author of the range (<parent-ref>..HEAD), or the current user when
 # the range has no commits.
 # Records the path as the review artifact of the work with `watchd artifact`. The record is
-# optional: a failure, or no watchd, gives no output and does not change the exit code.
+# optional: a failure, no watchd, or no answer in 2 seconds gives no output and does not change the
+# exit code.
 # Exit codes: 0 ok, 1 no range argument.
 set -euo pipefail
 
@@ -32,5 +33,6 @@ mkdir -p "$dir"
 [ -z "$prefix" ] || prefix="$(slugify "$prefix")-"
 path="$dir/$date_prefix-$prefix$branch_slug-$author_slug.md"
 
-watchd artifact review "$path" >/dev/null 2>&1 || true
+# macOS has no `timeout`. The braces also hide the message of bash about the signal.
+{ perl -e 'alarm 2; exec @ARGV' watchd artifact review "$path" || true; } >/dev/null 2>&1
 printf '%s\n' "$path"
