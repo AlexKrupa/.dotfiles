@@ -15,7 +15,6 @@ brew "bat" # cat alternative with syntax highlighting
 brew "age" # file encryption
 brew "atuin" # persistent shell history
 brew "bandwhich" # network monitor, requires sudo
-# brew "static-var/tap/build-brief" # build output summarizer
 brew "chezmoi" # dotfiles management
 brew "colima" # containers
 brew "coreutils" # for gnu date
@@ -40,15 +39,13 @@ brew "git-spice" # git stack
 brew "gh" # GitHub
 brew "github-keygen"
 brew "gitleaks" # secret scanner
-# brew "glab" # GitLab
+brew "glab" # GitLab
 brew "gnupg" # "openssl"
 brew "grc" # command output colorizer
 # brew "gum" # easy CLI tools
 brew "herdr" # multiplexer with agents
-# brew "httpie" # HTTP client, curl alternative
 brew "htop" # system monitor
 brew "imagemagick" # image converter / compressor
-# brew "jira-cli"
 brew "jless" # JSON viewer
 brew 'jq' # grep for JSON
 brew 'jqp' # jq TUI
@@ -73,9 +70,7 @@ brew "slides" # markdown slides, terminal presentation
 brew "starship" # shell prompt
 # brew "tailscale"
 brew "tlrc" # tldr - docs, manpages alternative
-# brew "tmux"
 brew "tokei" # project metric counter (e.g. LOC, complexity)
-# brew "tpm" # tmux plugin manager
 brew "tree-sitter"
 brew "tree-sitter-cli" # used by NeoVim
 brew "tuicr" # TUI code review
@@ -150,14 +145,12 @@ cask "claude-code@latest" # AI coding agent
 # cask "cyberduck" # FTP client
 # cask "discord"
 # cask "hammerspoon" # key remapping without root, for the work machine # restart-on-upgrade: Hammerspoon:org.hammerspoon.Hammerspoon
-# cask "espanso" # text expander # restart-on-upgrade: Espanso:com.federicoterzi.espanso
 # cask "handbrake-app" # video converter / compressor
 # cask "handy" # speech-to-text # restart-on-upgrade: Handy:com.pais.handy
 cask "ghostty" # terminal emulator
 # cask "google-drive"
 cask "google-chrome" # prompt-on-upgrade: Google Chrome:com.google.Chrome
 cask "grandperspective" # disk space visualizer
-# cask "finetune" # audio volume control
 cask "firefox" # prompt-on-upgrade: firefox:org.mozilla.firefox
 cask "fluidvoice" # speech-to-text # restart-on-upgrade: FluidVoice:com.FluidApp.app
 # cask "iina" # video player
@@ -185,11 +178,9 @@ cask "shottr" # screenshot tool
 # cask "stats" # system monitor in the menu bar
 cask "sublime-text" # text editor
 # cask "table-tool" # CSV editor
-# cask "thaw" # hide menu bar icons # restart-on-upgrade: Thaw:com.stonerl.Thaw
 cask "the-unarchiver" # unzip
 # cask "visual-studio-code"
 # cask "vlc" # video player
-# cask "vorssaint" # macOS utils
 
 # fonts
 cask "font-hack"
