@@ -11,7 +11,7 @@ enum ClickSource {
     case raw
 }
 // Decides which finger count turns a click into a middle click. The log has both counts.
-let clickSource = ClickSource.gesture
+let clickSource = ClickSource.raw
 // Fraction of the trackpad height
 let swipeDistance: CGFloat = 0.1
 // NSEventType.gesture and NSEventType.systemDefined have no CGEventType case

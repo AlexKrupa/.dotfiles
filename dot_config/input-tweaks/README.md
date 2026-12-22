@@ -22,8 +22,8 @@ Two paths count the fingers of a click. `clickSource` in `main.swift` selects th
 
 | Path | Source | Counts |
 | --- | --- | --- |
-| `.gesture` (default) | Gesture events | Touches that macOS reports as touching |
-| `.raw` | `RawTouches.swift`, private `MultitouchSupport` framework | All contacts, also hovering or lifting fingers and palms |
+| `.gesture` | Gesture events | Touches that macOS reports as touching |
+| `.raw` (default) | `RawTouches.swift`, private `MultitouchSupport` framework | All contacts, also hovering or lifting fingers and palms |
 
 The log `/tmp/local.input-tweaks.log` has the counts of both paths for each logged click.
 `paths=differ` marks a click where only one path counted 3 fingers.
