@@ -28,10 +28,8 @@ write.
 
 `watchd/src/server.rs:135`
 
-You say "stop watch" in a review worktree. The agent runs `watchd unwatch`, and the command reports
-success.
-
-The review watch keeps running, because the command looks only for an author watch.
+You say "stop watch" in a review worktree. The command reports success, but the review watch keeps
+running. `unwatch` looks only for an author watch.
 
 ```diff
 - store.unwatch(author_key)
@@ -95,7 +93,7 @@ The review watch keeps running, because the command looks only for an author wat
   problems, Metadata. Leave out a section with no content, except Findings.
 - Each fact is in one section. Other sections cite only the id.
 - A blank line separates headings, paragraphs, visuals, and list items longer than one line. A
-  paragraph has at most 2 sentences.
+  paragraph has at most 2 sentences, and the problem of a finding at most 3.
 - The file has no notes such as "checked, is correct", and no small differences from the plan.
 
 ## Verdict and counts
@@ -139,8 +137,8 @@ A block for each finding with these statuses, in the order of the table:
 A full block has, in this order:
 
 1. The heading `### <id> - <title>` and the full path with the line.
-2. The problem as a concrete case: what someone does, and what goes wrong. At most 2 paragraphs of 2
-   short sentences.
+2. The problem as a concrete case: what someone does, and what goes wrong. One paragraph of at most
+   3 short sentences. Leave out side effects that the reader does not need to understand the problem.
 3. Optional: one visual, only if it makes the problem or the fix easier to understand. It is a
    simple diff, code snippet (at most 10 lines), or diagram.
 4. `**Fix:**` in 1-2 sentences.
