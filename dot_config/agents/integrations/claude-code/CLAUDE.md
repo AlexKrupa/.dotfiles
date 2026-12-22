@@ -20,3 +20,8 @@ workflow.
 ## Mining
 
 The local agent instruction file of the repo is `CLAUDE.local.md`.
+
+## Markdown line length
+
+A hook wraps the prose of each changed Markdown file at 100 characters, at the end of the turn and
+before a commit. Do not check or fix the line length yourself, and do not report it.

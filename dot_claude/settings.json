@@ -120,6 +120,14 @@
     "claude-opus-4-7",
     "claude-opus-4-6[1m]"
   ],
+  "skillOverrides": {
+    "codebase-design": "user-invocable-only",
+    "diagnosing-bugs": "user-invocable-only",
+    "domain-modeling": "user-invocable-only",
+    "grilling": "user-invocable-only",
+    "research": "user-invocable-only",
+    "tdd": "user-invocable-only"
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -128,6 +136,11 @@
           {
             "type": "command",
             "command": "~/.claude/hooks/guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/md-wrap.sh commit",
+            "timeout": 60
           }
         ]
       },
@@ -137,6 +150,28 @@
           {
             "type": "command",
             "command": "~/.claude/hooks/guard-edit.sh"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/md-wrap.sh record"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/md-wrap.sh flush",
+            "timeout": 60
           }
         ]
       }
@@ -176,14 +211,6 @@
     "baseRef": "fresh"
   },
   "enableArtifact": false,
-  "skillOverrides": {
-    "codebase-design": "user-invocable-only",
-    "diagnosing-bugs": "user-invocable-only",
-    "domain-modeling": "user-invocable-only",
-    "grilling": "user-invocable-only",
-    "research": "user-invocable-only",
-    "tdd": "user-invocable-only"
-  },
   "enabledPlugins": {
     "android-cli@android-cli-plugin": false,
     "cc-plugin-telemetry@builtin": false,
@@ -304,5 +331,15 @@
   "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
   "skipAutoPermissionPrompt": true,
+  "autoMode": {
+    "environment": [
+      "### Org-wide",
+      "**Repository visibility**: not queryable (no git remotes found in this repo — this is a dotfiles config directory, not a tracked git repo); assume private per fallback",
+      "### User-specific",
+      "**Primary use of Claude Code**: personal dotfiles / Claude Code configuration management (~/.claude)",
+      "**Trusted repo**: ~/.claude (no remotes configured; no tracked files found)",
+      "**Org-specific CLIs**: chezmoi (dotfiles manager, 11×), herdr, npx — used routinely in this environment"
+    ]
+  },
   "autoConnectIde": false
 }
