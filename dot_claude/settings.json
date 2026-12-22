@@ -288,6 +288,7 @@
   "pluginConfigs": {
     "prismantis@local-pins": {
       "options": {
+        "diagramOpen": true,
         "theme": "dracula",
         "promptStyle": "wide",
         "replyStyle": "auto",
