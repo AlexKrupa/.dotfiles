@@ -4,6 +4,8 @@
 # ~/.ai/<repo>/reviews/<date>-[<prefix>-]<branch>-<author>.md, and creates its parent dir.
 # The author is the majority author of the range (<parent-ref>..HEAD), or the current user when
 # the range has no commits.
+# Records the path as the review artifact of the work with `watchd artifact`. The record is
+# optional: a failure, or no watchd, gives no output and does not change the exit code.
 # Exit codes: 0 ok, 1 no range argument.
 set -euo pipefail
 
@@ -27,8 +29,8 @@ date_prefix="$(date +%F)"
 
 dir="$HOME/.ai/$repo_slug/reviews"
 mkdir -p "$dir"
-if [ -n "$prefix" ]; then
-  printf '%s/%s-%s-%s-%s.md\n' "$dir" "$date_prefix" "$(slugify "$prefix")" "$branch_slug" "$author_slug"
-else
-  printf '%s/%s-%s-%s.md\n' "$dir" "$date_prefix" "$branch_slug" "$author_slug"
-fi
+[ -z "$prefix" ] || prefix="$(slugify "$prefix")-"
+path="$dir/$date_prefix-$prefix$branch_slug-$author_slug.md"
+
+watchd artifact review "$path" >/dev/null 2>&1 || true
+printf '%s\n' "$path"

@@ -289,6 +289,18 @@ file: sub/CLAUDE.md
 
 # --- review-report-path.sh ---
 
+# A fake watchd: the real one would record the scratch repos.
+mkdir -p "$tmp/fake-bin"
+cat >"$tmp/fake-bin/watchd" <<'SH'
+#!/usr/bin/env bash
+printf '%s|' "$PWD" "$@" >"$WATCHD_CALL"
+echo "watchd output"
+echo "watchd: failed" >&2
+exit 1
+SH
+chmod +x "$tmp/fake-bin/watchd"
+export WATCHD_CALL="$tmp/watchd-call" PATH="$tmp/fake-bin:$PATH"
+
 new_repo "$tmp/My Repo"
 git -C "$tmp/My Repo" switch -q -c feat/Some_Thing
 GIT_AUTHOR_NAME="Józef Mąka" commit_file "$tmp/My Repo" a.txt a
@@ -314,6 +326,12 @@ check "path: worktree uses the main repo name" "$dir/$today-feat-wt-test-dev.md"
 git clone -q --bare "$tmp/My Repo" "$tmp/bare/proj.git"
 git -C "$tmp/bare/proj.git" worktree add -q "$tmp/bare-wt" -b feat/bare main
 commit_file "$tmp/bare-wt" x.txt x
+(cd "$tmp/wt-folder" && "$bin/review-report-path.sh" main >/dev/null 2>"$tmp/stderr"); code=$?
+check "path: records the review of the worktree" \
+  "$(cd "$tmp/wt-folder" && pwd)|artifact|review|$dir/$today-feat-wt-test-dev.md|" "$(cat "$WATCHD_CALL")"
+check "path: a failed record exits 0" 0 "$code"
+check "path: a failed record is silent" "" "$(cat "$tmp/stderr")"
+
 check "path: worktree of a bare repo uses the repo name" \
   "$HOME/.ai/proj/reviews/$today-feat-bare-test-dev.md" \
   "$(cd "$tmp/bare-wt" && "$bin/review-report-path.sh" main)"
