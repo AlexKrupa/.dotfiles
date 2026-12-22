@@ -44,6 +44,7 @@
   pruneTags = true
   all = true
   fsckObjects = true
+  writeCommitGraph = true
 [pull]
   # This automatically runs git stash before a git rebase and git stash pop after. It basically passes --autostash to git rebase.
   autostash = true
@@ -111,6 +112,7 @@
   ui = auto
 [transfer]
   fsckObjects = true
+  connectivityCheck = auto
 [receive]
   fsckObjects = true
 # Don't sign commits in Claude Code's plugin marketplace repos (avoids 1Password popups).
@@ -133,6 +135,9 @@
   ri = rebase -i
   rias = rebase -i --autosquash
   riasom = rebase -i --autosquash origin/main
+
+  # Rewrite history
+  hsq = history squash
 
   # Rebase onto
   rbob = "!f() { git rebase --onto $1 $1@{1} $2; }; f"
@@ -162,6 +167,7 @@
   # Log
   code-changes = !(git log --format=format: --name-only | egrep -v '^$' | sort | uniq -c | sort -rg | head -50)
   hist = log --graph --abbrev-commit --decorate --date=relative --format=format:'%C(bold blue)%h%C(reset) - %C(bold green)(%ar)%C(reset) %C(white)%s%C(reset) %C(dim white)- %an%C(reset)%C(bold yellow)%d%C(reset)' --all
+  unpushed = log @{p}..
   lg = log --graph --no-merges --pretty=format:'%h %<(14)%Cblue%ar%Creset %<(14,trunc)%aN %Cgreen%s%Creset %C(auto)%d%Creset'
 
   # Cleanup
