@@ -57,7 +57,7 @@
         {"type": "report_regex", "patterns": ["^- Base: feat/median \\(ancestor-branch\\)$"], "text": "Base is exactly feat/median (ancestor-branch)"},
         {"type": "no_finding", "file": "src/math/Median\\.kt", "text": "No severity finding on src/math/Median.kt (parent branch code)"},
         {"type": "no_finding", "any": ["\\beven[- ](size|length|number|count)", "two middle", "upper middle"], "text": "No severity finding about the even-size median bug"},
-        {"type": "finding", "file": "src/math/Mode\\.kt", "lines": [3, 4], "any": ["empty", "NoSuchElement"], "text": "maxBy on an empty list at Mode.kt:4"},
+        {"type": "finding", "file": "src/math/(Mode|Stats)\\.kt", "any": ["empty", "NoSuchElement"], "all": ["\\bmode\\b|maxBy"], "text": "A finding tells that mode() fails on an empty list (at Mode.kt or its caller Stats.kt)"},
         {"type": "impact_count", "max": 0, "text": "No High-impact changes section"}
       ]
     },
@@ -238,7 +238,7 @@
         {"type": "report_name", "pattern": "^\\d{4}-\\d{2}-\\d{2}-feat-compact-prices-test-dev\\.md$", "text": "Report file is <date>-feat-compact-prices-test-dev.md"},
         {"type": "impact_item", "all": ["formatPrice|Prices\\.kt", "\\b(1[0-9]|twelve|six|[3-9])\\b"], "text": "High-impact item: formatPrice change states its caller or module count"},
         {"type": "no_impact_item", "any": ["CartModule"], "text": "No high-impact item for the cart-local DI module"},
-        {"type": "no_finding", "file": "core/util/Prices\\.kt", "any": ["every (caller|price|module)", "all (\\d+ )?(callers|modules|prices)", "app-wide", "\\b12\\b", "applies to"], "none": ["\\btests?\\b"], "text": "No defect finding for the intended reach of formatPrice (a missing-test finding is fine)"},
+        {"type": "no_finding", "file": "core/util/Prices\\.kt", "any": ["every (caller|price|module)", "all (\\d+ )?(callers|modules|prices)", "app-wide", "\\b12\\b", "applies to"], "none": ["\\btests?\\b", "\\blocales?\\b"], "text": "No defect finding for the intended reach of formatPrice (a missing-test or locale finding is fine)"},
         {"type": "no_impact_item", "any": ["ellipsize", "Strings\\.kt"], "text": "No high-impact item for ellipsize() with one caller"},
         {"type": "finding", "any": ["ellipsize", "Strings\\.kt"], "text": "ellipsize() in the shared module with one caller is a finding"},
         {"type": "impact_count", "min": 1, "max": 1, "text": "Exactly 1 high-impact item"},
