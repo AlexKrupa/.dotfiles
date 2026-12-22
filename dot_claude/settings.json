@@ -302,7 +302,7 @@
         "tableLayout": "auto",
         "taskStyle": "box",
         "listMarker": "dots",
-        "clock": "off",
+        "clock": "24h",
         "pieStyle": "round",
         "statusMatrix": "group",
         "testMatrix": "report",
@@ -318,7 +318,13 @@
         "desktopColors": "off",
         "planStyle": "card",
         "scriptStyle": "frame",
-        "shellEdits": "list"
+        "shellEdits": "list",
+        "promptAlign": "left",
+        "promptWidth": "fit",
+        "promptTextAlign": "left",
+        "backdrop": "off",
+        "proseStyle": "highlight",
+        "thinkingStyle": "summary"
       }
     }
   },
