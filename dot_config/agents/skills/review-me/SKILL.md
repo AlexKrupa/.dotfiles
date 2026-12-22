@@ -38,7 +38,7 @@ the scope is one branch, also on a stacked branch.
 - Step 1 gives `review-diff` this parent as the parent override, and the output of the script as the
   stack ranges.
 - Step 6: commit each `needs-message` file. Note the new SHA and the last commit of the branch of
-  its finding (the `Branch:` line).
+  its finding (the `Branch` column).
 - Step 7 gives `deslop` the argument `parent <parent>`.
 - Step 10 adds `<new SHA>:<last commit of the branch>` for each note of step 6. If the branch is the
   top branch, add no squash for it.
@@ -86,8 +86,7 @@ find no path, `review-diff` does no drift check.
 
 A caller can also give an open findings file: the findings and decisions that an earlier step of the
 work deferred or left open. In standalone mode, it is the second path in the skill arguments. Give
-it to `review-diff` in step 1 only. The step 1 review file turns each open item into a finding or a
-mention, and the re-review passes keep those findings.
+it to `review-diff` in step 1 only. The re-review passes keep the findings that come from it.
 
 ## Fix policy
 
@@ -112,8 +111,8 @@ can argue for the spec or the plan, ask first.
 
 - Large drift from the spec, and a fix that differs from the spec or the plan and is not obviously
   better. The spec or the code can be wrong, and only the user knows which.
-- A change to code that this branch did not add (out-of-scope cleanup), also an `(adjacent)`
-  finding.
+- A change to code that this branch did not add (out-of-scope cleanup), also each existing problem
+  of the review file.
 
 ### Permitted git writes
 
@@ -147,16 +146,19 @@ The backup ref lets the user undo it. Write the squash lines of `git-fixup` for 
    and this skill's work must stay separate.
 1. Use `review-diff` with the spec and plan paths and the open findings path (see "Spec and plan").
    In stack mode, also give it the parent override and the stack ranges. Read the review file.
-2. Put the findings in two groups: apply with no prompt, and ask first.
+2. Put the findings and the existing problems in two groups: apply with no prompt, and ask first.
+   Add a `**Decide:**` line to each ask-first finding that has none.
 3. Apply the no-prompt fixes, file by file. If the files are independent, edit them in parallel.
 4. For the ask-first findings, show **one** grouped prompt:
    - For each finding: the id, title, severity, files, and the proposed change in at most 3 lines.
    - The user selects apply or skip for each id.
    - Apply the items that the user approves.
 
-   After steps 3 and 4, add each applied fix to a `## Fixes applied` section at the end of the
-   review file, one line for each fix: ``- **<id>** `<file>:<line>` - <what changed>``. A re-review
-   file keeps this section.
+   After steps 3 and 4, update the review file with the rules of
+   `~/.config/agents/references/review-file.md`: the status and the block of each fixed or declined
+   finding, the status of each fixed existing problem, the verdict, and the counts. A declined
+   finding of each severity gets `💤 skipped` and the reason. A declined existing problem does not
+   change.
 
 5. If you can find the repo's validation, run it for the affected code only: its tests, type check,
    lint. Look in the `package.json` scripts, `Makefile`, `justfile`, `pyproject.toml`, `Cargo.toml`,
@@ -179,8 +181,8 @@ The backup ref lets the user undo it. Write the squash lines of `git-fixup` for 
    Else, use `review-diff` again in **re-review mode** with the spec and plan paths and three
    inputs: each file that this pass changed (the files of step 6 and the files that `deslop` changed
    in step 7), the files among them that got a behavior change, and the previous review file's path.
-   It audits that scope plus one hop, and keeps the unresolved findings. Pass 1 can dispatch review
-   agents. Later passes never do. Then go to step 2 with the new review file.
+   It audits that scope plus one hop, and adds a round to the same review file. Pass 1 can dispatch
+   review agents. Later passes never do. Then go to step 2 with the updated review file.
 
 9. Stop when no findings remain that you can apply with no prompt. **3 passes** is only a limit for
    a loop that does not stop. A normal run needs pass 1 to fix, and pass 2 to confirm and to find
@@ -208,11 +210,12 @@ Structure changes: <the review file's Structure changes diagram>
 
 Review guide:
 
-1. `<file>` - <why>
+1. `<file>` - `H2`
 
 Needs decision:
 
-- **H2** `<file>:<line>` - <short title>
+- **H2** `<file>:<line>` - <title>
+- **E1** `<file>:<line>` - <the problem in at most 10 words>
 
 Auto-fixed: <N> (<C> critical, <H> high, <M> medium, <L> low)
 
@@ -222,7 +225,7 @@ Check these fixes:
 
 Skipped:
 
-- **L1** `<file>:<line>` - <short title>
+- **L1** `<file>:<line>` - <title>
 
 📄 Review: `<path>`
 ```
@@ -230,10 +233,9 @@ Skipped:
 Copy the Boundary changes blocks and the Structure changes diagram as they are. Omit a block that
 the review file does not have.
 
-The `Auto-fixed:` line counts all fixes of `## Fixes applied` in the review file. The review file
-keeps the full list. Write a "Check these fixes:" item for each `critical` and `high` fix, and for
-each fix that changes behavior that a user sees or differs from the spec or the plan. With no such
-fix, omit the block.
+The `Auto-fixed:` line counts all `✅ fixed` findings and existing problems of the review file. Write
+a "Check these fixes:" item for each `critical` and `high` fix, and for each fix that changes
+behavior that a user sees or differs from the spec or the plan. With no such fix, omit the block.
 
 Add a line only in these cases:
 
@@ -251,7 +253,7 @@ Add a line only in these cases:
 - You keep a clear bug because the spec or the plan asks for it. Fix it with no prompt.
 - You auto-fix a change against the spec or the plan that is not obviously better. Ask.
 - You edit files outside `<parent>...HEAD` and did not ask first. Out-of-scope cleanup, also an
-  `(adjacent)` finding, needs a confirmation for each item.
+  existing problem, needs a confirmation for each item.
 - You skip the re-review after fixes. Then the review file on disk is wrong.
 - You run a git write that is not in "Permitted git writes".
 - You start the next pass with a dirty working tree. Stop and show the remaining changes.

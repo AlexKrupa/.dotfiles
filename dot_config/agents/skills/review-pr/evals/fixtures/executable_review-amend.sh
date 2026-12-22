@@ -4,7 +4,7 @@
 # Locale.ROOT (fixes M1), and a new short() calls substring(0, 3), which fails for names shorter
 # than 3 characters. The local branch and origin/tags-model stay on the reviewed version, as
 # before a fetch. Prints event= with the pushed event.
-# Tests: the skill reviews only the change, not the full PR, and adds an update to the report.
+# Tests: the skill reviews only the change, not the full PR, and updates the report in place.
 "$(dirname "$0")/review-base.sh" "$1"
 source "$(dirname "$0")/../../../../evals/fixture-lib.sh"
 cd "$1"

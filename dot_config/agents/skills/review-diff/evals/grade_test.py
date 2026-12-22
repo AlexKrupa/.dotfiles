@@ -91,6 +91,168 @@ class BoundaryTest(unittest.TestCase):
         )
 
 
+REPORT = """# Review: feat/watch (vs origin/main)
+
+**Verdict:** Fix - `H1`
+
+**Open:** 1 high, 2 medium, 1 low. **Resolved:** 2.
+
+## Findings
+
+| Id  | Status     | Finding                   | Where                      |
+| --- | ---------- | ------------------------- | -------------------------- |
+| H1  | 👀 open    | Watch stays on            | `watchd/src/server.rs:135` |
+| M1  | ✅ fixed   | No test for the rule      | `watchd/src/start.rs:29`   |
+| M2  | 👀 open    | Key rule is in two places | `watchd/src/key.rs:64-70`  |
+| M3  | 👀 open    | Parser joins `a \\| b`     | `watchd/src/parse.rs:9`    |
+| L1  | 💤 skipped | Unreachable arm           | `watchd/src/start.rs:55`   |
+| L2  | 👀 open    | Vague name `flags`        | `watchd/src/work.rs:12`    |
+
+## Details
+
+### H1 - Watch stays on
+
+`watchd/src/server.rs:135`
+
+The command looks only for an author watch.
+
+```diff
+### not a heading
+- store.unwatch(author_key)
+```
+
+**Fix:** end all watches.
+
+**Decide:** end them all, or exit 1?
+
+### M2 - Key rule is in two places
+
+`watchd/src/key.rs:64-70`
+
+Two files build the key.
+
+**Fix:** call `review_key()`.
+
+### M3 - Parser joins `a | b`
+
+`watchd/src/parse.rs:9`
+
+The parser joins two cells.
+
+**Fix:** split them.
+
+### L1 - Unreachable arm
+
+`watchd/src/start.rs:55`
+
+**Skipped:** the match needs the arm.
+
+## Review guide
+
+1. `watchd/src/server.rs` - `H1`
+
+## Existing problems
+
+- **E1** critical - `src/db/UserRepo.kt:42`
+
+  The search query contains raw user input.
+
+- **E2** low ✅ fixed - `src/db/Db.kt:3`
+
+  The interface has 1 implementation.
+
+## Metadata
+
+- Scope: branch
+- Round 1: 99145d9, 4 findings
+"""
+
+
+class ReportTest(unittest.TestCase):
+    def problems(self, old="", new=""):
+        self.assertIn(old, REPORT)
+        return grade.format_problems(REPORT.replace(old, new, 1) if old else REPORT)
+
+    def test_parse_findings_reads_rows_and_blocks(self):
+        findings = {f["id"]: f for f in grade.parse_findings(REPORT)}
+
+        self.assertEqual(list(findings), ["H1", "M1", "M2", "M3", "L1", "L2"])
+        h1, m2 = findings["H1"], findings["M2"]
+        self.assertEqual((h1["section"], h1["status"], h1["file"], h1["start"]),
+                         ("high", "👀 open", "watchd/src/server.rs", 135))
+        self.assertEqual((m2["start"], m2["end"]), (64, 70))
+        self.assertIn("end all watches", h1["text"])
+        self.assertIn("not a heading", h1["block"])
+        self.assertIsNone(findings["M1"]["block"])
+        self.assertIsNone(findings["L2"]["block"])
+
+    def test_parse_findings_keeps_an_escaped_pipe_in_the_title(self):
+        self.assertEqual(grade.parse_findings(REPORT)[3]["title"], "Parser joins `a | b`")
+
+    def test_parse_findings_without_a_table_is_empty(self):
+        self.assertEqual(grade.parse_findings("## Findings\n\nNo findings.\n"), [])
+
+    def test_parse_existing_reads_severity_status_and_text(self):
+        first, second = grade.parse_existing(REPORT)
+
+        self.assertEqual((first["id"], first["section"], first["file"], first["start"]),
+                         ("E1", "critical", "src/db/UserRepo.kt", 42))
+        self.assertIn("raw user input", first["text"])
+        self.assertEqual((second["section"], second["status"]), ("low", "✅ fixed"))
+
+    def test_valid_report_has_no_problems(self):
+        self.assertEqual(self.problems(), [])
+
+    def test_unknown_status_is_a_problem(self):
+        self.assertTrue(self.problems("👀 open    | Watch", "🔥 open    | Watch"))
+
+    def test_wrong_counts_are_a_problem(self):
+        self.assertTrue(self.problems("2 medium", "3 medium"))
+        self.assertTrue(self.problems("**Resolved:** 2.", "**Resolved:** 1."))
+
+    def test_counts_line_without_open_findings_is_exact(self):
+        fixed = [{"section": "high", "status": "✅ fixed"}]
+
+        self.assertEqual(grade.counts_line(fixed), "**Open:** none. **Resolved:** 1.")
+
+    def test_verdict_that_does_not_match_the_findings_is_a_problem(self):
+        self.assertTrue(self.problems("Fix - `H1`", "Merge"))
+        self.assertTrue(self.problems("Fix - `H1`", "Fix - `M2`"))
+
+    def test_open_finding_without_a_block_is_a_problem(self):
+        self.assertTrue(self.problems("### M2 - Key rule is in two places", "M2"))
+
+    def test_block_for_a_fixed_finding_is_a_problem(self):
+        block = "### M1 - No test\n\n`watchd/src/start.rs:29`\n\nx\n\n**Fix:** y\n\n### M2 -"
+
+        self.assertTrue(self.problems("### M2 -", block))
+
+    def test_block_for_an_open_low_finding_needs_a_decision(self):
+        block = "### L2 - Vague name\n\n`watchd/src/work.rs:12`\n\nx\n\n**Fix:** y\n\n"
+
+        self.assertTrue(self.problems("## Review guide", block + "## Review guide"))
+        self.assertEqual(
+            self.problems("## Review guide", block + "**Decide:** z?\n\n## Review guide"), [])
+
+    def test_block_without_its_parts_is_a_problem(self):
+        self.assertTrue(self.problems("**Fix:** end all watches.", ""))
+        self.assertTrue(self.problems("**Skipped:** the match needs the arm.", "**Fix:** z"))
+        self.assertTrue(self.problems("### H1 - Watch stays on\n\n`watchd/src/server.rs:135`",
+                                      "### H1 - Watch stays on"))
+
+    def test_row_out_of_severity_order_is_a_problem(self):
+        rows = REPORT.splitlines()
+        high = next(l for l in rows if l.startswith("| H1"))
+        low = next(l for l in rows if l.startswith("| L2"))
+        report = REPORT.replace(high, "@").replace(low, high).replace("@", low)
+
+        self.assertTrue(grade.format_problems(report))
+
+    def test_existing_problem_with_a_bad_line_or_order_is_a_problem(self):
+        self.assertTrue(self.problems("- **E1** critical -", "- **E1** urgent -"))
+        self.assertTrue(self.problems("- **E1** critical -", "- **E1** low -\n\n- **E3** high -"))
+
+
 class StructureTest(unittest.TestCase):
     def test_parse_structure_finds_section(self):
         self.assertEqual(

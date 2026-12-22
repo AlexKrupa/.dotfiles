@@ -7,6 +7,7 @@ branch state goes to <run-dir>/outputs/git-state.txt, and ~/.ai/<repo-slug>/ is 
 use the live skill at ~/.claude/skills/review-pr.
 """
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,13 +20,16 @@ import grade  # noqa: E402
 
 HOME = Path.home()
 SHIMS = HERE / "shims"
-# Edit rules also cover Write. The skill adds an update to the report in ~/.ai/.
+# Edit rules also cover Write. The skill updates the report in ~/.ai/.
 ALLOWED_TOOLS = "Bash ToolSearch Read Grep Glob Skill Edit(~/.ai/**)"
 
 
 def setup(ev, k, repos, run_dir):
-    return harness.setup_with_slug(HERE / ev["fixture"], repos / f"rgl-{ev['name']}-{k}",
-                                   ev["prompt"], run_dir)
+    ctx = harness.setup_with_slug(HERE / ev["fixture"], repos / f"rgl-{ev['name']}-{k}",
+                                  ev["prompt"], run_dir)
+    for report in (HOME / ".ai" / ctx["slug"] / "reviews").glob("*.md"):
+        shutil.copy(report, run_dir / "previous-report.md")
+    return ctx
 
 
 def git_state(repo):

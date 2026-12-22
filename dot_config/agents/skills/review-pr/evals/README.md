@@ -18,7 +18,8 @@ turn, and the transcript.
   All other calls fail too, except `auth`.
 - `shims/watchd` - `run.py` puts it on PATH. It saves the JSON of `watchd report` to
   `<repo>.host/report.json`. All other commands run the real `watchd`.
-- `grade.py` - report and branch-state check types. Writes `grading.json` for skill-creator's
+- `grade.py` - report and branch-state check types. It uses the format checks of the `review-diff`
+  evals. Writes `grading.json` for skill-creator's
   viewer.
 
 The shared `harness.py`, `compare.py`, and the fixture helpers are in `~/.config/agents/evals/`.

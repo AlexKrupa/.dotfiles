@@ -20,12 +20,15 @@ allowed-tools:
 Dispatched as a review agent by this skill? Skip "Run the audit", and skip "Gather context" except
 any subsection your assignment names. Your prompt already has the diff context. Run the emitted
 `diff-command`, audit only your assigned checklist items, and return the findings to the caller.
-Never dispatch agents. Never write a file.
+"Hard constraints" applies to you too. Never dispatch agents. Never write a file.
 </SUBAGENT-STOP>
 
 Read-only audit of a git diff. Output: one Markdown review file at
 `~/.ai/<repo>/reviews/<date>-[<scope>-]<branch>-<author>.md`. No fixes, commits, pushes, or PR
 comments.
+
+Read `~/.config/agents/references/review-file.md` before you write the review file. It has the
+format of each section and the rules for a next round.
 
 ## When to use
 
@@ -57,12 +60,13 @@ A bare ref is ambiguous: `main` is a parent, `a1b2c3d` or `HEAD~2` is a commit. 
 ask.
 
 Uncommitted edits in `branch` or `rev` scope, and unstaged edits in the staged scopes, are not in
-the diff. Mention them in the header. Do not audit them.
+the diff. List them in the `Uncommitted` metadata line. Do not audit them.
 
 A caller can give stack ranges: the output of `git-stack-ranges.sh`, one
 `<branch> <base-sha>..<tip-sha>` line for each branch of a git-spice stack, bottom first. Then the
 scope is the branch scope, with the `parent:` line of that output as the parent override. The stack
-ranges do not change the diff. They only add the `Stack:` and `Branch:` lines of the review file.
+ranges do not change the diff. They only add the `Branch` column and the `Stack` line to the review
+file.
 
 ## Gather context
 
@@ -97,8 +101,7 @@ The script does **not** print the full diff (unbounded). Run the emitted `diff-c
 get it. In the scopes with branch commits, it diffs from the merge base, which keeps parent drift
 out of the diff. The `uncommitted` and `staged` scopes diff against `HEAD`. `git diff` does not show
 untracked files: in the uncommitted scopes, read each `??` file of `## Uncommitted` in full and
-audit it as a new file. Count these files in the diffstat file count. Put `parent` and
-`parent-source` in the review file header: the reader needs the anchor of the diff.
+audit it as a new file. Count these files in the diffstat file count.
 
 ### Project docs / conventions
 
@@ -122,8 +125,7 @@ in full only the docs that can apply to the changed code. For example, a branch 
 tests does not need a snapshot-testing doc. If `docs-found: 0`, the repo has no discoverable
 conventions: skip the docs-alignment check and write no docs-related findings.
 
-Write the docs that you opened in the required `Convention docs consulted:` header line (see "Review
-file structure"). With `docs-found: 0`, write `none found`.
+Write the docs that you opened in the `Convention docs consulted` metadata line.
 
 ### Existing implementations
 
@@ -138,8 +140,7 @@ script verifies that the ref exists locally and reports `parent-source: override
 ### Spec and plan
 
 A caller can give a spec path and a plan path (`review-me` does this). Read both. They enable the
-"Spec alignment" checklist item. With no spec, do no drift check, and write `none` in the `Spec:`
-header line.
+"Spec alignment" checklist item. With no spec, do no drift check.
 
 A caller can also give an open findings file: findings and decisions that an earlier step of the
 work deferred or left open. It enables the "Open findings" checklist item.
@@ -148,18 +149,17 @@ work deferred or left open. It enables the "Open findings" checklist item.
 
 ### Re-review mode
 
-A caller that already ran this skill, applied fixes, and wants a fresh review file uses re-review
-mode. It passes the files it modified, which of those got a behavior change, and the previous review
-file path. `review-me` step 8 does this.
+A caller that already ran this skill and applied fixes uses re-review mode for the next round. It
+passes the files it modified, which of those got a behavior change, and the previous review file
+path. `review-me` step 8 does this.
 
 Re-review mode is always single-agent, because the scope is too small for a fan-out.
 
-**Read the previous review file first.** A same-day re-run writes to the same path. A write before
-the read destroys the findings that you must keep.
+**Review file.** Read the previous review file first. Change it in place, at its path, with
+`review-file.md`, section "Next round".
 
-**Context.** Still run `git-diff-context.sh` with the same scope args - the header needs the
-post-fixup commit count and diffstat. Skip `docs-index.sh` and open no docs. Copy the previous
-review file's `Convention docs consulted:` line as is.
+**Context.** Still run `git-diff-context.sh` with the same scope args: the metadata needs the new
+commit count and diffstat. Skip `docs-index.sh` and open no docs.
 
 **Scope.** The named files, plus one hop out: direct callers and callees of any symbol the caller
 removed or renamed. Nothing else. One hop catches a symbol that a removed export left unused in a
@@ -169,18 +169,9 @@ file that nobody edited.
 checklist on a file with a behavior change. On a file with only typo, lint, dead-code, or comment
 fixes, run only Dead code, Docs & comments, and Style & consistency.
 
-**Keep old findings.** Copy every finding from the previous review file into the new one - text,
-severity, and **id** unchanged. A scoped pass did not read that code and cannot clear it. Give new
-findings the next free ordinal in their severity section. Never renumber a copied id: the caller
-already told the user "`H2` unresolved", and a renumbered id points somewhere else. A dropped copied
-finding is a silent regression, because the caller reads the new review file as complete. If the
-previous review file has a `## Fixes applied` section (written by `review-me`), copy it as is.
-
-**Mark fixed findings.** A finding is fixed if the `## Fixes applied` section or the caller names
-its id, and the scoped pass shows that the problem is gone. Add `(fixed)` after its id, e.g.
-`- **M1** (fixed) \`Totals.kt:4\` - fold reinvents sumOf`. Keep its text. If the fix is not
-complete, do not mark the finding. Add a line with what is left to its What text. A finding that the
-previous review file marked stays marked.
+**Old findings.** A scoped pass did not read all the code, so it cannot clear a finding by itself. A
+finding is fixed if the caller or the previous review file says so, and the scoped pass shows that
+the problem is gone.
 
 ### Full audit
 
@@ -195,9 +186,11 @@ Keep the context you already gathered - the agents do not re-run the helpers.
 
 Every agent prompt has the same preamble: the `parent` value, the `diff-command`, the diffstat, in
 the uncommitted scopes the untracked files to audit, the stack ranges if the caller gave them, and
-this instruction - "Read `~/.config/agents/skills/review-diff/SKILL.md`. Audit only the checklist
-items named below. Return each finding in the review file bullet format with its severity. No ids.
-Write no files."
+this instruction - "Read `~/.config/agents/skills/review-diff/SKILL.md` and follow its 'Hard
+constraints' and 'Severity'. Audit only the checklist items named below. Return each finding, also a
+`low` one, as a full block of `~/.config/agents/references/review-file.md`, section 'Details', with
+its severity in place of the id. Return each existing problem as an item of 'Existing problems',
+with no id. Write no files."
 
 Dispatch each agent with the `effort` value in the table.
 
@@ -208,18 +201,17 @@ Dispatch each agent with the `effort` value in the table.
 | docs      | medium | the `docs-index.sh` output                       | Conventions & docs alignment, Docs & comments, Style & consistency, Dependencies                                   |
 | structure | medium | none                                             | Simplicity (with its adjacent radius), Dead code, the "Existing implementations" search, and "High-impact changes" |
 
-The docs agent also returns the docs it opened, for the `Convention docs consulted:` header line.
+The docs agent also returns the docs it opened, for the `Convention docs consulted` line.
 Only the structure agent runs the repo-wide symbol search. It also returns the high-impact items in
-the review file item format, with their `Alternative:` lines.
+the format of `review-file.md`, with their `**Alternative:**` lines.
 
 ### Merge
 
 1. Verify every returned finding and high-impact item yourself against the diff: the `file:line`
-   exists and the claim holds. Drop what you cannot verify. For an `Alternative:` line, also open
-   its evidence `file:line`. If the evidence does not hold, drop the line.
-2. Two findings on the same `file:line` with the same claim are one finding. Keep the higher
-   severity and the clearer text.
-3. Assign ids after dedup, per "Review file structure".
+   exists and the claim holds. Drop what you cannot verify. For an `**Alternative:**` line, also
+   open its evidence `file:line`. If the evidence does not hold, drop the line.
+2. Two findings on the same `file:line` with the same claim are one finding. Keep the clearer text.
+3. Grade the findings (see "Grading pass"), then assign the ids.
 4. Write the review file yourself.
 
 ## Audit checklist
@@ -227,9 +219,13 @@ the review file item format, with their `Alternative:` lines.
 Group findings under these. Each finding cites `file:line`. Before you write a finding, verify it
 against the actual diff/code: the cited `file:line` exists, the operator or condition is as claimed,
 and the code is in audit scope. Audit scope is the branch's diff, plus the adjacent radius that only
-**Simplicity** uses (see below). Code outside audit scope goes to "Out of scope". Drop any finding
-you cannot verify. Verify by reading the code. Run tests, lints, or builds only to test a specific
-suspicion.
+**Simplicity** uses (see below). Drop any finding you cannot verify. Verify by reading the code.
+
+A problem in code that the change did not touch is an existing problem, also when the code is in a
+changed file. If the change breaks code that it did not touch, or leaves it with no caller, that is
+a normal finding.
+
+Do not report a problem that a formatter or a linter fixes, for example an unused import.
 
 - **Correctness** - off-by-one, wrong conditions, null/undefined, wrong operator (`<` vs `<=`).
 - **Concurrency & data races** - shared mutable state without sync, lock ordering / deadlock,
@@ -243,27 +239,26 @@ suspicion.
   branch adds a pattern or public API the docs say must be documented, but no doc was added. Cite
   the doc source in the finding, for example `violates docs/testing.md:L20`. If the helper found no
   docs, skip this item. Never invent a convention the docs do not state.
-- **Spec alignment** - if the caller gave no spec, skip this item. Large drift is a `high` finding:
-  a spec requirement is missing or behaves differently, or the branch adds behavior or scope that
-  the spec does not have. Cite the spec section. Small drift from the plan is not a finding: other
-  names, file layout, task order, or a different approach with the same behavior. Write at most one
-  line about it under "Out of scope / mentions".
+- **Spec alignment** - if the caller gave no spec, skip this item. Large drift is a finding: a spec
+  requirement is missing or behaves differently, or the branch adds behavior or scope that the spec
+  does not have. Cite the spec section. Small drift from the plan is not a finding: other names,
+  file layout, task order, or a different approach with the same behavior.
   - The spec states what the software must do. It does not list each input or condition. If the spec
     says nothing about an input or condition that can actually happen, the behavior that a
-    reasonable user expects is a requirement. Grade the finding by its effect on that user.
+    reasonable user expects is a requirement.
   - If the plan lists risks, failure modes, or inputs that its tests do not cover, check each one.
   - If the defect is in the plan or the spec, not in the code, say so in the finding.
 - **Open findings** - if the caller gave no open findings file, skip this item. Check each line
-  against the branch. If the issue still holds, or you disagree with a decision, write a finding
-  with the severity of its effect. Put each line that you reject, or that the branch already fixed,
-  under "Out of scope / mentions", with one reason.
+  against the branch. If the issue still holds, or you disagree with a decision, write a finding. A
+  line that you reject becomes a `skipped` finding with the reason. Leave out a line that the branch
+  already fixed.
 - **Error handling & edge cases** - only what can actually happen. Flag overcautious validation too.
 - **Tests** - coverage of new behavior, missing edges, brittle assertions, flaky patterns. Also
   excessive mocking (mocking what you own / value objects), and asserting implementation detail over
   behavior.
 - **Security** - input validation at trust boundaries, injection, secrets in code, authz checks.
 - **Performance** - N+1, accidental quadratics, blocking I/O on hot paths, unbounded allocations.
-- **Dead code** - unused imports/exports/vars, unreachable branches, leftover
+- **Dead code** - unused exports/vars, unreachable branches, leftover
   `console.log`/`print`/debug.
 - **Simplicity** - avoidable complexity in code that works (YAGNI):
   - single-use methods, vars, or consts that are clearer inlined
@@ -289,13 +284,10 @@ suspicion.
   changes a public interface or its implementations. A branch that only edits function bodies stays
   at one hop.
 
-  A finding outside the diff gets the `(adjacent)` suffix in its title. Its maximum severity is
-  `medium`. It states a count as evidence: callers, implementations, or forwarding methods. No
-  count, no finding.
+  A simplicity problem outside the diff needs a count as evidence. No count, no problem.
 
 - **Public API / contracts** - breaking signature or schema changes, missing migration notes.
-- **Style & consistency** - matches surrounding code (not personal preference, not lint-fixable
-  trivia unless it breaks CI).
+- **Style & consistency** - matches surrounding code (not personal preference).
 - **Docs & comments** - per `~/.config/agents/instructions-agents.md`
   (`### Comments (inline and doc)`) and `~/.config/agents/skills/documenting/SKILL.md`, scrutinize
   each comment the branch adds or changes on two axes:
@@ -313,17 +305,26 @@ suspicion.
 
 ## Severity
 
-- `critical` - must fix before merge: bugs, security holes, broken tests, data loss risk.
-- `high` - fix it: likely bug, missing test for new behavior, perf regression, breaking change
-  without migration.
-- `medium` - worth fixing: small bug in unlikely edge case, mild duplication, unclear naming on a
-  public symbol.
-- `low` - optional polish.
+The severity comes from the effect and how likely it is, not from the type of the problem. In doubt,
+use the lower level.
 
-An `(adjacent)` finding is capped at `medium`. Code the branch did not introduce cannot block a
-merge.
+| Severity   | Reviewer's action | Rule                                                                                |
+| ---------- | ----------------- | ----------------------------------------------------------------------------------- |
+| `critical` | Block the merge   | Normal use breaks: a crash, a wrong result, data loss, or a security hole           |
+| `high`     | Ask for a fix     | The same effects, in a less common case that can really happen                      |
+| `medium`   | Leave a comment   | A rare case, or a cost for later changes: risky logic with no test, misleading docs |
+| `low`      | Nitpick           | Everything else: names, comments, style, small simplifications                      |
 
-Empty buckets are fine. Do not invent findings to fill them.
+The text of a `high` finding gives the concrete case. With no concrete case, the finding is
+`medium`. Existing problems use the same levels.
+
+### Grading pass
+
+After the audit and the merge, grade all new findings again in one pass, side by side. Compare each
+finding with the others of its level and with the rules above. Assign the ids after this pass. The
+review file shows only the final levels.
+
+Do not invent findings to fill a level.
 
 ## High-impact changes
 
@@ -337,8 +338,8 @@ a renamed stored field with no migration.
 
 A new shared symbol with few callers is not wide reach. Simplicity covers it.
 
-An item can have an `Alternative:` line: a different design that is better in this repo. Most items
-have none. Write it only when all of these hold:
+An item can have an `**Alternative:**` line: a different design that is better in this repo. Most
+items have none. Write it only when all of these hold:
 
 - The repo shows that the alternative fits, for example an existing library, layer, or migration
   pattern for the same job. Cite its `file:line`.
@@ -349,17 +350,13 @@ have none. Write it only when all of these hold:
 A preference, a trend, or a design that fits only other repos is not an alternative. If you are not
 sure, write no line. A better design is not a defect and never a finding.
 
-If the diff has no item, omit the section.
-
-In re-review mode, copy the previous review file's items. If a modified file changes an item, change
-that item.
+In re-review mode, keep the items. If a modified file changes an item, change that item.
 
 ## Boundary changes
 
 List the changes to the boundaries between build units. A build unit is what the build tool calls a
 module, package, crate, or workspace member. Source directories are not build units. The section has
-three groups: dependencies, visibility, and moves. Omit an empty group. If all three are empty, omit
-the section.
+three groups: dependencies, visibility, and moves. Omit an empty group.
 
 ### Dependencies
 
@@ -399,45 +396,15 @@ Find the files that move to a different build unit with
 If more units depend on the new unit than on the old unit, add `(wider)`. If fewer units depend on
 it, add `(narrower)`. If the direction is not clear, add no tag.
 
-### Format
-
-Two blocks. Omit an empty block.
-
-1. The Mermaid block of the `diagram` skill for "Dependencies".
-2. One text code block for "Visibility" and "Moves". In each group, added lines go first, then
-   removed lines.
-
-```mermaid
-flowchart LR
-  checkout[":feature:checkout"] -->|"+ api"| payments["+ :core:payments"]:::added
-  payments -->|"+ implementation"| network[":core:network"]
-  checkout -.->|"- implementation"| legacy["- :core:legacy"]:::removed
-  classDef added stroke:#2da44e,stroke-width:2px
-  classDef removed stroke:#cf222e,stroke-width:2px
-  linkStyle 0,1 stroke:#2da44e,stroke-width:2px
-  linkStyle 2 stroke:#cf222e,stroke-width:2px
-```
-
-```
-Visibility:
-PaymentApi.charge (:core:payments): internal -> public (wider)
-CartStore (:feature:cart): public -> internal (narrower)
-
-Moves:
-PaymentMapper.kt: :feature:checkout -> :core:payments (wider)
-```
-
-Names and scopes only: no versions, no signatures, no finding ids.
-
-In re-review mode, copy the previous review file's section. If a modified file is a manifest, shared
-build logic, or a file with a line in the section, draw the diagram and write the text block again.
+In re-review mode, keep the section. If a modified file is a manifest, shared build logic, or a file
+with a line in the section, draw the diagram and write the text block again.
 
 ## Structure changes
 
 If the diff adds, removes, or changes relationships between types, draw one type-level diagram with
 the `diagram` skill. A change only inside function bodies gets no section.
 
-In re-review mode, if a modified file has a type in the diagram, draw the diagram again. Else, copy
+In re-review mode, if a modified file has a type in the diagram, draw the diagram again. Else, keep
 it.
 
 ## Review guide
@@ -449,14 +416,13 @@ Select and order the focus files with `~/.config/agents/references/review-guide.
 files". A file with a `critical` or `high` finding is also a focus file, and it counts toward the
 limit of 5. It goes first, together with the files that have invasive or high-risk code.
 
-For a simple change, the guide is one line: `Simple change - no file needs special focus.`
+In re-review mode, keep the files of the guide.
 
-In re-review mode, copy the previous review file's guide. Remove the ids of the fixed findings.
+## Review file path
 
-## Review file
-
-Run the helper to get the destination path (absolute path, since skill cwd is the user's repo, not
-this dir). Do not re-implement repo / author / branch resolution inline.
+In re-review mode, use the path of the previous review file. Else, run the helper to get the
+destination path (absolute path, since skill cwd is the user's repo, not this dir). Do not
+re-implement repo / author / branch resolution inline.
 
     path="$(~/.config/agents/bin/review-report-path.sh <log-range> [report-prefix])"
 
@@ -481,150 +447,45 @@ too). Callers like `review-pr` pass `pr-<number>` this way. Omit it for the plai
 Do **not** substitute `git rev-parse --show-toplevel` - that returns the worktree root and breaks
 the main-repo grouping convention.
 
-## Review file structure (BLUF)
-
-````markdown
-# Review: <tip> (vs <parent>)
-
-**TLDR:** <1-2 sentence verdict - merge / fix-then-merge / major rework, plus the single biggest
-risk, naming that risk's finding id, e.g. `C1`.>
-
-**Counts:** <N> critical, <N> high, <N> medium, <N> low
-
----
-
-- Author: <name>
-- Scope: <branch | uncommitted | staged | branch + uncommitted | branch + staged | commits
-  <log-range>>
-- Base: <parent> (<parent-source>)
-- Commits: <n> Files: <n> +<add>/-<del>
-- Uncommitted: <no | yes - file1, file2>
-- Generated: <ISO date>
-- Convention docs consulted: <comma-separated paths | none found>
-- Spec: <spec path | none, no drift check>
-- Stack: <branch>, <branch>, ... (bottom first)
-
-## High-impact changes
-
-1. `<file>:<line>` - <what changes> Impact: <why it is hard to undo or how far it reaches, with the
-   evidence, plus finding ids> Alternative: <optional: the design, the cost it removes, and its
-   `file:line` evidence>
-
-## Boundary changes
-
-```mermaid
-<the Dependencies diagram>
-```
-````
-
-```
-<the Visibility and Moves groups>
-```
-
-## Structure changes
-
-```mermaid
-<the type-level diagram>
-```
-
-## Review guide
-
-1. `<file>` - <why to read it, plus finding ids, e.g. "new retry logic, has `H1`">
-2. `<file>` - <why>
-
-Then: <one line for the other files, e.g. "tests for the above, 3 renames, DI wiring">
-
-## Findings
-
-Each finding has an id: severity letter (`C` critical, `H` high, `M` medium, `L` low) + ordinal
-within its section, e.g. `C1`, `H2`. Ordinals reset per section. An omitted section does not shift
-later letters (High always starts at `H1`). Callers cite these ids.
-
-Conventions & docs findings cite the doc they derive from inline, e.g.
-`(violates docs/testing.md:L20)` appended to the What/Fix text.
-
-In re-review mode, a fixed finding has `(fixed)` after its id (see "Re-review mode").
-
-Simplicity findings outside the diff take the `(adjacent)` suffix in the title and sit in the
-`medium` or `low` section, e.g. `**M1** \`Repo.kt:88\` - single-impl interface (adjacent)`.
-
-### Critical
-
-- **C1** `<file>:<line>` - <short title> What: <1-2 sentences> Fix: <prose, or ≤3-line snippet>
-  Branch: <branch>
-
-### High
-
-- **H1** `<file>:<line>` - <short title> What: ... Fix: ...
-
-### Medium
-
-- **M1** `<file>:<line>` - <short title>
-
-### Low
-
-- **L1** `<file>:<line>` - <short title>
-
-## Out of scope / mentions
-
-Pre-existing issues noticed but not introduced by this branch - mention, do not fix.
-
-````
-
-The `Stack:` header line and the `Branch:` finding line are only for stack ranges. Without them,
-omit both lines. The branch of a finding is the branch whose range has the commit that `git blame`
-shows for the lines of the finding. A finding about missing code takes the branch of its plan
-task. If no plan task matches, it takes the top branch.
-
-Omit each section with no items: High-impact changes, Boundary changes, Structure changes, or a
-severity section. Reference `file:line`, do not paste surrounding context.
-If the prose is not clear, add a snippet.
-
 ## Final reply
 
 A caller that invoked this skill writes its own reply with the same rules.
 
-```markdown
-<the review file's TLDR>
+````markdown
+<the Verdict line of the review file>
 
 High-impact changes:
+
 1. `<file>:<line>` - <what changes>
 
 Boundary changes:
-```mermaid
-<the review file's Dependencies diagram>
-````
 
-```
-<the review file's Visibility and Moves groups>
-```
+<the Boundary changes blocks>
 
 Structure changes:
 
-```mermaid
-<the review file's type-level diagram>
-```
+<the Structure changes diagram>
 
 Review guide:
 
-1. `<file>` - <why>
-2. `<file>` - <why>
+1. `<file>` - `H1`
+2. `<file>`
 
-- **C1** `<file>:<line>` - <short title>
-- **H1** `<file>:<line>` - <short title>
-- **M1** `<file>:<line>` - <short title>
-- **L1** `<file>:<line>` - <short title>
+Findings:
+
+- **C1** `<file>:<line>` - <title>
+- **H1** `<file>:<line>` - <title>
+- **M1** `<file>:<line>` - <title>
+
+Existing problems: `E1` critical, `E2` low
 
 📄 Review: `<path>`
+````
 
-```
-
-- Copy the high-impact items, without their `Impact:` lines. If the review file has no items, omit
-  the block.
-- Copy the Boundary changes blocks and the Structure changes diagram as they are. If the review file
-  has no section or no block, omit it.
-- Copy the guide's numbered list, or its one-line simple-change form. Omit the `Then:` line.
-- List all findings, one line each.
+- Copy the high-impact items with no `**Impact:**` and `**Alternative:**` text.
+- Copy the Boundary changes blocks, the Structure changes diagram, and the review guide as they are.
+- List all open findings, one line each. For existing problems, write only the ids and severities.
+- Omit a block that has no content in the review file.
 - No counts. If the user must act on something, add a line for it. Add no other lines.
 
 ## Hard constraints
@@ -633,28 +494,26 @@ Review guide:
 - **No git mutations:** no `add`, `commit`, `amend`, `push`, `rebase`, `reset`, `checkout` of other
   refs.
 - **No PR/issue interaction:** no `gh pr`, no `glab mr`, no comments.
+- **Tests, builds, and linters already ran.** Do not run them again.
 - Only filesystem write allowed: review file and its parent dir under `~/.ai/<repo>/reviews/`.
 
 ## Red flags - stop and reconsider
 
 - Running a diff other than the emitted `diff-command`.
-- Flagging code outside audit scope under a severity bucket. Only Simplicity's adjacent radius
-  reaches outside the diff. Everything else belongs in "Out of scope".
-- An `(adjacent)` finding above `medium`, or one without its count as evidence.
+- A finding for code that the change did not touch and did not break. That is an existing problem.
+- A `critical` or `high` finding because of its type, for example a missing test or a duplicate
+  helper, and not because of its effect.
 - Reading past one hop, or widening to the module on a branch that only edits function bodies.
-- Long code blocks in the review file. Keep it scannable - TLDR + Counts come first.
-- Filling buckets with manufactured findings.
 - A finding whose only claim is that an intended change is hard to undo or affects many places.
   That is a high-impact item.
 - A high-impact item without its evidence, or one for a local, compatible, or easy-to-undo change.
-- An `Alternative:` line without repo evidence, one that is only a preference, or one on an item
+- An `**Alternative:**` line without repo evidence, one that is only a preference, or one on an item
   only to fill the line.
 - Writing a finding without verifying its `file:line` and claim against the actual diff. Unverified
   findings are fabrications - drop them.
 - Dispatching review agents for a diff of 20 files or fewer, or in re-review mode. Audit it
   yourself.
-- Writing a re-review file without the previous review file's unresolved findings copied into it, or
-  renumbering a copied id.
+- A re-review that drops a finding of the previous review file, or changes its id or severity.
 - Letting a review agent write the review file, or dispatch its own agents.
 - Copying a returned finding into the review file without verifying it against the diff.
 - Touching any file other than the review file.
@@ -662,4 +521,3 @@ Review guide:
   inside one build unit.
 - Recommending an inline/simplification that loses clarity or reuse - simpler must be clearer, not
   just fewer lines.
-```

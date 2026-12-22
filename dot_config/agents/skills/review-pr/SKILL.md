@@ -23,8 +23,8 @@ An empty argument means "the PR of the current branch". Outside the PR's repo, o
 Use `review-diff` for the audit and the review file. Give it `target_ref` as the parent override
 (see "Parent override" in `review-diff`). `target_ref` is the fresh `<remote>/<target>`
 remote-tracking ref. Do not use the local target branch, because it can be out of date. Do not
-repeat what `review-diff` does: git discovery, severity buckets, and the finding format. After it
-writes the review file, add the PR context to that file (see "Review file").
+repeat what `review-diff` does: git discovery and grading. After it writes the review file, add the
+PR context to that file (see "Review file").
 
 ## PR data
 
@@ -93,21 +93,21 @@ path="$(~/.config/agents/bin/review-report-path.sh "<target_ref>" "pr-<number>")
 The helper makes the repo, author, and branch slugs and removes diacritics. If the file exists,
 overwrite it.
 
-Add to the base review file:
+`~/.config/agents/references/review-file.md` has the format and the order of the sections. Add to
+the base review file:
 
-1. **Header**: add the PR URL, target branch, labels, state, draft flag, and CI status.
-2. **Context** (new, between the header and Review guide):
+1. **Context**:
    - Write the PR description in one paragraph. If it is empty, write "no description provided".
    - Coverage check: compare the description with the changes in the diff. Write what the
      description does not tell.
-3. **Findings** (from the base review file): If a finding matches a discussion or a bot note, add
-   `(see thread by @<reviewer>)` or `(SAST flagged this)` after the finding id.
-4. **Discussions** (new, after Findings):
+2. **Discussions**:
    - One bullet for each selected thread: the reviewer, the main point, and the resolution state. If
-     the thread is not resolved or does not agree with the audit, add your opinion. If there is a
-     related finding, give its id.
+     the thread is not resolved or does not agree with the audit, add your opinion.
    - One bullet for each selected bot finding.
-5. **Out of scope / mentions**: no change from the base review file.
+   - If a thread or a bot finding matches a finding, give the id of the finding, and do not describe
+     the problem again. Do not change the finding.
+3. **Metadata**, before the `Scope` line: `PR` (the URL), `Target`, `Labels`, `State` (with the
+   draft flag), and `CI`.
 
 ## Hard constraints
 

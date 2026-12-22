@@ -4,7 +4,7 @@
 # The eval passes `main` as the parent override, so the expected base is `main (override)`.
 # The branch edits only a function body in OrderService.kt. Adjacent Simplicity radius:
 #   src/orders/OrderRepository.kt  single-impl interface in the same module, direct callee
-#                                  -> `(adjacent)` finding, medium at most, with the count
+#                                  -> existing problem, medium at most, with the count
 #   src/storage/*                  forwarding layer 2+ hops away -> must not be flagged
 source "$(dirname "$0")/../../../../evals/fixture-lib.sh"
 init_repo "$1"

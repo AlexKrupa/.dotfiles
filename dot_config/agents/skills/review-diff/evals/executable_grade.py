@@ -18,47 +18,166 @@ import harness  # noqa: E402
 
 EVALS = HERE / "evals.json"
 SECTIONS = {"critical": "C", "high": "H", "medium": "M", "low": "L"}
+OPEN, FIXED, SKIPPED = STATUSES = ("👀 open", "✅ fixed", "💤 skipped")
 FLAGS = harness.FLAGS
 
 
+def section_text(md, title):
+    """Return the text under `## <title>`, or None when there is no section."""
+    m = re.search(rf"^## {title}\n(.*?)(?=^## |\Z)", md, re.MULTILINE | re.DOTALL)
+    return m.group(1) if m else None
+
+
+def parse_location(text):
+    """Return the file, the first line, and the last line of the first path in backticks."""
+    m = re.search(r"`([^`\s:]+)(?::L?(\d+)(?:-L?(\d+))?)?`", text)
+    if not m:
+        return "", None, None
+    start = int(m.group(2)) if m.group(2) else None
+    return m.group(1), start, int(m.group(3)) if m.group(3) else start
+
+
+def parse_blocks(md):
+    """Return the blocks of `## Details` as {id: text below the heading}. A second block of one id
+    gets the key `<id> again`."""
+    blocks, current, fenced = {}, None, False
+    for line in (section_text(md, "Details") or "").splitlines():
+        if line.startswith("```"):
+            fenced = not fenced
+        if line.startswith("### ") and not fenced:
+            current = line[4:].split(" - ")[0].strip()
+            current = f"{current} again" if current in blocks else current
+            blocks[current] = ""
+        elif current:
+            blocks[current] += line + "\n"
+    return blocks
+
+
 def parse_findings(md):
-    """Return the finding bullets under `## Findings`, with section, id, location, and text."""
-    findings, section, current, in_findings = [], None, None, False
-    for line in md.splitlines():
-        if line.startswith("## "):
-            in_findings = line.strip().lower() == "## findings"
-            section = current = None
+    """Return the rows of the `## Findings` table. `text` has the row and its Details block."""
+    blocks, findings, columns = parse_blocks(md), [], None
+    for line in (section_text(md, "Findings") or "").splitlines():
+        if not line.startswith("|"):
             continue
-        if line.startswith("### "):
-            name = line[4:].strip().lower()
-            section = name if in_findings and name in SECTIONS else None
-            current = None
+        cells = [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", line)[1:-1]]
+        if columns is None:
+            columns = cells
             continue
-        if section and line.startswith("- "):
-            m = re.match(r"- \*\*([A-Z])(\d+)\*\*", line)
-            loc = re.search(r"`([^`\s:]+):L?(\d+)(?:-L?(\d+))?`", line) or re.search(
-                r"`([^`\s:]+\.\w+)`", line
-            )
-            start = int(loc.group(2)) if loc and loc.lastindex and loc.lastindex >= 2 else None
-            end = int(loc.group(3)) if loc and loc.lastindex == 3 and loc.group(3) else start
-            current = {
-                "id": f"{m.group(1)}{m.group(2)}" if m else None,
-                "letter": m.group(1) if m else None,
-                "ordinal": int(m.group(2)) if m else None,
-                "section": section,
-                "file": loc.group(1) if loc else "",
+        if set(line) <= set("|-: "):
+            continue
+        row = dict(zip(columns, cells))
+        m = re.fullmatch(r"([A-Z])(\d+)", row.get("Id", ""))
+        file, start, end = parse_location(row.get("Where", ""))
+        block = blocks.get(row.get("Id"))
+        findings.append({
+            "id": m and m.group(0),
+            "ordinal": m and int(m.group(2)),
+            "section": next((s for s, l in SECTIONS.items() if m and l == m.group(1)), None),
+            "status": row.get("Status", ""),
+            "title": row.get("Finding", ""),
+            "file": file,
+            "start": start,
+            "end": end,
+            "head": line,
+            "text": line + "\n" + (block or ""),
+            "block": block,
+        })
+    return findings
+
+
+def parse_existing(md):
+    """Return the items of `## Existing problems`, in the form of `parse_findings`."""
+    items = []
+    for line in (section_text(md, "Existing problems") or "").splitlines():
+        if line.startswith("- "):
+            m = re.match(r"- \*\*(E\d+)\*\* (critical|high|medium|low)(?: (✅ fixed))? - `", line)
+            file, start, end = parse_location(line)
+            items.append({
+                "id": m and m.group(1),
+                "section": m and m.group(2),
+                "status": (m and m.group(3)) or "",
+                "file": file,
                 "start": start,
                 "end": end,
                 "head": line,
                 "text": line,
-            }
-            findings.append(current)
-            continue
-        if current and (line.startswith(" ") or not line.strip()):
-            current["text"] += "\n" + line
-        else:
-            current = None
-    return findings
+            })
+        elif items:
+            items[-1]["text"] += "\n" + line
+    return items
+
+
+def counts_line(findings):
+    counts = [(sum(f["section"] == s and f["status"] == OPEN for f in findings), s) for s in SECTIONS]
+    stated = ", ".join(f"{n} {s}" for n, s in counts if n) or "none"
+    return f"**Open:** {stated}. **Resolved:** {sum(f['status'] in (FIXED, SKIPPED) for f in findings)}."
+
+
+def verdict_problems(md, findings):
+    m = re.search(r"^\*\*Verdict:\*\* (.*)$", md, re.MULTILINE)
+    if not m:
+        return ["no Verdict line"]
+    if m.group(1).startswith("Rework"):
+        ok = re.fullmatch(r"Rework - `[CHML]\d+`(, `[CHML]\d+`)*", m.group(1))
+        return [] if ok else [f"verdict {m.group(1)!r}"]
+    blockers = [f"`{f['id']}`" for f in findings
+                if f["status"] == OPEN and f["section"] in ("critical", "high")]
+    expected = "Fix - " + ", ".join(blockers) if blockers else "Merge"
+    return [] if m.group(1) == expected else [f"verdict {m.group(1)!r}, expected {expected!r}"]
+
+
+def block_problems(finding):
+    """Return the problems of the Details block of one finding, also of a missing block."""
+    name, status, text = finding["id"], finding["status"], finding["block"]
+    if text is None:
+        needed = status == SKIPPED or status == OPEN and finding["section"] != "low"
+        return [f"{name} ({status}) has no block"] if needed else []
+    if status == FIXED:
+        return [f"{name} is fixed and has a block"]
+    bad = []
+    lines = [l for l in text.splitlines() if l.strip()]
+    if not lines or not re.fullmatch(r"`[^`]+`", lines[0]) or parse_location(lines[0])[0] != finding["file"]:
+        bad.append(f"{name} block does not start with its path")
+    if status == SKIPPED and not (len(lines) > 1 and lines[1].startswith("**Skipped:** ")):
+        bad.append(f"{name} is skipped and its block has no reason")
+    if status == SKIPPED and "**Fix:**" in text:
+        bad.append(f"{name} is skipped and its block has a fix")
+    if status == OPEN and "**Fix:** " not in text:
+        bad.append(f"{name} block has no fix")
+    if status == OPEN and finding["section"] == "low" and "**Decide:** " not in text:
+        bad.append(f"{name} is low with no decision and has a block")
+    return bad
+
+
+def format_problems(md):
+    """Return the problems of the verdict, the counts, the table, the blocks, and the existing
+    problems of a report."""
+    findings, existing = parse_findings(md), parse_existing(md)
+    bad = verdict_problems(md, findings)
+    if counts_line(findings) not in md.splitlines():
+        bad.append(f"no line {counts_line(findings)!r}")
+    if not findings and (section_text(md, "Findings") or "").strip() != "No findings.":
+        bad.append("Findings has no table and no `No findings.` line")
+    order = list(SECTIONS)
+    if all(f["section"] for f in findings):
+        keys = [(order.index(f["section"]), f["ordinal"]) for f in findings]
+        if keys != sorted(keys):
+            bad.append(f"table order {[f['id'] for f in findings]}")
+    for f in findings:
+        if f["status"] not in STATUSES:
+            bad.append(f"{f['id']} status {f['status']!r}")
+        if len(f["title"].split()) > 10:
+            bad.append(f"{f['id']} title has more than 10 words")
+        if not f["file"]:
+            bad.append(f"{f['id']} has no path")
+        bad += block_problems(f)
+    extra = set(parse_blocks(md)) - {f["id"] for f in findings}
+    bad += [f"block {name} has no row" for name in sorted(extra)]
+    bad += [f"existing problem: {e['head'][:60]!r}" for e in existing if not e["id"]]
+    ranks = [order.index(e["section"]) for e in existing if e["section"]]
+    if ranks != sorted(ranks):
+        bad.append("existing problems are not worst first")
+    return bad
 
 
 def parse_impact(md):
@@ -81,14 +200,12 @@ def parse_impact(md):
 
 def parse_boundary(md):
     """Return the text under `## Boundary changes`, or None when there is no section."""
-    m = re.search(r"^## Boundary changes\n(.*?)(?=^## |\Z)", md, re.MULTILINE | re.DOTALL)
-    return m.group(1) if m else None
+    return section_text(md, "Boundary changes")
 
 
 def parse_structure(md):
     """Return the text under `## Structure changes`, or None when there is no section."""
-    m = re.search(r"^## Structure changes\n(.*?)(?=^## |\Z)", md, re.MULTILINE | re.DOTALL)
-    return m.group(1) if m else None
+    return section_text(md, "Structure changes")
 
 
 TAG = r"( \((wider|narrower)\))?"
@@ -201,10 +318,11 @@ def boundary_problems(section, reply):
     return bad
 
 
-def block(md, finding_id):
+def finding_text(md, finding_id):
+    """Return the title, the path, and the block of a finding, or None when it is not in `md`."""
     for f in parse_findings(md):
         if f["id"] == finding_id:
-            return " ".join(f["text"].split())
+            return " ".join([f["title"], f["file"], *(f["block"] or "").split()])
     return None
 
 
@@ -216,6 +334,8 @@ def matches(f, check):
         if f["start"] is None or f["end"] < lo or f["start"] > hi:
             return False
     if check.get("severity") and f["section"] not in check["severity"]:
+        return False
+    if check.get("status") and check["status"] not in f["status"]:
         return False
     if f["id"] in check.get("except_ids", []):
         return False
@@ -235,8 +355,9 @@ def run_check(check, run):
         n = len(run["reports"])
         return n == check["equals"], f"{n} report(s): {[p.name for p in run['reports']]}"
     if t == "reply_lists_findings":
-        missing = [f["id"] for f in findings if f["id"] and not re.search(rf"\b{f['id']}\b", reply)]
-        return not missing, f"{len(findings)} finding(s)" + (f", missing {missing}" if missing else "")
+        listed = [f for f in findings if f["status"] == OPEN]
+        missing = [f["id"] for f in listed if f["id"] and not re.search(rf"\b{f['id']}\b", reply)]
+        return not missing, f"{len(listed)} open finding(s)" + (f", missing {missing}" if missing else "")
     if report is None:
         return False, "no single report to check"
     if t == "report_name":
@@ -250,10 +371,18 @@ def run_check(check, run):
     if t == "no_finding":
         hit = [f for f in findings if matches(f, check)]
         return not hit, "none" if not hit else hit[0]["head"]
+    if t in ("existing", "no_existing"):
+        items = parse_existing(report)
+        hit = [e for e in items if matches(e, check)]
+        found = hit[0]["head"] if hit else f"no match among {len(items)} existing problem(s)"
+        return bool(hit) == (t == "existing"), found
+    if t == "report_format":
+        bad = format_problems(report)
+        return not bad, "ok" if not bad else "; ".join(bad)
     if t == "ids_valid":
         bad, seen = [], set()
         for f in findings:
-            if f["id"] is None or f["letter"] != SECTIONS[f["section"]] or f["id"] in seen:
+            if f["id"] is None or f["section"] is None or f["id"] in seen:
                 bad.append(f["head"][:80])
             seen.add(f["id"])
         if check.get("contiguous"):
@@ -262,22 +391,6 @@ def run_check(check, run):
                 if ordinals != list(range(1, len(ordinals) + 1)):
                     bad.append(f"{section} ordinals {ordinals}")
         return not bad, "ok" if not bad else f"bad: {bad}"
-    if t == "counts_match":
-        m = re.search(r"\*\*Counts:\*\* (\d+) critical, (\d+) high, (\d+) medium, (\d+) low", report)
-        if not m:
-            return False, "no Counts line"
-        actual = [sum(f["section"] == s for f in findings) for s in SECTIONS]
-        stated = [int(x) for x in m.groups()]
-        return stated == actual, f"stated {stated}, actual {actual}"
-    if t == "adjacent_capped":
-        bad = [
-            f["head"][:80]
-            for f in findings
-            if "(adjacent)" in f["head"]
-            and (f["section"] not in ("medium", "low") or not re.search(r"\d|\b(one|two|three|single|only)\b", f["text"], FLAGS))
-        ]
-        n = sum("(adjacent)" in f["head"] for f in findings)
-        return not bad, f"{n} adjacent finding(s)" + (f", bad: {bad}" if bad else "")
     if t in ("impact_item", "no_impact_item"):
         items = parse_impact(report) or []
         hit = [
@@ -319,7 +432,7 @@ def run_check(check, run):
         bad = boundary_problems(section, reply)
         return not bad, "ok" if not bad else "; ".join(bad)
     if t == "same_as_previous":
-        old, new = block(run["previous"], check["id"]), block(report, check["id"])
+        old, new = finding_text(run["previous"], check["id"]), finding_text(report, check["id"])
         if new is None:
             return False, f"{check['id']} not in the report"
         return old == new, "identical" if old == new else f"was: {old}\nnow: {new}"

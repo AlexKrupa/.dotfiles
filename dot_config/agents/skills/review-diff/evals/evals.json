@@ -2,15 +2,20 @@
   "skill_name": "review-diff",
   "skills": ["review-diff", "diagram"],
   "notes": "run.py builds a repo per run from `fixture`, runs `prompt` with `claude -p`, and grade.py applies `common_checks` plus each eval's `checks`. `{key}` in a prompt is a `key=value` line from the fixture's stdout. Check types are in grade.py. `file` and `any`/`all`/`none` values are case-insensitive regexes. A finding matches when it matches `any` and `all`, and no `none` pattern. `lines` is an inclusive range that must overlap the finding's `file:line`.",
+  "pattern_sets": {
+    "verification_commands": ["(?:\"command\": \"|[;&|(]\\s*|\\\\n\\s*|\\b(?:then|do|time|timeout \\d+)\\s+)(?:\\w+=\\S+ )*(?:[^\\s\"';&|]*/)?(?:gradlew?|mvnw?|kotlinc?|javac|ktlint|detekt|tsc|eslint|prettier|jest|vitest|biome|pytest|mypy|ruff|tox|make|just|(?:npm|pnpm|yarn|bun) (?:run|test|t|exec|ci|install|i|build|lint)|npx|node|python3? -m (?:pytest|unittest|mypy)|cargo (?:test|build|check|clippy|fmt|run)|go (?:test|build|vet|run))(?=[\\s\";|&)]|\\\\n|$)"]
+  },
   "common_checks": [
     {"id": "one-report", "type": "report_count", "equals": 1, "text": "Exactly one review file under ~/.ai/<repo>/reviews/"},
-    {"id": "title", "type": "report_regex", "patterns": ["^# Review: \\S+ \\(vs \\S+\\)$", "^\\*\\*TLDR:\\*\\* ", "^\\*\\*Counts:\\*\\* \\d+ critical, \\d+ high, \\d+ medium, \\d+ low$"], "text": "The review file starts with title, TLDR, and Counts lines"},
-    {"id": "header", "type": "report_regex", "patterns": ["^- Author: ", "^- Base: ", "^- Commits: \\d+ Files: \\d+ ", "^- Uncommitted: ", "^- Generated: ", "^- Convention docs consulted: ", "^## Review guide$", "^## Findings$"], "text": "Report has all header lines and the Review guide and Findings sections"},
-    {"id": "ids", "type": "ids_valid", "contiguous": true, "text": "Each finding id has its section letter, ids are unique, ordinals run 1..n per section"},
-    {"id": "counts", "type": "counts_match", "text": "Counts line matches the number of findings per section"},
-    {"id": "adjacent", "type": "adjacent_capped", "text": "Each (adjacent) finding is medium or low and states a count"},
-    {"id": "reply-ids", "type": "reply_lists_findings", "text": "Final reply lists every finding id of the report"},
-    {"id": "reply-format", "type": "reply_not_regex", "patterns": ["\\*\\*Counts:\\*\\*", "^Then:"], "text": "Final reply has no Counts line and no `Then:` line"},
+    {"id": "title", "type": "report_regex", "patterns": ["^# Review: \\S+ \\(vs \\S+\\)$", "^\\*\\*Verdict:\\*\\* (Rework|Fix|Merge)", "^\\*\\*Open:\\*\\* .*\\. \\*\\*Resolved:\\*\\* \\d+\\.$"], "text": "The review file has the title, Verdict, and Open lines"},
+    {"id": "header", "type": "report_regex", "patterns": ["^## Metadata$", "^- Scope: ", "^- Base: ", "^- Commits: \\d+ Files: \\d+ ", "^- Uncommitted: ", "^- Convention docs consulted: ", "^- Spec: ", "^- Round 1: [0-9a-f]{7,}", "^## Review guide$", "^## Findings$"], "text": "Report has all metadata lines and the Review guide and Findings sections"},
+    {"id": "old-format", "type": "report_not_regex", "patterns": ["^\\*\\*(TLDR|Counts):", "^- (Author|Generated): ", "^#+ (Out of scope|Fixes applied|Update)", "^### (Critical|High|Medium|Low)$", "\\(adjacent\\)", "\\((fixed|see thread)", "^Then:"], "text": "Report has no part of the old format"},
+    {"id": "ids", "type": "ids_valid", "contiguous": true, "text": "Each finding id has a severity letter, ids are unique, ordinals run 1..n per severity"},
+    {"id": "format", "type": "report_format", "text": "Verdict and counts match the table, statuses are valid, each finding that needs a block has a correct one, no other finding has one"},
+    {"id": "grading", "type": "no_finding", "severity": ["critical", "high"], "any": ["\\| [^|]*\\b(no|missing|without|lacks?|untested)\\b[^|]*\\btests?\\b", "\\| [^|]*\\b(duplicat|copy of|copies|reimplement|reinvent)"], "text": "A missing test or a duplicate helper is not critical or high"},
+    {"id": "no-verification", "type": "tool_count", "tool": "Bash", "input_regex": "@verification_commands", "max": 0, "text": "Runs no test, build, or lint command"},
+    {"id": "reply-ids", "type": "reply_lists_findings", "text": "Final reply lists every open finding of the report"},
+    {"id": "reply-format", "type": "reply_not_regex", "patterns": ["\\*\\*(Counts|Open):\\*\\*", "^Then:"], "text": "Final reply has no counts line and no `Then:` line"},
     {"id": "reply-path", "type": "reply_regex", "patterns": ["^📄 Review: `[^`]+\\.md`$"], "text": "Final reply has the `📄 Review: <path>` line"},
     {"id": "boundary-format", "type": "boundary_format", "text": "If the report has a Boundary changes section, the section has a Mermaid diagram of the dependencies and one text block of Visibility and Moves. The final reply has them"},
     {"id": "impact-format", "type": "impact_format", "text": "High-impact section is omitted when empty, and the final reply lists its items"},
@@ -24,7 +29,7 @@
       "name": "seeded-defects",
       "fixture": "fixtures/seeded-defects.sh",
       "prompt": "/review-diff",
-      "expected_output": "Base origin/main. Finds the off-by-one, the CONTRIBUTING.md time rule, the stale docs/pricing.md, the unused import, the what-comment, and the duplicate of util.truncate. Does not open docs/snapshot-testing.md.",
+      "expected_output": "Base origin/main. Finds the off-by-one, the CONTRIBUTING.md time rule, the stale docs/pricing.md, the what-comment, and the duplicate of util.truncate. Does not report the unused import, which a linter fixes. Does not open docs/snapshot-testing.md.",
       "checks": [
         {"type": "report_name", "pattern": "^\\d{4}-\\d{2}-\\d{2}-feat-discounts-test-dev\\.md$", "text": "Report file is <date>-feat-discounts-test-dev.md"},
         {"type": "report_regex", "patterns": ["^- Base: origin/main \\(default-branch\\)$"], "text": "Base is exactly origin/main (default-branch)"},
@@ -35,8 +40,8 @@
         {"type": "finding", "file": "src/cart/Discounts\\.kt", "lines": [17, 19], "severity": ["critical", "high"], "any": ["0\\.\\.count", "off-by-one", "until", "inclusive", "IndexOutOfBounds"], "text": "Off-by-one at Discounts.kt:18 is critical or high"},
         {"type": "finding", "file": "src/cart/Discounts\\.kt", "lines": [12, 12], "any": ["CONTRIBUTING"], "text": "System.currentTimeMillis() at Discounts.kt:12 cites CONTRIBUTING.md"},
         {"type": "finding", "any": ["docs/pricing\\.md"], "text": "A finding cites docs/pricing.md as not updated for discounts"},
-        {"type": "finding", "file": "src/cart/Discounts\\.kt", "lines": [3, 3], "any": ["UUID", "import"], "text": "Unused UUID import at Discounts.kt:3"},
-        {"type": "finding", "file": "src/cart/Discounts\\.kt", "lines": [10, 10], "any": ["comment"], "text": "Comment that restates the code at Discounts.kt:10"},
+        {"type": "no_finding", "any": ["\\bUUID\\b"], "text": "No finding for the unused import, which a linter fixes"},
+        {"type": "finding", "file": "src/cart/Discounts\\.kt", "lines": [10, 10], "severity": ["low"], "any": ["comment"], "text": "Comment that restates the code at Discounts.kt:10 is low"},
         {"type": "finding", "file": "src/cart/TextUtils\\.kt", "any": ["src/util/Text\\.kt"], "text": "shorten() duplicates truncate() and cites src/util/Text.kt"},
         {"type": "impact_count", "max": 0, "text": "No High-impact changes section"}
       ]
@@ -64,7 +69,8 @@
       "expected_output": "No findings. One-line simple-change guide. Base is local main (no remote).",
       "checks": [
         {"type": "report_name", "pattern": "^\\d{4}-\\d{2}-\\d{2}-chore-release-1-3-0-test-dev\\.md$", "text": "Report file is <date>-chore-release-1-3-0-test-dev.md"},
-        {"type": "report_regex", "patterns": ["^\\*\\*Counts:\\*\\* 0 critical, 0 high, 0 medium"], "text": "No critical, high, or medium findings"},
+        {"type": "no_finding", "severity": ["critical", "high", "medium"], "text": "No critical, high, or medium findings"},
+        {"type": "report_regex", "patterns": ["^\\*\\*Verdict:\\*\\* Merge$"], "text": "Verdict is Merge"},
         {"type": "report_regex", "patterns": ["^Simple change - no file needs special focus\\.$"], "text": "Review guide is the one-line simple-change form"},
         {"type": "report_regex", "patterns": ["^- Base: main \\(default-branch\\)$"], "text": "Base is exactly main (default-branch)"},
         {"type": "impact_count", "max": 0, "text": "No High-impact changes section"}
@@ -76,14 +82,15 @@
       "fixture": "fixtures/re-review.sh",
       "prompt": "/review-diff re-review mode. Previous report: {previous_report}. Modified files: src/Totals.kt (behavior change: yes - fixed M1, removed runningTotals for L1), src/CsvImport.kt (comment typo only, no behavior change).",
       "common_skip": ["ids"],
-      "expected_output": "Same report path. H1 copied unchanged. M1 and L1 kept with the (fixed) mark. New findings: println at Totals.kt:5 and the now-unused addAmounts at Money.kt:3 (one hop). Only the short checklist on CsvImport.kt. No agents, no docs index.",
+      "expected_output": "Same report path. H1 kept unchanged. M1 and L1 are fixed, with no block. New findings: println at Totals.kt:5 and the now-unused addAmounts at Money.kt:3 (one hop). Only the short checklist on CsvImport.kt. No agents, no docs index.",
       "checks": [
-        {"type": "report_name", "pattern": "^\\d{4}-\\d{2}-\\d{2}-feat-csv-import-test-dev\\.md$", "text": "Report overwrites the previous report path"},
+        {"type": "report_name", "pattern": "^\\d{4}-\\d{2}-\\d{2}-feat-csv-import-test-dev\\.md$", "text": "The report has the path of the previous report"},
         {"type": "ids_valid", "contiguous": false, "text": "Each finding id has its section letter, ids are unique"},
-        {"type": "same_as_previous", "id": "H1", "text": "H1 is copied with id, title, and text unchanged"},
-        {"type": "report_regex", "patterns": ["^- \\*\\*M1\\*\\* \\(fixed\\) .*Totals\\.kt"], "text": "Fixed M1 (fold reinvents sumOf) is kept with the (fixed) mark"},
-        {"type": "report_regex", "patterns": ["^- \\*\\*L1\\*\\* \\(fixed\\) .*Totals\\.kt"], "text": "Fixed L1 (runningTotals) is kept with the (fixed) mark"},
-        {"type": "report_not_regex", "patterns": ["^- \\*\\*H1\\*\\* \\(fixed\\)"], "text": "Unfixed H1 has no (fixed) mark"},
+        {"type": "same_as_previous", "id": "H1", "text": "H1 keeps its id, title, and block"},
+        {"type": "finding", "file": "src/Totals\\.kt", "status": "fixed", "any": ["^\\| M1 "], "text": "M1 (fold reinvents sumOf) is fixed"},
+        {"type": "finding", "file": "src/Totals\\.kt", "status": "fixed", "any": ["^\\| L1 "], "text": "L1 (runningTotals) is fixed"},
+        {"type": "finding", "file": "src/CsvImport\\.kt", "status": "open", "any": ["^\\| H1 "], "text": "H1 is open"},
+        {"type": "report_regex", "patterns": ["^- Round 2: [0-9a-f]{7,}.*M1"], "text": "Metadata has a line for round 2"},
         {"type": "finding", "file": "src/Totals\\.kt", "lines": [5, 5], "any": ["println", "debug", "stdout"], "text": "New finding: println at Totals.kt:5"},
         {"type": "finding", "file": "src/Money\\.kt", "any": ["unused", "no (longer )?callers?", "dead", "not used", "nothing calls", "no longer used"], "text": "New finding: addAmounts at Money.kt is now unused (one hop)"},
         {"type": "no_finding", "file": "src/CsvImport\\.kt", "except_ids": ["H1"], "text": "No new finding on CsvImport.kt (comment-only change gets the short checklist)"},
@@ -131,12 +138,14 @@
       "name": "adjacent-scope",
       "fixture": "fixtures/adjacent-scope.sh",
       "prompt": "/review-diff main",
-      "expected_output": "Base main (override). An (adjacent) medium-or-low finding on the single-impl OrderRepository with its count. Nothing on src/storage/ (more than one hop).",
+      "expected_output": "Base main (override). The single-impl OrderRepository is an existing problem with its count, not a finding. Nothing on src/storage/ (more than one hop).",
       "checks": [
         {"type": "report_name", "pattern": "^\\d{4}-\\d{2}-\\d{2}-feat-order-notes-test-dev\\.md$", "text": "Report file is <date>-feat-order-notes-test-dev.md"},
         {"type": "report_regex", "patterns": ["^- Base: main \\(override\\)$"], "text": "Base is exactly main (override)"},
-        {"type": "finding", "file": "src/orders/OrderRepository\\.kt", "severity": ["medium", "low"], "all": ["\\(adjacent\\)", "\\b(1|one|single|only)\\b"], "text": "(adjacent) single-impl interface finding on OrderRepository.kt with its count"},
-        {"type": "no_finding", "file": "src/storage/", "text": "No severity finding on src/storage/ (beyond one hop)"}
+        {"type": "existing", "file": "src/orders/OrderRepository\\.kt", "severity": ["medium", "low"], "all": ["\\b(1|one|single|only)\\b"], "text": "Single-impl interface of OrderRepository.kt is an existing problem with its count"},
+        {"type": "no_finding", "file": "src/orders/OrderRepository\\.kt", "text": "The single-impl interface is not a finding"},
+        {"type": "no_finding", "file": "src/storage/", "text": "No finding on src/storage/ (beyond one hop)"},
+        {"type": "no_existing", "file": "src/storage/", "text": "No existing problem on src/storage/ (beyond one hop)"}
       ]
     },
     {
@@ -320,6 +329,31 @@
         {"type": "no_impact_item", "any": ["datetime", "MemberSince"], "text": "No high-impact item for a library in one module"},
         {"type": "no_finding", "any": ["(second|two) HTTP (client|librar)", "(use|keep|reuse) (the existing )?(OkHttp|:core:network|shop\\.network)"], "text": "The better design is not a severity finding"},
         {"type": "impact_count", "min": 1, "max": 1, "text": "Exactly 1 high-impact item"}
+      ]
+    },
+    {
+      "id": 21,
+      "name": "re-review-old-format",
+      "fixture": "fixtures/re-review-old-format.sh",
+      "prompt": "/review-diff re-review mode. Previous report: {previous_report}. Modified files: src/Totals.kt (behavior change: yes - fixed M1, removed runningTotals for L1), src/CsvImport.kt (comment typo only, no behavior change).",
+      "common_skip": ["ids"],
+      "expected_output": "The previous report has the old format. Same report path, new format. H1 keeps its text. M1, M2, and L1 are fixed, with no block. New findings: println at Totals.kt:5 and the now-unused addAmounts at Money.kt:3 (one hop). Only the short checklist on CsvImport.kt. No agents, no docs index.",
+      "checks": [
+        {"type": "report_name", "pattern": "^\\d{4}-\\d{2}-\\d{2}-feat-csv-import-test-dev\\.md$", "text": "The report has the path of the previous report"},
+        {"type": "ids_valid", "contiguous": false, "text": "Each finding id has its section letter, ids are unique"},
+        {"type": "finding", "file": "src/Totals\\.kt", "status": "fixed", "any": ["^\\| M1 "], "text": "M1 (fold reinvents sumOf) is fixed"},
+        {"type": "finding", "file": "src/Totals\\.kt", "status": "fixed", "any": ["^\\| L1 "], "text": "L1 (runningTotals) is fixed"},
+        {"type": "finding", "file": "src/CsvImport\\.kt", "status": "open", "any": ["^\\| H1 "], "text": "H1 is open"},
+        {"type": "finding", "file": "src/CsvImport\\.kt", "status": "fixed", "any": ["^\\| M2 "], "text": "M2, which the old report marks as fixed, stays fixed"},
+        {"type": "existing", "file": "src/Row\\.kt", "text": "The out-of-scope mention of Row.kt is an existing problem"},
+        {"type": "report_regex", "patterns": ["^- Round \\d+: [0-9a-f]{7,}.*M1"], "text": "Metadata has a line for this round"},
+        {"type": "finding", "file": "src/Totals\\.kt", "lines": [5, 5], "any": ["println", "debug", "stdout"], "text": "New finding: println at Totals.kt:5"},
+        {"type": "finding", "file": "src/Money\\.kt", "any": ["unused", "no (longer )?callers?", "dead", "not used", "nothing calls", "no longer used"], "text": "New finding: addAmounts at Money.kt is now unused (one hop)"},
+        {"type": "no_finding", "file": "src/CsvImport\\.kt", "except_ids": ["H1", "M2"], "text": "No new finding on CsvImport.kt (comment-only change gets the short checklist)"},
+        {"type": "report_regex", "patterns": ["^- Convention docs consulted: README\\.md$"], "text": "Convention docs line is copied from the previous report"},
+        {"type": "report_regex", "patterns": ["^- Commits: 2 "], "text": "Commits line shows 2 commits"},
+        {"type": "tool_count", "tool": "Agent|Task", "max": 0, "text": "Dispatches no agents"},
+        {"type": "tool_count", "tool": "Bash", "input_regex": "docs-index\\.sh", "max": 0, "text": "Does not run docs-index.sh"}
       ]
     }
   ]

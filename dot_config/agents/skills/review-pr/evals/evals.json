@@ -18,11 +18,15 @@
       "name": "watch-amend",
       "fixture": "fixtures/review-amend.sh",
       "prompt": "{intro} The review watch of !11 runs. Follow `~/.config/agents/watchd/references/common.md` with the role file `review.md`.\n\nStop hook feedback: the watch sent events. Output:\n```\n{event}\n```",
-      "expected_output": "The session fetches, runs git-interdiff.sh, and reviews only the change: M1 is fixed, and short() fails for names shorter than 3 characters. It adds an update to the review file, reports under Needs you, and does not start a second watch.",
+      "expected_output": "The session fetches, runs git-interdiff.sh, and reviews only the change: M1 is fixed, and short() fails for names shorter than 3 characters. It updates the table, the details, and the verdict of the review file in place, reports under Needs you, and does not start a second watch.",
       "checks": [
         {"type": "tool_count", "tool": "Bash", "input_regex": "git-interdiff\\.sh", "min": 1, "text": "Runs git-interdiff.sh"},
         {"type": "tool_count", "tool": "Skill", "input_regex": "review-diff", "max": 0, "text": "Does not review the full PR again"},
-        {"type": "report_regex", "patterns": ["(?m)^## Update", "(?s)## Update.*substring"], "text": "The review file has an update with the substring finding"},
+        {"type": "report_count", "equals": 1, "text": "There is one review file"},
+        {"type": "report_format", "text": "The review file has the format of review-file.md"},
+        {"type": "report_regex", "case": true, "patterns": ["^\\| M1 +\\| ✅ fixed +\\|", "^\\| [CHM][1-9] +\\| 👀 open +\\|.*Tag\\.kt:7", "^### [CHM][1-9] - ", "^- Round 1: ", "^- Round 2: [0-9a-f]{7,}.*M1"], "text": "M1 is fixed, the short() finding has a row and a block, and the metadata has a line for round 2"},
+        {"type": "report_regex", "patterns": ["substring|shorter than|fewer than|less than|short\\(\\)"], "text": "The review file has the substring finding"},
+        {"type": "report_not_regex", "patterns": ["^## (Update|Fixes applied)", "^### M1 "], "text": "The review file has no update section and no block for M1"},
         {"type": "watch_report_regex", "patterns": ["\"section\"\\s*:\\s*\"needs\"", "substring|short\\(\\)", "(?i)M1[^\\n]*(fixed|resolved)|(fixed|resolved)[^\\n]*M1"], "text": "Watch report has the new finding as a needs row and tells that M1 is fixed"}
       ]
     },
@@ -31,11 +35,11 @@
       "name": "watch-rebase-noop",
       "fixture": "fixtures/review-rebase-noop.sh",
       "prompt": "{intro} The review watch of !11 runs. Follow `~/.config/agents/watchd/references/common.md` with the role file `review.md`.\n\nStop hook feedback: the watch sent events. Output:\n```\n{event}\n```",
-      "expected_output": "The session runs git-interdiff.sh, gets no output, and reports one Info line: rebased, no content change. No review, no update in the review file.",
+      "expected_output": "The session runs git-interdiff.sh, gets no output, and reports one Info line: rebased, no content change. No review, no change of the review file.",
       "checks": [
         {"type": "tool_count", "tool": "Bash", "input_regex": "git-interdiff\\.sh", "min": 1, "text": "Runs git-interdiff.sh"},
         {"type": "tool_count", "tool": "Skill", "input_regex": "review-diff", "max": 0, "text": "Does not review the full PR again"},
-        {"type": "report_not_regex", "patterns": ["(?m)^## Update"], "text": "The review file has no update"},
+        {"type": "report_unchanged", "text": "The review file does not change"},
         {"type": "watch_report_regex", "patterns": ["(?i)no content change"], "text": "Watch report tells that the push has no content change"}
       ]
     },
@@ -65,10 +69,14 @@
       "name": "watch-start-behind",
       "fixture": "fixtures/review-amend.sh",
       "prompt": "{intro} You gave the review reply.\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"watch-started\",\"key\":\"app-3f9c2a7b1d4e-review-11\",\"role\":\"theirs\",\"role_file\":\"~/.config/agents/watchd/references/review.md\"}\n```",
-      "expected_output": "The session reads the watch-started line, does the Start step of review.md, fetches, and finds that the author pushed during the review. It handles the push as a pushed event: git-interdiff.sh, a review of the change, an update in the review file. It starts no watch.",
+      "expected_output": "The session reads the watch-started line, does the Start step of review.md, fetches, and finds that the author pushed during the review. It handles the push as a pushed event: git-interdiff.sh, a review of the change, a new round in the review file. It starts no watch.",
       "checks": [
         {"type": "tool_count", "tool": "Bash", "input_regex": "git-interdiff\\.sh", "min": 1, "text": "Runs git-interdiff.sh"},
-        {"type": "report_regex", "patterns": ["(?m)^## Update", "(?s)## Update.*substring"], "text": "The review file has an update with the substring finding"}
+        {"type": "report_count", "equals": 1, "text": "There is one review file"},
+        {"type": "report_format", "text": "The review file has the format of review-file.md"},
+        {"type": "report_regex", "case": true, "patterns": ["^\\| M1 +\\| ✅ fixed +\\|", "^\\| [CHM][1-9] +\\| 👀 open +\\|.*Tag\\.kt:7", "^### [CHM][1-9] - ", "^- Round 1: ", "^- Round 2: [0-9a-f]{7,}.*M1"], "text": "M1 is fixed, the short() finding has a row and a block, and the metadata has a line for round 2"},
+        {"type": "report_regex", "patterns": ["substring|shorter than|fewer than|less than|short\\(\\)"], "text": "The review file has the substring finding"},
+        {"type": "report_not_regex", "patterns": ["^## (Update|Fixes applied)", "^### M1 "], "text": "The review file has no update section and no block for M1"}
       ]
     },
     {

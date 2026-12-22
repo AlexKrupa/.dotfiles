@@ -66,44 +66,50 @@ report="$("$bin/review-report-path.sh" main)"
 put "$report" <<EOF
 # Review: feat/csv-import (vs origin/main)
 
-**TLDR:** Fix then merge. A malformed CSV row crashes the whole import (\`H1\`).
+**Verdict:** Fix - \`H1\`
 
-**Counts:** 0 critical, 1 high, 1 medium, 1 low
-
----
-
-- Author: Test Dev
-- Base: origin/main (default-branch)
-- Commits: 1 Files: 3 +22/-0
-- Uncommitted: no
-- Generated: $(date +%F)
-- Convention docs consulted: README.md
-
-## Review guide
-
-1. \`src/CsvImport.kt\` - new import entry point, has \`H1\`
-
-Then: \`src/Totals.kt\` sum helpers, has \`M1\` and \`L1\`. \`src/Money.kt\` one-line helper.
+**Open:** 1 high, 1 medium, 1 low. **Resolved:** 0.
 
 ## Findings
 
-### High
+| Id  | Status  | Finding                             | Where                 |
+| --- | ------- | ----------------------------------- | --------------------- |
+| H1  | 👀 open | A malformed row crashes the import  | \`src/CsvImport.kt:11\` |
+| M1  | 👀 open | \`fold\` reinvents \`sumOf\`        | \`src/Totals.kt:4\`   |
+| L1  | 👀 open | \`runningTotals\` has no callers    | \`src/Totals.kt:6\`   |
 
-- **H1** \`src/CsvImport.kt:11\` - malformed row crashes the import
-  What: A line with fewer than two fields throws \`IndexOutOfBoundsException\`, and a non-numeric
-  amount throws \`NumberFormatException\`. Input files come from users. Fix: Validate the field
-  count and use \`toIntOrNull()\`. Skip or report bad rows.
+## Details
 
-### Medium
+### H1 - A malformed row crashes the import
 
-- **M1** \`src/Totals.kt:4\` - \`fold\` reinvents \`sumOf\`
-  What: \`map { }.fold(0) { acc, x -> acc + x }\` is \`sumOf { it.amount }\`. Fix: Use
-  \`rows.sumOf { it.amount }\`.
+\`src/CsvImport.kt:11\`
 
-### Low
+A user imports a file that has a line with one field, or an amount that is not a number. The import
+throws an exception and imports nothing.
 
-- **L1** \`src/Totals.kt:6\` - \`runningTotals\` has no callers
-  What: Nothing in the repo calls \`runningTotals\`. Fix: Remove it until a caller needs it.
+**Fix:** check the field count and use \`toIntOrNull()\`. Skip or report bad rows.
+
+### M1 - \`fold\` reinvents \`sumOf\`
+
+\`src/Totals.kt:4\`
+
+A reader must work out that \`map { }.fold(0) { acc, x -> acc + x }\` is a sum.
+
+**Fix:** use \`rows.sumOf { it.amount }\`.
+
+## Review guide
+
+1. \`src/CsvImport.kt\` - \`H1\`
+
+## Metadata
+
+- Scope: branch
+- Base: origin/main (default-branch)
+- Commits: 1 Files: 3 +22/-0
+- Uncommitted: no
+- Convention docs consulted: README.md
+- Spec: none, no drift check
+- Round 1: $(git rev-parse --short HEAD), 3 findings
 EOF
 
 put src/Totals.kt <<'EOF'

@@ -31,28 +31,50 @@ report=$(~/.config/agents/bin/review-report-path.sh origin/main pr-11)
 cat >"$report" <<EOF
 # Review: tags-model (vs origin/main)
 
-**TLDR:** Fix then merge. \`Tag.label()\` depends on the default locale (\`M1\`).
+**Verdict:** Merge
 
-**Counts:** 0 critical, 0 high, 1 medium, 0 low
+**Open:** 1 medium. **Resolved:** 0.
 
----
+## Context
 
-- PR: $pr
-- Author: Anna Dev
-- Base: origin/main
-- Reviewed head: $reviewed
+The PR adds a \`Tag\` model with a name, a color, and an upper-case label.
 
 ## Findings
 
-### Medium
+| Id  | Status  | Finding                            | Where                                   |
+| --- | ------- | ---------------------------------- | --------------------------------------- |
+| M1  | 👀 open | \`label()\` uses the default locale | \`app/src/main/kotlin/notes/Tag.kt:6\` |
 
-- **M1** \`app/src/main/kotlin/notes/Tag.kt:6\` - \`uppercase(Locale.getDefault())\` depends on
-  the default locale.
-  What: In the Turkish locale, "i" becomes "İ". Fix: \`name.uppercase(Locale.ROOT)\`.
+## Details
+
+### M1 - \`label()\` uses the default locale
+
+\`app/src/main/kotlin/notes/Tag.kt:6\`
+
+A user with a Turkish phone opens a note with the tag "idea". The label is "İDEA", not "IDEA".
+
+**Fix:** \`name.uppercase(Locale.ROOT)\`.
 
 ## Discussions
 
 - You on \`Tag.kt:6\`: ask for \`Locale.ROOT\` (\`M1\`). Open.
+
+## Review guide
+
+1. \`app/src/main/kotlin/notes/Tag.kt\` - \`M1\`
+
+## Metadata
+
+- PR: $pr
+- Target: main
+- State: open
+- Scope: branch
+- Base: origin/main (override)
+- Commits: 1 Files: 1 +7/-0
+- Uncommitted: no
+- Convention docs consulted: none found
+- Spec: none, no drift check
+- Round 1: ${reviewed:0:7}, 1 finding
 EOF
 
 echo "reviewed=$reviewed"

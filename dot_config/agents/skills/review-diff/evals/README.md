@@ -13,7 +13,10 @@ transcript with fixed checks.
 - `grade.py` - report check types and grading. Writes `grading.json` for skill-creator's viewer.
 - `helpers.test.sh` - tests for `bin/git-diff-context.sh`, `docs-index.sh`,
   `bin/review-report-path.sh`. No LLM.
-- `grade_test.py` - tests for the report parsers of `grade.py`. No LLM.
+- `grade_test.py` - tests for the report parsers and the format checks of `grade.py`. No LLM.
+
+The previous review file of the `re-review-old-format` eval has severity sections in place of the
+table of `references/review-file.md`. The eval tests the conversion.
 
 The shared harness, `compare.py`, and the fixture helpers are in `~/.config/agents/evals/`.
 
