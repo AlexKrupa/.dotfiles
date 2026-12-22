@@ -323,7 +323,7 @@
         "promptWidth": "fit",
         "promptTextAlign": "left",
         "backdrop": "off",
-        "proseStyle": "highlight",
+        "proseStyle": "off",
         "thinkingStyle": "summary"
       }
     }
