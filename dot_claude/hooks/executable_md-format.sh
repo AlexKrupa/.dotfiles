@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
 
-# Formats the Markdown files that the agent edited with Prettier, and wraps prose at 100
-# characters.
+# Formats the Markdown files that the agent edited with Prettier.
 #   record  (PostToolUse on Edit|Write): adds the edited `.md` path to a list for the session.
 #   flush   (Stop): formats the listed files with Prettier.
 #   commit  (PreToolUse on Bash): runs `flush` before a commit, so the commit gets the wrapped text.
 # The format runs once for each turn, not after each edit: a reflow makes the next `Edit` miss its
 # `old_string`.
-# A Prettier config in the repo wins over the options here (`--config-precedence prefer-file`).
-# `--no-editorconfig`: Prettier counts an `.editorconfig` as a config and then ignores
-# `--prose-wrap`.
+# A Prettier config in the repo wins over the personal config in `~/.config/prettier/config.json`.
 
 set -euo pipefail
 
@@ -44,8 +41,11 @@ format() {
   local frontmatter
   frontmatter=$(awk 'NR == 1 && $0 != "---" { exit } { print } NR > 1 && $0 == "---" { exit }' \
     "$path")
-  (cd "$directory" && prettier --write --log-level silent --no-editorconfig \
-    --config-precedence prefer-file --prose-wrap always --print-width 100 "$path") || return 0
+  local config=()
+  if ! prettier --find-config-path "$path" >/dev/null 2>&1; then
+    config=(--config "$HOME/.config/prettier/config.json")
+  fi
+  (cd "$directory" && prettier --write --log-level silent "${config[@]}" "$path") || return 0
   # Prettier splits long YAML values over several lines, and some skill loaders read only one line.
   if [[ -n $frontmatter ]]; then
     local body
