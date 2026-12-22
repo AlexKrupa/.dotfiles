@@ -61,7 +61,7 @@ with one line. Ask the forge skill for this data:
 5. Get the threads from the forge skill. Select the threads for the review file (see "Discussion
    filtering").
 6. Optional: get the file check from the forge skill. If the files are different, write the
-   difference in the review file.
+   difference in Context.
 7. Add the PR context to the review file (see "Review file").
 8. Reply as `review-diff` "Final reply" tells. Put one line before the review verdict:
    `Change: <what the PR changes and why, in 1-2 sentences>`. Use the description and the diff. Do

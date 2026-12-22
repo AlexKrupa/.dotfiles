@@ -228,5 +228,7 @@ A round is one audit that updates the review file. A later round changes the pre
 - A fix that is not complete: set `👀 open`. The block tells what is left.
 - A `skipped` finding stays `skipped`.
 - Update the verdict, the counts, the guide, and the metadata. Add one `Round` line.
+- Keep High-impact changes, Boundary changes, and Structure changes. If the new code changes one of
+  them, update it.
 - If the previous file has a different format, write the full file in this format, with all its
   findings, ids, and states. Its out-of-scope mentions become existing problems.

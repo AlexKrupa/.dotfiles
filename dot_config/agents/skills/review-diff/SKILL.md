@@ -159,7 +159,8 @@ Re-review mode is always single-agent, because the scope is too small for a fan-
 `review-file.md`, section "Next round".
 
 **Context.** Still run `git-diff-context.sh` with the same scope args: the metadata needs the new
-commit count and diffstat. Skip `docs-index.sh` and open no docs.
+commit count and diffstat. Skip `docs-index.sh` and open no docs. Keep the `Convention docs
+consulted` line of the previous review file.
 
 **Scope.** The named files, plus one hop out: direct callers and callees of any symbol the caller
 removed or renamed. Nothing else. One hop catches a symbol that a removed export left unused in a
@@ -171,7 +172,8 @@ fixes, run only Dead code, Docs & comments, and Style & consistency.
 
 **Old findings.** A scoped pass did not read all the code, so it cannot clear a finding by itself. A
 finding is fixed if the caller or the previous review file says so, and the scoped pass shows that
-the problem is gone.
+the problem is gone. A finding that was `✅ fixed` before this round stays fixed, unless the scoped
+pass shows that the problem is there.
 
 ### Full audit
 
@@ -416,7 +418,8 @@ Select and order the focus files with `~/.config/agents/references/review-guide.
 files". A file with a `critical` or `high` finding is also a focus file, and it counts toward the
 limit of 5. It goes first, together with the files that have invasive or high-risk code.
 
-In re-review mode, keep the files of the guide.
+In re-review mode, keep the files of the guide. Add each file that has a new `critical` or `high`
+finding.
 
 ## Review file path
 

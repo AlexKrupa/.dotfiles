@@ -68,7 +68,8 @@ each `chezmoi re-add` to the trunk. The other sections apply, with these changes
 ## REQUIRED SUB-SKILLS
 
 - `review-diff` - does the audit and writes the review file. Do not do its git discovery, checklist,
-  severity scheme, or review file yourself. Read the review file before you continue.
+  severity scheme, or review file yourself. Edit the review file only in loop steps 2 and 4. Read it
+  before you continue.
 - `deslop` - the required writing pass on prose, comments, and commit messages (loop step 7). Do not
   edit wording or messages yourself. Do not skip it because the diff "has no docs".
 
@@ -146,8 +147,10 @@ The backup ref lets the user undo it. Write the squash lines of `git-fixup` for 
    and this skill's work must stay separate.
 1. Use `review-diff` with the spec and plan paths and the open findings path (see "Spec and plan").
    In stack mode, also give it the parent override and the stack ranges. Read the review file.
-2. Put the findings and the existing problems in two groups: apply with no prompt, and ask first.
-   Add a `**Decide:**` line to each ask-first finding that has none.
+2. Put the open findings and the existing problems in two groups: apply with no prompt, and ask
+   first. Leave out the existing problems that are fixed or that the user declined in an earlier
+   pass. Add a `**Decide:**` line to each ask-first finding that has none. A `low` finding with this
+   line needs a full block.
 3. Apply the no-prompt fixes, file by file. If the files are independent, edit them in parallel.
 4. For the ask-first findings, show **one** grouped prompt:
    - For each finding: the id, title, severity, files, and the proposed change in at most 3 lines.
