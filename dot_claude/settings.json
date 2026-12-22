@@ -139,7 +139,7 @@
           },
           {
             "type": "command",
-            "command": "~/.claude/hooks/md-wrap.sh commit",
+            "command": "~/.claude/hooks/md-format.sh commit",
             "timeout": 60
           }
         ]
@@ -160,7 +160,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/md-wrap.sh record"
+            "command": "~/.claude/hooks/md-format.sh record"
           }
         ]
       }
@@ -170,7 +170,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/md-wrap.sh flush",
+            "command": "~/.claude/hooks/md-format.sh flush",
             "timeout": 60
           }
         ]
