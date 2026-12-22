@@ -15,8 +15,8 @@ git log --reverse --name-only --format='--- %h %s' <parent>..HEAD
 
 ## Flag a commit if one of these is true
 
-- **Repair subject** - the subject or body says that it repairs an earlier branch commit:
-  "fix typo", "address review", "oops", "forgot", "adjust X", "revert of <earlier commit>".
+- **Repair subject** - the subject or body says that it repairs an earlier branch commit: "fix
+  typo", "address review", "oops", "forgot", "adjust X", "revert of <earlier commit>".
 - **Placeholder subject** - `wip`, `tmp`, `fix`, `stash`, `.`, or a subject that names no
   capability.
 - **Repair content** - the commit changes only lines that an earlier branch commit added, and adds

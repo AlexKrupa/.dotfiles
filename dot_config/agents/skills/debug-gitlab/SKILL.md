@@ -60,11 +60,11 @@ Give each failed job one class:
   runner tag.
 - **infra** - a runner timeout, `dial tcp`, a 5xx from a registry or dependency mirror, OOM, or a
   full disk.
-- **dependency** - an upstream package is not available, lockfile drift, registry auth, or an npm
-  404.
-- **flaky** - use only when the log shows the symptom (a timing-dependent assertion, an
-  intermittent network error), or when the same test failed one time and passed on a clean retry.
-  If you are not sure, use `code` or `infra`.
+- **dependency** - an upstream package is not available, lockfile drift, registry auth, or an
+  npm 404.
+- **flaky** - use only when the log shows the symptom (a timing-dependent assertion, an intermittent
+  network error), or when the same test failed one time and passed on a clean retry. If you are not
+  sure, use `code` or `infra`.
 
 Give each failed job one action: `retry`, `fix-in-repo`, `escalate`, or `wait-and-retry`.
 
@@ -137,8 +137,8 @@ trunk, do not check out. Start at step 4 in the current worktree.
 
 - You are about to run `glab ci retry` because the log "looks like a flaky test". Recommend the
   retry in the report. The user runs it.
-- You go to the raw trace before you check `failure_reason` and the test report. Cheap signals
-  come first.
+- You go to the raw trace before you check `failure_reason` and the test report. Cheap signals come
+  first.
 - You do not resolve the MR because the user gave a job URL. Always show the pipeline and the MR.
 - You put more than about 20 lines of trace for one failure into the report.
 - You check out a branch and do not tell the user. Always tell the user and make sure that the

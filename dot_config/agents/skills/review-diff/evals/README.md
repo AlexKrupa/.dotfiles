@@ -1,8 +1,8 @@
 # review-diff evals
 
-Regression evals for the `review-diff` skill. Each eval builds a small git repo with known
-defects, runs `/review-diff` in it with headless `claude -p`, and grades the report, the final
-reply, and the transcript with fixed checks.
+Regression evals for the `review-diff` skill. Each eval builds a small git repo with known defects,
+runs `/review-diff` in it with headless `claude -p`, and grades the report, the final reply, and the
+transcript with fixed checks.
 
 ## Files
 

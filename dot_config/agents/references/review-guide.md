@@ -22,10 +22,10 @@ Mark a change only when it is one of these, with its evidence:
   or newer clients cannot read it. Evidence: the contract and its consumer. A compatible change,
   such as a new optional field, is not an item. A slow mobile release is not a reason by itself.
 - **Architecture** - the change adds a layer that other build units use, moves a boundary between
-  build units, or adds an external library that many build units will use, for example an HTTP,
-  DI, or persistence library. A build unit is what the build tool calls a module, package, crate,
-  or workspace member. Evidence: the build units that use the layer or library, from the manifests
-  or a search.
+  build units, or adds an external library that many build units will use, for example an HTTP, DI,
+  or persistence library. A build unit is what the build tool calls a module, package, crate, or
+  workspace member. Evidence: the build units that use the layer or library, from the manifests or a
+  search.
 
 Not an item: new tables, fields, or keys with no existing data, internal refactors, test code,
 changes behind a flag that is off, a DI module that provides only local dependencies, a layer or

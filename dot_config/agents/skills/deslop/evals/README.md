@@ -2,8 +2,8 @@
 
 Regression evals for the `deslop` skill. Each eval builds a small git repo with seeded slop, runs
 `/deslop` in it with headless `claude -p`, and runs `git rebase -i --autosquash` in a clone for the
-fixups that the skill did not squash. Fixed checks grade the files and the history after the
-rebase, the final reply, and the transcript.
+fixups that the skill did not squash. Fixed checks grade the files and the history after the rebase,
+the final reply, and the transcript.
 
 ## Files
 
@@ -27,8 +27,8 @@ W=~/.ai/ai/evals/deslop-workspace
 ~/.config/agents/evals/compare.py $W/iteration-1 $W/iteration-2
 ```
 
-Run the full set before and after a change to the skill, then compare the two iterations. A drop
-of one run in three can be noise. Run that eval again before you act on it.
+Run the full set before and after a change to the skill, then compare the two iterations. A drop of
+one run in three can be noise. Run that eval again before you act on it.
 
 The checks look for the words that the fixtures seed, not for the live banned list in
 `~/.config/agents/instructions-agents.md`. Add a word to `pattern_sets.slop` and to a fixture to

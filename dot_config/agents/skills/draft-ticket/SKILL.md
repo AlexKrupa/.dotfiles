@@ -40,8 +40,8 @@ skill replaces the placeholder id with it (see "Real ticket id").
 - Write each fact one time, in one section.
 - When an optional section has no content, do not write it. No "None" or "N/A".
 - Make the ticket easy to scan: short paragraphs of 1-3 sentences, and lists for items.
-- Write each paragraph and each list item on one line, with no hard line breaks. Issue trackers
-  show a line break in a paragraph as a new line.
+- Write each paragraph and each list item on one line, with no hard line breaks. Issue trackers show
+  a line break in a paragraph as a new line.
 
 ## Ticket format
 
@@ -77,8 +77,8 @@ Sections that more than one type uses:
 1. Context - why the change is necessary: the problem, the cause of the ticket, and the expected
    improvement.
 2. Requirements - a list of the required results. Each item is a pass/fail check that the user or a
-   tester can observe, for example "Settings > Data has an option that starts the export". The
-   list is also the acceptance criteria: do not write a separate section for them.
+   tester can observe, for example "Settings > Data has an option that starts the export". The list
+   is also the acceptance criteria: do not write a separate section for them.
 3. Out of scope (optional)
 4. Implementation notes (only when the user asks)
 5. Open questions (optional)
@@ -111,13 +111,13 @@ Sections that more than one type uses:
 
 ## Workflow
 
-1. Find the type from the prompt and the conversation. State it in one line, for example
-   "Type: bug". Ask only when the type is not clear.
+1. Find the type from the prompt and the conversation. State it in one line, for example "Type:
+   bug". Ask only when the type is not clear.
 2. Collect the context. Do the research yourself, with no subagents. Keep it short, a few reads,
    unless the user asks for deep research.
    - Always: the prompt and the current conversation.
-   - Plans, specs, the branch diff, or commits: only when the user points to them, for example
-     "this branch" or a file path.
+   - Plans, specs, the branch diff, or commits: only when the user points to them, for example "this
+     branch" or a file path.
    - The codebase and linked URLs or issues: when they help to describe the problem or the current
      behavior.
 3. If the scope contains results that someone can deliver separately, tell the user and propose a
@@ -125,8 +125,8 @@ Sections that more than one type uses:
 4. If a required section has no content from the sources, ask the user in the reply text.
    - Put independent questions in one numbered list. Give a recommended answer when you have one.
    - Ask a question that depends on a different answer only after you get that answer.
-   - When the user does not know an answer, put the point in "Open questions". For a bug
-     environment value, write "Unknown".
+   - When the user does not know an answer, put the point in "Open questions". For a bug environment
+     value, write "Unknown".
    - When all required sections have content, do not ask. Write the file.
 5. Get the path and write the file there:
 
@@ -134,9 +134,9 @@ Sections that more than one type uses:
    path="$(~/.config/agents/skills/draft-ticket/ticket-path.sh "<title>")"
    ```
 
-6. Show the full content of the file. The last line of the reply is
-   `` 📄 Ticket draft: `<path>` ``. When the user asks for changes, edit the same file. Each reply
-   that changes the file ends with the `📄 Ticket draft:` line.
+6. Show the full content of the file. The last line of the reply is `` 📄 Ticket draft: `<path>` ``.
+   When the user asks for changes, edit the same file. Each reply that changes the file ends with
+   the `📄 Ticket draft:` line.
 
 ## Real ticket id
 
@@ -148,26 +148,26 @@ Conditions for these steps:
 
 If the two conditions are true, do these steps. Do not ask before you start.
 
-1. Select the branches. The current branch is always one of them. You can add a branch below it
-   in the git-spice stack (`git-spice log short --json`). If its name also starts with the
-   placeholder id and its commits were a source of the ticket, add it.
-2. Run the script. It renames the branches, puts the id in the commit messages and in the lines
-   that the branches added, and renames the multiplexer workspace and the agent session. Put the
-   ticket title in single quotes, with each `'` replaced by a space.
+1. Select the branches. The current branch is always one of them. You can add a branch below it in
+   the git-spice stack (`git-spice log short --json`). If its name also starts with the placeholder
+   id and its commits were a source of the ticket, add it.
+2. Run the script. It renames the branches, puts the id in the commit messages and in the lines that
+   the branches added, and renames the multiplexer workspace and the agent session. Put the ticket
+   title in single quotes, with each `'` replaced by a space.
 
    ```sh
    ~/.config/agents/skills/draft-ticket/ticket-id-rename.sh <placeholder> <ticket-id> <branch>... --title '<title>'
    ```
 
 3. Exit `2`: the branches are pushed. Each `pushed:` line gives a branch and its upstream. If
-   git-spice knows the MR of the branch, the line also gives the MR URL. Look for an open MR in
-   the line, or with the forge tool from the project instructions.
+   git-spice knows the MR of the branch, the line also gives the MR URL. Look for an open MR in the
+   line, or with the forge tool from the project instructions.
    - If a branch has an open MR, stop and ask the user. After a rename, the MR stays on the old
      remote branch.
    - If no branch has an open MR, run the same command again with `--push`.
    - If you cannot find out, ask the user.
 4. Exit `1` or `3`: show the stderr text to the user, word for word, and stop.
-5. Rename each file in `~/.ai/<repo>/{specs,plans,reviews}` that this session read or wrote and
-   that has the placeholder id in its name. Replace the placeholder id with the real id.
+5. Rename each file in `~/.ai/<repo>/{specs,plans,reviews}` that this session read or wrote and that
+   has the placeholder id in its name. Replace the placeholder id with the real id.
 6. Show the output lines of the script and the renamed files. If a line starts with
    `session: manual rename`, tell the user to rename the session to the title in that line.

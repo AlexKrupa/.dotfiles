@@ -1,17 +1,31 @@
 # share-focus
 
-Crops a BetterDisplay virtual display stream to match the focused window. Share a single window instead of your whole screen.
+Crops a BetterDisplay virtual display stream to match the focused window. Share a single window
+instead of your whole screen.
 
-Requires **Aerospace** (tiling WM) and **BetterDisplay** (virtual display). First run needs macOS accessibility permissions (System Settings > Privacy & Security > Device Control and Data Access). BetterDisplay also needs "CLI and notification control" enabled in its Application settings.
+Requires **Aerospace** (tiling WM) and **BetterDisplay** (virtual display). First run needs macOS
+accessibility permissions (System Settings > Privacy & Security > Device Control and Data Access).
+BetterDisplay also needs "CLI and notification control" enabled in its Application settings.
 
 ## Architecture
 
 Two components, no build system:
 
-- `share-focus.swift` - Swift binary. Default mode: reads focused window bounds via Accessibility APIs, converts to relative coordinates, calls BetterDisplay CLI to update the crop. With `--watch`: daemon that syncs on window drag completion (CGEventTap on mouse events, 50ms debounce). Compiled to `share-focus` by `service` on first run and signed with the `Local Code Signing` certificate from the login keychain, so the permission stays after a rebuild. PID stored in `.cache/watcher.pid`. The subscribe daemon's PID is in `.cache/subscribe.pid`.
-- `service` - Bash script managing the sharing lifecycle: finds the main display, creates a BetterDisplay virtual display "Sharing", writes config to `.cache/sharing-enabled`, starts the watcher.
+- `share-focus.swift` - Swift binary. Default mode: reads focused window bounds via Accessibility
+  APIs, converts to relative coordinates, calls BetterDisplay CLI to update the crop. With
+  `--watch`: daemon that syncs on window drag completion (CGEventTap on mouse events, 50ms
+  debounce). Compiled to `share-focus` by `service` on first run and signed with the
+  `Local Code Signing` certificate from the login keychain, so the permission stays after a rebuild.
+  PID stored in `.cache/watcher.pid`. The subscribe daemon's PID is in `.cache/subscribe.pid`.
+- `service` - Bash script managing the sharing lifecycle: finds the main display, creates a
+  BetterDisplay virtual display "Sharing", writes config to `.cache/sharing-enabled`, starts the
+  watcher.
 
-Data flow: `service start` writes `DisplayName|width height` to `.cache/sharing-enabled`. `share-focus` reads it, gets window bounds via `kAXFocusedWindowAttribute`, converts to 0.0-1.0 coordinates, and calls `BetterDisplay set -stream -partialOriginX/Y/Width/Height`. Sync triggers: an `aerospace subscribe` daemon (focus-changed + binding-triggered events, started by `service start`) and the watch daemon (mouse drags).
+Data flow: `service start` writes `DisplayName|width height` to `.cache/sharing-enabled`.
+`share-focus` reads it, gets window bounds via `kAXFocusedWindowAttribute`, converts to 0.0-1.0
+coordinates, and calls `BetterDisplay set -stream -partialOriginX/Y/Width/Height`. Sync triggers: an
+`aerospace subscribe` daemon (focus-changed + binding-triggered events, started by `service start`)
+and the watch daemon (mouse drags).
 
 ## Usage
 
@@ -56,16 +70,25 @@ keyboard binding. A reconnect loop re-subscribes if aerospace restarts. `aerospa
 
 ## Design decisions
 
-- **`--aspect` controls the virtual display, not the crop.** The virtual display uses a bounding box of the source fitted to the target aspect ratio (e.g. 3840x1620 source + 16:9 = 3840x2160 virtual). BetterDisplay's partial crop operates in source coordinates, so the crop math stays in source space regardless of virtual display AR. Don't remove aspect ratio support to "fix" coordinate issues - the two coordinate spaces are independent.
+- **`--aspect` controls the virtual display, not the crop.** The virtual display uses a bounding box
+  of the source fitted to the target aspect ratio (e.g. 3840x1620 source + 16:9 = 3840x2160
+  virtual). BetterDisplay's partial crop operates in source coordinates, so the crop math stays in
+  source space regardless of virtual display AR. Don't remove aspect ratio support to "fix"
+  coordinate issues - the two coordinate spaces are independent.
 
 ## Key details
 
-- `share-focus` exits silently (exit 0) when sharing is off or bounds can't be read - it runs on every focus change, so this is expected.
-- BetterDisplay CLI path is hardcoded to `/Applications/BetterDisplay.app/Contents/MacOS/BetterDisplay`.
+- `share-focus` exits silently (exit 0) when sharing is off or bounds can't be read - it runs on
+  every focus change, so this is expected.
+- BetterDisplay CLI path is hardcoded to
+  `/Applications/BetterDisplay.app/Contents/MacOS/BetterDisplay`.
 - Only `AXStandardWindow` subrole windows are tracked (not dialogs, banners, etc.).
 - Window coordinates are clamped to display bounds before conversion.
-- The watch daemon fires on any mouseUp after a drag (including text selection). Harmless - sync is idempotent.
+- The watch daemon fires on any mouseUp after a drag (including text selection). Harmless - sync is
+  idempotent.
 
 ## Known limitations
 
-- Display resolution is cached at `service start` in `.cache/sharing-enabled`. If resolution changes while sharing (display reconnect, clamshell, etc.), crop coordinates break. Fix: `./service restart`.
+- Display resolution is cached at `service start` in `.cache/sharing-enabled`. If resolution changes
+  while sharing (display reconnect, clamshell, etc.), crop coordinates break. Fix:
+  `./service restart`.

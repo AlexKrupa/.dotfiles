@@ -19,8 +19,8 @@ Writes one forge-independent PR draft as a Markdown file: metadata, title, descr
 comments. This skill does not publish. A person or a wrapper skill (for example a GitLab `/mr`
 skill) publishes the file.
 
-Before it writes, it prepares the branch: it syncs and restacks with git-spice, and squashes
-repair commits. The reviewer gets a clean branch and a description that agrees with it.
+Before it writes, it prepares the branch: it syncs and restacks with git-spice, and squashes repair
+commits. The reviewer gets a clean branch and a description that agrees with it.
 
 The goal is a PR that reviewers want to review. Give them all relevant facts and no wall of text.
 
@@ -41,8 +41,8 @@ git branch --show-current
 Stop with one line when:
 
 - the directory is not in a git repo
-- the working tree has changes, also untracked files. Name the paths. Do not stash, because a
-  stash can hide work.
+- the working tree has changes, also untracked files. Name the paths. Do not stash, because a stash
+  can hide work.
 - there is no current branch (detached HEAD), or the branch is mainline: `main`, `master`,
   `develop`, or the git-spice trunk
 
@@ -51,9 +51,9 @@ The git-spice trunk is the `trunk` field of `git show refs/spice/data:repo`. Rea
 
 ### 2. Branch preparation
 
-Give each `git-spice` command `--no-prompt`, after the subcommand. A prompt stops a session with
-no terminal. The flag after the subcommand keeps the command in the form of the permission rules,
-for example `git-spice log:*`.
+Give each `git-spice` command `--no-prompt`, after the subcommand. A prompt stops a session with no
+terminal. The flag after the subcommand keeps the command in the form of the permission rules, for
+example `git-spice log:*`.
 
 ```sh
 git-spice log short --json --no-prompt
@@ -89,18 +89,18 @@ output.
 
 #### Restack conflicts
 
-- If the conflict is trivial (imports, or adjacent lines that do not depend on each other),
-  resolve it, stage the files, and run `git-spice rebase continue --no-edit --no-prompt`. It
-  continues the restack of the full stack. Do not use `git rebase --continue`: it continues only
-  the current rebase, and it can open an editor. If the restack stops again, repeat this rule.
-  Then run the repo's validation: tests, type check, lint. Look in the `package.json` scripts,
-  `Makefile`, `justfile`, `pyproject.toml`, `Cargo.toml`, and similar files. If the validation
-  fails, stop and show the command and the error. Name the resolved files in the cleanup line.
+- If the conflict is trivial (imports, or adjacent lines that do not depend on each other), resolve
+  it, stage the files, and run `git-spice rebase continue --no-edit --no-prompt`. It continues the
+  restack of the full stack. Do not use `git rebase --continue`: it continues only the current
+  rebase, and it can open an editor. If the restack stops again, repeat this rule. Then run the
+  repo's validation: tests, type check, lint. Look in the `package.json` scripts, `Makefile`,
+  `justfile`, `pyproject.toml`, `Cargo.toml`, and similar files. If the validation fails, stop and
+  show the command and the error. Name the resolved files in the cleanup line.
 - Else run `git-spice rebase abort --no-prompt` and stop. Name the files of the conflict. The user
   decides how to resolve it.
 
-Then run `git-spice log short --json --no-prompt` again. `repo sync` can delete the lower branch
-and move the current branch onto mainline, which makes the first output out of date.
+Then run `git-spice log short --json --no-prompt` again. `repo sync` can delete the lower branch and
+move the current branch onto mainline, which makes the first output out of date.
 
 ### 3. Commit cleanup
 
@@ -116,9 +116,9 @@ A PR branch is always clean. Do this step without asking the user.
    ~/.config/agents/bin/git-squash-fixups.sh "$(git merge-base <parent> HEAD)" [<repair>:<target>...]
    ```
 
-   Give one `<repair>:<target>` for each flagged commit. The `git-fixup` skill tells what the
-   script does and what to do when it exits non-zero. If it exits non-zero, stop. A `fixup!`
-   commit whose target is below `parent` stays. Name it in the cleanup line.
+   Give one `<repair>:<target>` for each flagged commit. The `git-fixup` skill tells what the script
+   does and what to do when it exits non-zero. If it exits non-zero, stop. A `fixup!` commit whose
+   target is below `parent` stays. Name it in the cleanup line.
 
 ### 4. Reuse check
 
@@ -127,16 +127,16 @@ A PR branch is always clean. Do this step without asking the user.
 ~/.config/agents/skills/draft-pr/pr-draft-reuse.sh <file> <parent>
 ```
 
-`<file>` is the `file` value of `pr-path.sh`. `<parent>` is the `parent` value of step 3. The
-script prints `reuse`, `reason`, `diff-base`, and `diff-head`. It prints `reuse: yes` if the
-branch's own diff did not change since the last full write of the draft. A rebase onto a new base
-is not a change.
+`<file>` is the `file` value of `pr-path.sh`. `<parent>` is the `parent` value of step 3. The script
+prints `reuse`, `reason`, `diff-base`, and `diff-head`. It prints `reuse: yes` if the branch's own
+diff did not change since the last full write of the draft. A rebase onto a new base is not a
+change.
 
 - `reuse: yes`: skip steps 5 to 7. In the file, set `base` (see "File format"), `draft` from the
-  arguments, `diff-base`, and `diff-head`. If the file has no `visual-change`, read the diff and
-  add it. Add the notes of the arguments to the sections that they are about, for example
-  Testing. Do not write the other sections again. The user's edits in the file stay. Write "draft
-  reused, no content change" in the cleanup line. Go to step 8.
+  arguments, `diff-base`, and `diff-head`. If the file has no `visual-change`, read the diff and add
+  it. Add the notes of the arguments to the sections that they are about, for example Testing. Do
+  not write the other sections again. The user's edits in the file stay. Write "draft reused, no
+  content change" in the cleanup line. Go to step 8.
 - `reuse: no`, or the user asks for a new draft: continue with step 5.
 - If the script exits `1`, stop and show its error.
 
@@ -167,9 +167,9 @@ If a calling skill tells you to ignore the local conventions, skip this step.
 ### 7. Write the file
 
 Write the draft to the `file` path of step 4. If the file exists, edit it, and keep the user's text
-where it still agrees with the diff. Name the replaced sections in the cleanup line. Set
-`diff-base` and `diff-head` from the output of step 4. Put media files, if any, in the `media` path
-of `pr-path.sh`, and create that directory.
+where it still agrees with the diff. Name the replaced sections in the cleanup line. Set `diff-base`
+and `diff-head` from the output of step 4. Put media files, if any, in the `media` path of
+`pr-path.sh`, and create that directory.
 
 ### 8. Reply
 
@@ -215,10 +215,10 @@ The editor keeps the note text in saved state. A rotation keeps the text.
 Start here. This is the core change.
 ```
 
-- The first H1 is the title. The description is all text between the title and
-  `# Review comments`. A wrapper splits the file on the `# Review comments` heading.
-- The `---` line before `# Review comments` is only a visual marker. Put an empty line above it,
-  or Markdown makes the previous paragraph a heading.
+- The first H1 is the title. The description is all text between the title and `# Review comments`.
+  A wrapper splits the file on the `# Review comments` heading.
+- The `---` line before `# Review comments` is only a visual marker. Put an empty line above it, or
+  Markdown makes the previous paragraph a heading.
 - With no review comments, omit the `---` line and the `# Review comments` part.
 
 Metadata fields, which the wrapper uses to select the labels of its platform:
@@ -246,8 +246,8 @@ Metadata fields, which the wrapper uses to select the labels of its platform:
   paragraph.
 - A section with only one item has no list. Write
   `On an emulator, a search for "milk" finds the note.`, not
-  `- On an emulator, a search for "milk" finds the note.` This applies to each section, also
-  Testing and Out of scope.
+  `- On an emulator, a search for "milk" finds the note.` This applies to each section, also Testing
+  and Out of scope.
 - Write only what the sources state. A small change gives a short description.
 - When an optional section has no content, do not write it. No "None" or "N/A".
 - Each link has text, for example `[ABC-123: Ticket title](url)`. Never a bare URL.
@@ -263,18 +263,17 @@ Metadata fields, which the wrapper uses to select the labels of its platform:
 
 Sections, in this order:
 
-1. **Context** (required): why the change is necessary, in 1-3 sentences. Links to what caused
-   the change: the ticket, an issue, a design (for example Figma). Put one link above the text, or
-   two or more links in a list above the text.
+1. **Context** (required): why the change is necessary, in 1-3 sentences. Links to what caused the
+   change: the ticket, an issue, a design (for example Figma). Put one link above the text, or two
+   or more links in a list above the text.
 2. **Changes** (required): what changes in behavior, UX, API, and data, at a high level. Add only
    the implementation details that have high impact. Put links that helped to make the change
    (external docs, internal docs, API reference) inline, next to the change that they explain.
-   - Diagrams (optional): if the change adds, removes, or changes relationships between build
-     units or types, add the diagrams. Find a review file in
-     `~/.ai/<repo>/reviews/` with the branch in its title `# Review: <branch> (vs <parent>)`. If
-     its file time is later than the tip commit (`git log -1 --format=%ct`), copy its "Boundary
-     changes" and "Structure changes" diagrams. Else, draw the diagrams.
-     **REQUIRED SUB-SKILL:** Use `diagram` to draw them.
+   - Diagrams (optional): if the change adds, removes, or changes relationships between build units
+     or types, add the diagrams. Find a review file in `~/.ai/<repo>/reviews/` with the branch in
+     its title `# Review: <branch> (vs <parent>)`. If its file time is later than the tip commit
+     (`git log -1 --format=%ct`), copy its "Boundary changes" and "Structure changes" diagrams.
+     Else, draw the diagrams. **REQUIRED SUB-SKILL:** Use `diagram` to draw them.
    - `### High-impact changes` (optional) at the end of Changes. Use the criteria in
      `~/.config/agents/references/review-guide.md`, section "High-impact changes". Most PRs have
      none.
@@ -282,12 +281,11 @@ Sections, in this order:
    focus files and their order from `~/.config/agents/references/review-guide.md`, section "Focus
    files". If there are 2 or more commits and each commit has value by itself, recommend a review
    commit by commit.
-4. **Testing**: the automated tests from the diff, and the manual testing from the conversation
-   or the notes. Keep it short. Do not invent manual steps. When no source tells how the change was
+4. **Testing**: the automated tests from the diff, and the manual testing from the conversation or
+   the notes. Keep it short. Do not invent manual steps. When no source tells how the change was
    tested, omit the section and put a manual check line in the reply.
 5. **Media** (optional): screenshots and videos.
-   - Put a comparison (before and after, light and dark) in a table, with one column for each
-     state.
+   - Put a comparison (before and after, light and dark) in a table, with one column for each state.
    - Images: `<img src="<branch-slug>/after.png" alt="..." width="300">`. Videos:
      `![alt](<branch-slug>/demo.mp4)`.
    - Use a width of approximately 300 px for portrait screenshots and phone videos, also in tables.
@@ -296,9 +294,8 @@ Sections, in this order:
      URL. It also changes the syntax if its platform needs a different one.
    - When the diff changes reference images of screenshot tests, do not embed them. Write one line
      that tells the reviewer that the image diffs are in the changed files.
-6. **Out of scope** (optional): only for clear cases: the next branches of a stack, or an
-   important decision not to do something. Not for small decisions or for agent conversation
-   context.
+6. **Out of scope** (optional): only for clear cases: the next branches of a stack, or an important
+   decision not to do something. Not for small decisions or for agent conversation context.
 7. **Questions for reviewers** (optional): if the user asks for it or gives the questions, write
    this section.
 
@@ -306,9 +303,9 @@ Sections, in this order:
 
 - Each comment is an H2 with `` `path:line` `` or `` `path:start-end` ``. The lines are on the new
   side of the diff. The comment text follows.
-- For a comment about a block, for example a function, use a range that covers the block, not
-  only its first line, its doc comment, or its signature. For a long block, use the range of the
-  part that the comment is about.
+- For a comment about a block, for example a function, use a range that covers the block, not only
+  its first line, its doc comment, or its signature. For a long block, use the range of the part
+  that the comment is about.
 - Use them for context that helps during the review: "start here", "moved code, no changes", "I
   chose X over Y because Z", "check this edge case", "this part is important".
 - When the explanation stays true after merge, it belongs in a code comment. Add a review comment
@@ -339,6 +336,7 @@ Sections, in this order:
    Capture only after the user answers yes. If a media capture skill for the app's platform is
    available, use it. When a wrapper skill runs this skill, ask the question before the wrapper
    publishes.
+
 4. The last line: `` 📄 PR draft: `<path>` ``.
 
 When the user asks for changes, edit the same file. Each reply that changes the file ends with the

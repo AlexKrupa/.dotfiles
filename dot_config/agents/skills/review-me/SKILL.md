@@ -31,17 +31,17 @@ Stack mode reviews a whole git-spice stack in one audit, and moves each fix into
 added the code. It is on when the caller asks for it, or when the skill arguments have `stack`. Else
 the scope is one branch, also on a stacked branch.
 
-- Step 0 also runs `~/.config/agents/bin/git-stack-ranges.sh`. If the caller gives a bottom
-  branch, add it as the argument. Then the stack starts at that branch, and the branches below it
-  stay out of the review. If the script exits `1`, stop and show its message.
+- Step 0 also runs `~/.config/agents/bin/git-stack-ranges.sh`. If the caller gives a bottom branch,
+  add it as the argument. Then the stack starts at that branch, and the branches below it stay out
+  of the review. If the script exits `1`, stop and show its message.
 - `<parent>` in all steps is the `parent:` line of the script.
-- Step 1 gives `review-diff` this parent as the parent override, and the output of the script as
-  the stack ranges.
-- Step 6: commit each `needs-message` file. Note the new SHA and the last commit of the
-  branch of its finding (the `Branch:` line).
+- Step 1 gives `review-diff` this parent as the parent override, and the output of the script as the
+  stack ranges.
+- Step 6: commit each `needs-message` file. Note the new SHA and the last commit of the branch of
+  its finding (the `Branch:` line).
 - Step 7 gives `deslop` the argument `parent <parent>`.
-- Step 10 adds `<new SHA>:<last commit of the branch>` for each note of step 6. If the branch is
-  the top branch, add no squash for it.
+- Step 10 adds `<new SHA>:<last commit of the branch>` for each note of step 6. If the branch is the
+  top branch, add no squash for it.
 
 ## Dotfiles mode
 
@@ -69,25 +69,25 @@ each `chezmoi re-add` to the trunk. The other sections apply, with these changes
 
 - `review-diff` - does the audit and writes the review file. Do not do its git discovery, checklist,
   severity scheme, or review file yourself. Read the review file before you continue.
-- `deslop` - the required writing pass on prose, comments, and commit messages (loop step 7). Do
-  not edit wording or messages yourself. Do not skip it because the diff "has no docs".
+- `deslop` - the required writing pass on prose, comments, and commit messages (loop step 7). Do not
+  edit wording or messages yourself. Do not skip it because the diff "has no docs".
 
 ## Spec and plan
 
 `review-diff` checks the branch against the spec when it gets the spec path. Find the paths:
 
 - Auto mode: the caller gives the plan path.
-- Standalone mode: the path in the skill arguments. If there is no argument and the conversation
-  has a plan path, use that path.
+- Standalone mode: the path in the skill arguments. If there is no argument and the conversation has
+  a plan path, use that path.
 - A plan gives the spec in its `**Spec:**` line. A spec path alone is also valid.
 
 Give the spec and plan paths to `review-diff` in step 1 and in each re-review pass (step 8). If you
 find no path, `review-diff` does no drift check.
 
-A caller can also give an open findings file: the findings and decisions that an earlier step of
-the work deferred or left open. In standalone mode, it is the second path in the skill arguments.
-Give it to `review-diff` in step 1 only. The step 1 review file turns each open item into a finding
-or a mention, and the re-review passes keep those findings.
+A caller can also give an open findings file: the findings and decisions that an earlier step of the
+work deferred or left open. In standalone mode, it is the second path in the skill arguments. Give
+it to `review-diff` in step 1 only. The step 1 review file turns each open item into a finding or a
+mention, and the re-review passes keep those findings.
 
 ## Fix policy
 
@@ -95,8 +95,8 @@ The severities are the `review-diff` severities: `critical`, `high`, `medium`, `
 
 ### Apply with no prompt
 
-- Findings of all severities in code that this branch added. If a fix is not clear, move the
-  finding to the ask group. The re-review pass (step 8) checks the fixes.
+- Findings of all severities in code that this branch added. If a fix is not clear, move the finding
+  to the ask group. The re-review pass (step 8) checks the fixes.
 - Typos in string literals. Comments and docs are for `deslop` (step 7).
 - Lint and format problems. Use the repo's configured tool, for example `eslint --fix`,
   `ruff format`, `gofmt`, or `cargo fmt`. Find the tool. Do not edit by hand.
@@ -132,23 +132,21 @@ Forbidden: `git push`, PR and issue operations, and edits to files outside the b
 
 ## Commit history
 
-Only for a self-review. `review-diff` does not do this check, because it also reviews other
-people's branches. Their history is not yours to change.
+Only for a self-review. `review-diff` does not do this check, because it also reviews other people's
+branches. Their history is not yours to change.
 
 The history pass (step 10) always runs the squash of the `git-fixup` skill, also with no repair
 squashes. Give it a squash for each repair commit that the rules of
-`~/.config/agents/references/commit-history.md` find. Do not ask before this rewrite, in both
-modes. The backup ref lets the user undo it. Write the squash lines of `git-fixup` for the final
-reply.
+`~/.config/agents/references/commit-history.md` find. Do not ask before this rewrite, in both modes.
+The backup ref lets the user undo it. Write the squash lines of `git-fixup` for the final reply.
 
 ## Loop
 
 0. **Precondition:** run `git status --porcelain`. If the output is not empty, stop. Show the
-   changed paths and tell the user to stash or commit, then try again. Do not stash. The user's
-   work and this skill's work must stay separate.
-1. Use `review-diff` with the spec and plan paths and the open findings path (see "Spec and
-   plan"). In stack mode, also give it the parent override and the stack ranges. Read the review
-   file.
+   changed paths and tell the user to stash or commit, then try again. Do not stash. The user's work
+   and this skill's work must stay separate.
+1. Use `review-diff` with the spec and plan paths and the open findings path (see "Spec and plan").
+   In stack mode, also give it the parent override and the stack ranges. Read the review file.
 2. Put the findings in two groups: apply with no prompt, and ask first.
 3. Apply the no-prompt fixes, file by file. If the files are independent, edit them in parallel.
 4. For the ask-first findings, show **one** grouped prompt:
@@ -157,12 +155,12 @@ reply.
    - Apply the items that the user approves.
 
    After steps 3 and 4, add each applied fix to a `## Fixes applied` section at the end of the
-   review file, one line for each fix: ``- **<id>** `<file>:<line>` - <what changed>``. A
-   re-review file keeps this section.
-5. If you can find the repo's validation, run it for the affected code only: its tests, type
-   check, lint. Look in the `package.json` scripts, `Makefile`, `justfile`, `pyproject.toml`,
-   `Cargo.toml`, and similar files. If you find no validation, tell the user. Do not make up
-   commands.
+   review file, one line for each fix: ``- **<id>** `<file>:<line>` - <what changed>``. A re-review
+   file keeps this section.
+
+5. If you can find the repo's validation, run it for the affected code only: its tests, type check,
+   lint. Look in the `package.json` scripts, `Makefile`, `justfile`, `pyproject.toml`, `Cargo.toml`,
+   and similar files. If you find no validation, tell the user. Do not make up commands.
 6. **Absorb pass.** Do this step only if the validation passed or there is no validation, and at
    least one fix was applied in this pass. Fold the fixes into the branch commits with the
    `git-fixup` skill, and commit its `needs-message` files.
@@ -170,23 +168,25 @@ reply.
    - `<parent>`: the `parent:` value from the `review-diff` context. Do not calculate it again.
    - The files: only the files that this skill changed in this pass.
    - In stack mode, note the SHA of each new `needs-message` commit for step 10 (see "Stack mode").
+
 7. **Writing pass (REQUIRED).** Only in the first pass, when the working tree is clean again: use
-   `deslop` in branch mode (no arguments, or `parent <parent>` in stack mode). It reads the
-   writing rules, fixes prose and commit messages, and makes its own absorb and `amend!`
-   commits. It asks about its deferred items in its own grouped prompt.
+   `deslop` in branch mode (no arguments, or `parent <parent>` in stack mode). It reads the writing
+   rules, fixes prose and commit messages, and makes its own absorb and `amend!` commits. It asks
+   about its deferred items in its own grouped prompt.
 8. **Re-review.** If this pass changed no file, skip this step. The review file on disk is still
    correct. Tell the user and go to step 10.
 
    Else, use `review-diff` again in **re-review mode** with the spec and plan paths and three
-   inputs: each file that this pass changed (the files of step 6 and the files that `deslop`
-   changed in step 7), the files among them that got a behavior change, and the previous review
-   file's path. It audits that scope plus one hop, and keeps the unresolved findings. Pass 1 can
-   dispatch review agents. Later passes never do. Then go to step 2 with the new review file.
-9. Stop when no findings remain that you can apply with no prompt. **3 passes** is only a limit
-   for a loop that does not stop. A normal run needs pass 1 to fix,
-   and pass 2 to confirm and to find cascades: a removed dead symbol can make its neighbor dead.
-   Pass 3 is a margin. If you get to the limit, the run does not converge: a fix adds a finding
-   again, or two findings contradict each other. Tell the user which finding ids come back.
+   inputs: each file that this pass changed (the files of step 6 and the files that `deslop` changed
+   in step 7), the files among them that got a behavior change, and the previous review file's path.
+   It audits that scope plus one hop, and keeps the unresolved findings. Pass 1 can dispatch review
+   agents. Later passes never do. Then go to step 2 with the new review file.
+
+9. Stop when no findings remain that you can apply with no prompt. **3 passes** is only a limit for
+   a loop that does not stop. A normal run needs pass 1 to fix, and pass 2 to confirm and to find
+   cascades: a removed dead symbol can make its neighbor dead. Pass 3 is a margin. If you get to the
+   limit, the run does not converge: a fix adds a finding again, or two findings contradict each
+   other. Tell the user which finding ids come back.
 10. **History pass (last, one time).** After the loop ends, with a clean working tree, do "Commit
     history". It runs last to see the commits of steps 6 and 7. In stack mode, it also squashes the
     step 6 commits into their branches.
@@ -199,26 +199,29 @@ Follow the rules in `review-diff` "Final reply", with this format:
 <one-line verdict: ready to push | needs your decision on N items | validation failed>
 
 High-impact changes:
+
 1. `<file>:<line>` - <what changes>
 
-Boundary changes:
-<the review file's Boundary changes blocks>
+Boundary changes: <the review file's Boundary changes blocks>
 
-Structure changes:
-<the review file's Structure changes diagram>
+Structure changes: <the review file's Structure changes diagram>
 
 Review guide:
+
 1. `<file>` - <why>
 
 Needs decision:
+
 - **H2** `<file>:<line>` - <short title>
 
 Auto-fixed: <N> (<C> critical, <H> high, <M> medium, <L> low)
 
 Check these fixes:
+
 - **M1** `<file>:<line>` - <what changed, and why it needs your attention>
 
 Skipped:
+
 - **L1** `<file>:<line>` - <short title>
 
 📄 Review: `<path>`
@@ -257,8 +260,7 @@ Add a line only in these cases:
 - You run the full audit in pass 2 or 3 and not re-review mode.
 - You do a re-review after a pass that changed nothing, or you do not include the files of `deslop`
   in the scope list.
-- You accept a re-review file that does not have a pass 1 finding that the scoped pass did not
-  read.
+- You accept a re-review file that does not have a pass 1 finding that the scoped pass did not read.
 - You finish without the `deslop` pass, or you fix wording by hand.
 - You rewrite history not through `git-squash-fixups.sh`, or you ask before the history pass.
 - You suggest a squash for a commit that has value by itself, or you suggest a split. Suggest only

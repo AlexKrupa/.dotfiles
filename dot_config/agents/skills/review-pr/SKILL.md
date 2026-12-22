@@ -32,31 +32,29 @@ The forge skill of the PR's host gets all PR data: `gitlab` for GitLab. The host
 URL, or else the host of the remote of the current repo. If no forge skill matches the host, stop
 with one line. Ask the forge skill for this data:
 
-- PR: number, URL, title, description, state, draft flag, labels, author, CI status, source
-  branch, target branch, and project.
+- PR: number, URL, title, description, state, draft flag, labels, author, CI status, source branch,
+  target branch, and project.
 - `clone`: the local clone of the project.
 - The update of the branches in `clone`: the local source branch moves to the PR tip with no
   checkout. The output is `remote` and `target_ref`, the fresh remote-tracking ref of the target
   branch.
-- The threads of the PR, with no system notes: authors, resolvable, resolved, note count, first
-  body (short), and files.
+- The threads of the PR, with no system notes: authors, resolvable, resolved, note count, first body
+  (short), and files.
 - Optional: a check that the files of the local diff are the files of the PR.
 
 ## Workflow
 
-1. Get the PR and `clone` from the forge skill (see "PR data"). If it stops, show its line and
-   stop.
+1. Get the PR and `clone` from the forge skill (see "PR data"). If it stops, show its line and stop.
 2. Run `git -C <clone> branch --show-current`. If the output is not the source branch, stop. Tell
-   the user the current branch and the PR branch, and give the options. For example: switch to
-   the PR branch. If the working tree is dirty, stash the changes first. Do none of them before
-   the user selects it.
+   the user the current branch and the PR branch, and give the options. For example: switch to the
+   PR branch. If the working tree is dirty, stash the changes first. Do none of them before the user
+   selects it.
 3. Get the update of the branches from the forge skill: `remote` and `target_ref` (for example
-   `origin/main`). Get `reviewed_head` with `git rev-parse HEAD`.
-   If the session working directory is not `clone`, start each later Bash command with
-   `cd <clone> &&`. Also give file tools absolute paths below `clone`.
-   If the PR author is not the user of the session, and no line of
-   `watchd config get bots.authors` is in the author name, run `watchd role theirs` in `clone`.
-   The daemon starts the watch of the PR from this role.
+   `origin/main`). Get `reviewed_head` with `git rev-parse HEAD`. If the session working directory
+   is not `clone`, start each later Bash command with `cd <clone> &&`. Also give file tools absolute
+   paths below `clone`. If the PR author is not the user of the session, and no line of
+   `watchd config get bots.authors` is in the author name, run `watchd role theirs` in `clone`. The
+   daemon starts the watch of the PR from this role.
 4. Get the review file path with the `pr-<number>` prefix (see "Review file"). Use `review-diff`
    with `target_ref` as the parent override, and tell it to write the review file to that path. Do
    not rename the file after. Read the review file before you add to it.
@@ -66,8 +64,8 @@ with one line. Ask the forge skill for this data:
    difference in the review file.
 7. Add the PR context to the review file (see "Review file").
 8. Reply as `review-diff` "Final reply" tells. Put one line before the review verdict:
-   `Change: <what the PR changes and why, in 1-2 sentences>`. Use the description and the diff.
-   Do not copy the description.
+   `Change: <what the PR changes and why, in 1-2 sentences>`. Use the description and the diff. Do
+   not copy the description.
 
 ## Discussion filtering
 
@@ -79,8 +77,8 @@ leave it out.
 - One of its files is in an audit finding.
 
 A bot thread has the SAST, coverage, or CI bot in its authors. If its first body has the name of a
-specific file or function, or a real failure message, put it in the review file. Else, leave it
-out. Do not include status messages. Write one line for each thread. Do not copy full bodies.
+specific file or function, or a real failure message, put it in the review file. Else, leave it out.
+Do not include status messages. Write one line for each thread. Do not copy full bodies.
 
 ## Review file
 
@@ -91,9 +89,9 @@ Path: `~/.ai/<repo>/reviews/<date>-pr-<number>-<branch>-<author>.md`. Get it fro
 path="$(~/.config/agents/bin/review-report-path.sh "<target_ref>" "pr-<number>")"
 ```
 
-`<author>` is the **majority git commit author** from the helper, not the user name on the
-forge. The helper makes the repo, author, and branch slugs and removes diacritics. If the file
-exists, overwrite it.
+`<author>` is the **majority git commit author** from the helper, not the user name on the forge.
+The helper makes the repo, author, and branch slugs and removes diacritics. If the file exists,
+overwrite it.
 
 Add to the base review file:
 
@@ -105,9 +103,9 @@ Add to the base review file:
 3. **Findings** (from the base review file): If a finding matches a discussion or a bot note, add
    `(see thread by @<reviewer>)` or `(SAST flagged this)` after the finding id.
 4. **Discussions** (new, after Findings):
-   - One bullet for each selected thread: the reviewer, the main point, and the resolution state.
-     If the thread is not resolved or does not agree with the audit, add your opinion. If there is
-     a related finding, give its id.
+   - One bullet for each selected thread: the reviewer, the main point, and the resolution state. If
+     the thread is not resolved or does not agree with the audit, add your opinion. If there is a
+     related finding, give its id.
    - One bullet for each selected bot finding.
 5. **Out of scope / mentions**: no change from the base review file.
 
@@ -115,8 +113,8 @@ Add to the base review file:
 
 All constraints of `review-diff`, and also:
 
-- No writes to the forge: no approve or revoke, comment, update, merge, close, or other write,
-  with a CLI or the API.
+- No writes to the forge: no approve or revoke, comment, update, merge, close, or other write, with
+  a CLI or the API.
 - No `git push`, commits, amends, or rebases.
 - Branch changes occur only through the update of the branches by the forge skill (fast-forward
   only), or after the user selects an option in workflow step 2.
@@ -124,16 +122,15 @@ All constraints of `review-diff`, and also:
 ## Red flags - stop and think again
 
 - You are about to use `review-diff` without the PR's `target_ref` as the parent override. The
-  default parent detection selects the nearest local ancestor branch. For stacked PRs, the
-  findings are then wrong.
-- You are about to write to the forge: approve, comment, update, or merge. This skill is
-  read-only.
+  default parent detection selects the nearest local ancestor branch. For stacked PRs, the findings
+  are then wrong.
+- You are about to write to the forge: approve, comment, update, or merge. This skill is read-only.
 - You copy full discussion text into the review file. Write a summary.
-- You review while the PR branch is not checked out, because "the diff is sufficient".
-  `review-diff` needs the working tree to examine the files, not only the diff hunks.
+- You review while the PR branch is not checked out, because "the diff is sufficient". `review-diff`
+  needs the working tree to examine the files, not only the diff hunks.
 - You are about to run `git switch`, `git checkout`, or `git stash` before the user selects that
   option.
 - After a push, you are about to use `review-diff` for the full PR. Review only the output of
   `git-interdiff.sh`.
-- After a force push, you are about to use the update of the branches by the forge skill. It
-  stops on divergence. Use `git fetch`.
+- After a force push, you are about to use the update of the branches by the forge skill. It stops
+  on divergence. Use `git fetch`.

@@ -7,8 +7,8 @@ phase to the end of the work.
 - If the Skill tool refuses or does not find a skill, because of `disable-model-invocation` or
   `skillOverrides`, read and follow the skill's `SKILL.md` in the agent tool's skills folder. In
   Claude Code, the folder is `~/.claude/skills/<name>/`.
-- There is no issue tracker. Do not run `/setup-matt-pocock-skills`. "Publish to the issue
-  tracker" means: save the file in `~/.ai/<repo-name>/`.
+- There is no issue tracker. Do not run `/setup-matt-pocock-skills`. "Publish to the issue tracker"
+  means: save the file in `~/.ai/<repo-name>/`.
   - `to-spec`: `specs/`
   - `to-tickets`: `plans/`
   - `research`: `reports/YYYY-MM-DD-<topic>.md`. This file is the report of a `question` work.
@@ -25,8 +25,7 @@ phase to the end of the work.
 
     ### Task <N>: <title>
 
-    **Blocked by:** <task numbers, or None>
-    **Status:** ready-for-agent
+    **Blocked by:** <task numbers, or None> **Status:** ready-for-agent
 
     <what it delivers, acceptance criteria>
     ```

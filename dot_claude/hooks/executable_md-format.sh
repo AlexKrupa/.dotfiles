@@ -41,8 +41,17 @@ format() {
     && ! git -C "$directory" diff --cached --quiet -- "$path" 2>/dev/null; then
     restage=true
   fi
+  local frontmatter
+  frontmatter=$(awk 'NR == 1 && $0 != "---" { exit } { print } NR > 1 && $0 == "---" { exit }' \
+    "$path")
   (cd "$directory" && prettier --write --log-level silent --no-editorconfig \
     --config-precedence prefer-file --prose-wrap always --print-width 100 "$path") || return 0
+  # Prettier splits long YAML values over several lines, and some skill loaders read only one line.
+  if [[ -n $frontmatter ]]; then
+    local body
+    body=$(awk 'found { print; next } NR > 1 && $0 == "---" { found = 1 }' "$path")
+    printf '%s\n%s\n' "$frontmatter" "$body" >"$path"
+  fi
   if $restage; then
     git -C "$directory" add -- "$path"
   fi

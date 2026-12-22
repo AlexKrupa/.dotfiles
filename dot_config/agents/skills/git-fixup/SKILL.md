@@ -11,10 +11,10 @@ allowed-tools:
 
 # git-fixup
 
-Folds changes into the commits of a branch, and squashes `fixup!`, `amend!`, and repair commits.
-Two helper scripts do the git work. Their headers have the usage. Run each script by its absolute
-path. `<parent>` in this skill is the base of the branch range `<parent>..HEAD`. The calling skill
-or the task gives it.
+Folds changes into the commits of a branch, and squashes `fixup!`, `amend!`, and repair commits. Two
+helper scripts do the git work. Their headers have the usage. Run each script by its absolute path.
+`<parent>` in this skill is the base of the branch range `<parent>..HEAD`. The calling skill or the
+task gives it.
 
 ## Git writes
 
@@ -65,13 +65,13 @@ Do not run absorb, blame, or fixup by hand. Use the script:
 - If git-spice tracks the branch, the script also restacks the branches above it.
 - The script prints `backup-ref`, `squashes-applied`, `commits-before`, `commits-after`,
   `upstack-restack`, and `result`.
-- With `--dry-run` as the first argument, the script prints the plan (`dry-run`,
-  `commits-before`, `planned-squashes`) and writes nothing.
+- With `--dry-run` as the first argument, the script prints the plan (`dry-run`, `commits-before`,
+  `planned-squashes`) and writes nothing.
 - On a conflict or another failure before the restack, the script stops the rebase, restores the
   branch, and exits `1`. Do not resolve the conflict and do not retry. Report the failure, the
   script output, and the backup ref. Tell the user to squash by hand.
-- If only the restack of the upper branches fails, the squash stays and the script exits `1`.
-  Report its error, which has the backup ref and the restack command.
+- If only the restack of the upper branches fails, the squash stays and the script exits `1`. Report
+  its error, which has the backup ref and the restack command.
 
 ### Squash lines
 

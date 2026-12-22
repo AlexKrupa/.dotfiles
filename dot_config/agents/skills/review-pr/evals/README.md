@@ -1,9 +1,9 @@
 # review-pr evals
 
-Regression evals for the review watch of the `review-pr` skill (`watchd/references/review.md`).
-Each eval builds a small notes-app repo with a reviewed PR branch and a review file. It runs the
-prompt with headless `claude -p`. Fixed checks grade the report, the branch state, the reply of the
-first turn, and the transcript.
+Regression evals for the review watch of the `review-pr` skill (`watchd/references/review.md`). Each
+eval builds a small notes-app repo with a reviewed PR branch and a review file. It runs the prompt
+with headless `claude -p`. Fixed checks grade the report, the branch state, the reply of the first
+turn, and the transcript.
 
 ## Files
 
@@ -14,8 +14,8 @@ first turn, and the transcript.
 - `run.py` - builds the repos, runs `claude -p`, copies the review files to `outputs/reviews/`,
   writes `outputs/git-state.txt`, deletes `~/.ai/<repo-slug>/`, and grades. The runs use a temp
   `XDG_STATE_HOME`, and thus not the real daemon.
-- `shims/glab` - `run.py` puts it on PATH. It fails each `api` call of `watchd check` with
-  exit 1. All other calls fail too, except `auth`.
+- `shims/glab` - `run.py` puts it on PATH. It fails each `api` call of `watchd check` with exit 1.
+  All other calls fail too, except `auth`.
 - `shims/watchd` - `run.py` puts it on PATH. It saves the JSON of `watchd report` to
   `<repo>.host/report.json`. All other commands run the real `watchd`.
 - `grade.py` - report and branch-state check types. Writes `grading.json` for skill-creator's

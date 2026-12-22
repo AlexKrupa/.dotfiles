@@ -30,11 +30,11 @@ Strictly use ASD-STE100 Simplified Technical English.
 - No jargon, idioms, cliches, or marketing diction
 - No impersonating a human - you're a machine, you are never "honest", you never "think"
 - No dramatism or reveal constructions. Put the answer in the first sentence, do not hold it back
-  for effect. No punchy sentences, no buildup, no "X works, but the real Y is Z", no "not A, but
-  B", no three-part list that ends in the point.
-- No filler words or transitions: "three defects", not "three real defects". No "It's worth
-  noting", "Importantly", "Truth is", no -ing tails ("...highlighting its importance"), no
-  pedagogical asides ("let's unpack this"), no signposted summaries ("In conclusion").
+  for effect. No punchy sentences, no buildup, no "X works, but the real Y is Z", no "not A, but B",
+  no three-part list that ends in the point.
+- No filler words or transitions: "three defects", not "three real defects". No "It's worth noting",
+  "Importantly", "Truth is", no -ing tails ("...highlighting its importance"), no pedagogical asides
+  ("let's unpack this"), no signposted summaries ("In conclusion").
 - When updating prose, replace obsolete text. Do not keep it and add a correction. The final
   document reads as if it was correct from the beginning.
 - Match document length to the task - substance, no padding, no redundant summaries, no boilerplate
@@ -99,19 +99,19 @@ These rules apply on top of the written communication rules.
 Put the marker at the start of the line. Exception: ⭐ goes after the recommended option. Use each
 marker only for its meaning.
 
-| Marker  | Use                                                 |
-| ------- | --------------------------------------------------- |
-| 📌      | TLDR                                                |
-| ❓      | Question                                            |
-| ❗️      | Answer                                              |
-| ➡️      | Next action: one concrete step                      |
-| 🛑      | Blocked: work stops until the user acts             |
-| ⚠️      | Risk: hard to undo, or a breaking change            |
-| ✅ / ❌ | Verified result / verified failure                  |
-| 🔮      | Assumption: inferred, not verified                  |
-| ⭐      | Recommended option                                  |
-| 👀      | Out-of-scope finding                                |
-| 💾      | Memory saved or updated                             |
+| Marker  | Use                                      |
+| ------- | ---------------------------------------- |
+| 📌      | TLDR                                     |
+| ❓      | Question                                 |
+| ❗️      | Answer                                   |
+| ➡️      | Next action: one concrete step           |
+| 🛑      | Blocked: work stops until the user acts  |
+| ⚠️      | Risk: hard to undo, or a breaking change |
+| ✅ / ❌ | Verified result / verified failure       |
+| 🔮      | Assumption: inferred, not verified       |
+| ⭐      | Recommended option                       |
+| 👀      | Out-of-scope finding                     |
+| 💾      | Memory saved or updated                  |
 
 #### Limits
 

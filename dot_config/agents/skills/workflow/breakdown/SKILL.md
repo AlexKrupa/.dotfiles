@@ -25,17 +25,16 @@ sure that each requirement of the spec has a task. Do not ask for a review of th
 
 ### Task 1: <result in a few words>
 
-**Blocked by:** <task numbers, or None>
-**Status:** todo
+**Blocked by:** <task numbers, or None> **Status:** todo
 
 <What works after this task, and why, in a few sentences.>
 
-**Covers:** <the spec scenarios or sections of this task>
-**Uses:** <optional: the APIs from earlier tasks, by name>
-**Gives:** <optional: the APIs for later tasks, by name>
-**Tests:** <the behaviors that the tests of this task prove, and the level of each test>
+**Covers:** <the spec scenarios or sections of this task> **Uses:** <optional: the APIs from earlier
+tasks, by name> **Gives:** <optional: the APIs for later tasks, by name> **Tests:** <the behaviors
+that the tests of this task prove, and the level of each test>
 
 **Done when:**
+
 - <a result that a test or a command can show>
 
 **Guidance:** <optional: a file, an existing pattern to follow, a known problem>
@@ -52,8 +51,8 @@ Keep the `### Task <N>:` heading and the `**Status:**` line exact: scripts count
 - Write no steps, no code, no commands, and no list of test cases. Refer to the spec, do not copy
   it.
 - `Blocked by` has only real dependencies. Tasks that do not block each other can run in parallel.
-- A mechanical change across the whole code base has three parts: add the new form, move the
-  callers in groups, remove the old form.
+- A mechanical change across the whole code base has three parts: add the new form, move the callers
+  in groups, remove the old form.
 
 ## Stacks
 

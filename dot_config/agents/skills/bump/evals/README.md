@@ -1,8 +1,8 @@
 # bump evals
 
-Regression evals for the `bump` skill. Each eval builds a small Kotlin repo with a bump branch,
-runs `/bump` in it with headless `claude -p`, and grades the reply, the branch state, the glab
-calls, and the transcript with fixed checks.
+Regression evals for the `bump` skill. Each eval builds a small Kotlin repo with a bump branch, runs
+`/bump` in it with headless `claude -p`, and grades the reply, the branch state, the glab calls, and
+the transcript with fixed checks.
 
 ## Files
 

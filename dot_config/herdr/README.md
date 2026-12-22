@@ -22,25 +22,25 @@ those alone.
 
 The split and close keys run `bin/balance-panes.sh` instead of the built-in actions. It evens only
 the group the pane joined or left. `bin/balance.jq` has the functions that walk the layout tree.
-`bin/tests/test.sh` tests them. The close key does not close the last pane of a workspace,
-because a CLI close skips `ui.confirm_close`. `prefix+shift+d` closes the workspace.
+`bin/tests/test.sh` tests them. The close key does not close the last pane of a workspace, because a
+CLI close skips `ui.confirm_close`. `prefix+shift+d` closes the workspace.
 
-`alt+1..9` run `plugins/labels/switch.sh`. It counts only the top-level rows of the spaces panel,
-so a worktree under its checkout gets no number. `plugins/labels/spaces.jq` has the rule, and the
-slot numbers in the sidebar use it too.
+`alt+1..9` run `plugins/labels/switch.sh`. It counts only the top-level rows of the spaces panel, so
+a worktree under its checkout gets no number. `plugins/labels/spaces.jq` has the rule, and the slot
+numbers in the sidebar use it too.
 
-`alt+y`, `alt+u`, `alt+i`, `alt+o` and `alt+p` run `bin/project 1` through `bin/project 5`. Each
-key focuses the workspace of its line in `projects.local`, or creates it. A second press in that
+`alt+y`, `alt+u`, `alt+i`, `alt+o` and `alt+p` run `bin/project 1` through `bin/project 5`. Each key
+focuses the workspace of its line in `projects.local`, or creates it. A second press in that
 workspace goes back to the workspace of the first press, from the ID in
 `$HOME/.local/state/herdr/project-back`. `bin/tests/project-test.sh` tests it.
 
 `prefix+alt+q` runs `bin/remove-worktree.sh`. After it removes the worktree,
-`bin/delete-merged-branch.sh` deletes the branch if the default branch of origin has its changes.
-It also finds squash and rebase merges, from patch IDs. If git-spice tracks the branch, git-spice
+`bin/delete-merged-branch.sh` deletes the branch if the default branch of origin has its changes. It
+also finds squash and rebase merges, from patch IDs. If git-spice tracks the branch, git-spice
 deletes it, and the branches above it get its parent as their base. `prefix+alt+shift+q` also
 deletes a branch that is not merged, but not if a branch is above it.
-`bin/tests/delete-merged-branch-test.sh` tests it. If git removes the worktree but cannot delete
-its folder, for example because a Gradle daemon writes `.gradle/` again, `bin/remove-worktree.sh`
+`bin/tests/delete-merged-branch-test.sh` tests it. If git removes the worktree but cannot delete its
+folder, for example because a Gradle daemon writes `.gradle/` again, `bin/remove-worktree.sh`
 deletes the folder and closes the workspace. `bin/tests/remove-worktree-test.sh` tests it.
 
 `herdr-pluck` runs from a fork (https://github.com/AlexKrupa/herdr-pluck). If a clone exists at
@@ -49,21 +49,20 @@ deletes the folder and closes the workspace. `bin/tests/remove-worktree-test.sh`
 instead of copying it.
 
 Type `'` and then a pluck hint to review a file in tuicr. `bin/pluck-open` opens it next to the
-source pane with `tuicr.sh file`, and `ctrl+alt+a` sends the comments to the agent in that pane.
-The `path-line` pattern hints `src/Foo.kt:12`, so tuicr opens at line 12. A lowercase hint copies
-the line number too. `bin/tests/pluck-open-test.sh` tests the review.
+source pane with `tuicr.sh file`, and `ctrl+alt+a` sends the comments to the agent in that pane. The
+`path-line` pattern hints `src/Foo.kt:12`, so tuicr opens at line 12. A lowercase hint copies the
+line number too. `bin/tests/pluck-open-test.sh` tests the review.
 
-`~/.config/agents/bin/tuicr.sh` opens tuicr (https://tuicr.dev) in a zoomed full-height pane on
-the right edge of the tab of an agent pane and sends its comments to that agent while tuicr stays
-open. `ctrl+alt+a` sends the comments, clears them in tuicr, and unzooms the tuicr pane. It finds
-the stack parent with
-`~/.config/agents/bin/git-diff-context.sh`. `alt+shift+a` reviews the whole stack below the branch
-against the trunk, for example `origin/main`. After new commits or an amend, press `alt+a` or
-`alt+shift+a` again in the tuicr pane or its agent pane to refresh it. The refresh types `:e` in
-tuicr, so tuicr keeps the file and the cursor. If the key changes the mode of the pane, or the stack
-parent changed, the refresh restarts tuicr. The refresh does not send comments. The new tuicr does
-not show the unsent comments, so the restart copies them to the clipboard and shows a notification.
-`ctrl+shift+a` reviews the MR of the branch.
+`~/.config/agents/bin/tuicr.sh` opens tuicr (https://tuicr.dev) in a zoomed full-height pane on the
+right edge of the tab of an agent pane and sends its comments to that agent while tuicr stays open.
+`ctrl+alt+a` sends the comments, clears them in tuicr, and unzooms the tuicr pane. It finds the
+stack parent with `~/.config/agents/bin/git-diff-context.sh`. `alt+shift+a` reviews the whole stack
+below the branch against the trunk, for example `origin/main`. After new commits or an amend, press
+`alt+a` or `alt+shift+a` again in the tuicr pane or its agent pane to refresh it. The refresh types
+`:e` in tuicr, so tuicr keeps the file and the cursor. If the key changes the mode of the pane, or
+the stack parent changed, the refresh restarts tuicr. The refresh does not send comments. The new
+tuicr does not show the unsent comments, so the restart copies them to the clipboard and shows a
+notification. `ctrl+shift+a` reviews the MR of the branch.
 
 ## Setup
 
@@ -73,10 +72,10 @@ brew install herdr jq fish fd neovim sesh television go bash yazi lazygit tuicr
 ```
 
 `setup.sh` covers plugins only, not brew and not the fork clone. It is safe to run again. On a
-machine that is missing a plugin, it installs that plugin. It also finds plugins that are not in
-its lists and removes them after you confirm. `herdr-upgrade` runs it after `brew upgrade herdr`.
-If `setup.sh` or a `herdr-plugin.toml` changes, `chezmoi apply` runs it. The herdr server must
-run, or the apply fails and the next apply tries again.
+machine that is missing a plugin, it installs that plugin. It also finds plugins that are not in its
+lists and removes them after you confirm. `herdr-upgrade` runs it after `brew upgrade herdr`. If
+`setup.sh` or a `herdr-plugin.toml` changes, `chezmoi apply` runs it. The herdr server must run, or
+the apply fails and the next apply tries again.
 
 Then create `projects.local`, one absolute path per line, and press each plugin key. herdr does not
 make sure that plugin action ids are correct. Only a keypress shows that an id is correct.

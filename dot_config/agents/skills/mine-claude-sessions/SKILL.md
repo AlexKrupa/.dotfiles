@@ -10,8 +10,8 @@ allowed-tools:
 # mine-claude-sessions
 
 Finds corrections that the user repeated in past Claude Code sessions of the current repo, and
-writes them to a findings file. Then it proposes repo instructions that stop the repeats. It
-writes only the instructions that the user approves.
+writes them to a findings file. Then it proposes repo instructions that stop the repeats. It writes
+only the instructions that the user approves.
 
 The findings file does not depend on one agent tool. A later run, the user, or another tool can read
 it.
@@ -63,8 +63,8 @@ Ignore:
   they do not apply again
 - headless sessions with scripted prompts, for example "Run exactly this with Bash"
 
-Put corrections that ask for the same behavior in one group, also if the words differ. Then
-apply "Repeats" from the reference. A correction is one signal, and a session is one source.
+Put corrections that ask for the same behavior in one group, also if the words differ. Then apply
+"Repeats" from the reference. A correction is one signal, and a session is one source.
 
 ## 3. Write the findings file
 

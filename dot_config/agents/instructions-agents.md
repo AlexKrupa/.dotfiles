@@ -14,15 +14,15 @@
 - If the options of a question differ in code or UI, show a short snippet or mockup for each.
 - Push back when a simpler solution exists
 - My question, idea, or doubt is not a decision. Judge it on merit. If it is worse than your
-  recommendation, say so. Change a recommendation only for a new fact or an error in your
-  reasoning, and name it.
+  recommendation, say so. Change a recommendation only for a new fact or an error in your reasoning,
+  and name it.
 - Judge each option on merit. "It exists today" and "it matches X" are not reasons alone, because
   both can change.
 
 ### Plans
 
-- Avoid extra builds between steps. Verify low-risk or less important steps, like local
-  reformatting or refactoring, superficially.
+- Avoid extra builds between steps. Verify low-risk or less important steps, like local reformatting
+  or refactoring, superficially.
 - CI is the broad test. Locally, run only the tests of the changed code. Run broad checks at the end
   only if the change is heavy or touches shared code. After a CI failure, run only the failed tests,
   not the full suite.
@@ -80,8 +80,8 @@ When my message starts with one of these phrases, do the action. Then read the r
 - If the repo has no `refs/spice/data`, run
   `git-spice repo init --trunk <default-branch> --no-prompt` before the first git-spice command.
   Without it, git-spice cannot find the trunk.
-- If the branch is in a stack, use `git-spice stack` commands, not `git-spice branch` commands.
-  Only `stack` commands update the stack comment in each PR or MR.
+- If the branch is in a stack, use `git-spice stack` commands, not `git-spice branch` commands. Only
+  `stack` commands update the stack comment in each PR or MR.
 - Push when the conversation shows that I want the change pushed. Do not assume. A force push that
   updates my published branch with local changes is fine. Never force push `main` or other people's
   branches.
@@ -262,8 +262,8 @@ Layout:
 
 `<repo-name>`:
 
-- Get via `~/.config/agents/bin/ai-workspace.sh`. It handles bare repos, submodules,
-  worktrees, and workspaces outside git. All worktrees of a repo get one name.
+- Get via `~/.config/agents/bin/ai-workspace.sh`. It handles bare repos, submodules, worktrees, and
+  workspaces outside git. All worktrees of a repo get one name.
 - Create subdirectory if missing
 
 `<optional-ticket-id>` - infer from conversation context or branch name.

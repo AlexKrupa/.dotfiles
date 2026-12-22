@@ -16,14 +16,14 @@ For a chart of numbers, use only the section "Data charts".
 
 ## Type
 
-| Content | Mermaid type |
-| --- | --- |
-| Dependencies and calls | `flowchart LR` |
-| Order of calls | `sequenceDiagram` |
-| States | `stateDiagram-v2` |
-| References between types | `flowchart TD` |
-| Inheritance, or class members, in a Markdown file | `classDiagram` |
-| Stored data | `erDiagram` |
+| Content                                           | Mermaid type      |
+| ------------------------------------------------- | ----------------- |
+| Dependencies and calls                            | `flowchart LR`    |
+| Order of calls                                    | `sequenceDiagram` |
+| States                                            | `stateDiagram-v2` |
+| References between types                          | `flowchart TD`    |
+| Inheritance, or class members, in a Markdown file | `classDiagram`    |
+| Stored data                                       | `erDiagram`       |
 
 Use `classDiagram` only in Markdown files. In a terminal reply, draw all relationships between types
 as `flowchart TD`, with the relation kind as the edge label (`"extends"`, `"implements"`). The
@@ -40,11 +40,11 @@ The label is the relationship kind in the words of the source. Examples: `api`, 
 Use color and text together. Some renderers ignore styles, and some readers cannot tell red from
 green.
 
-| Change | Label | Edge | Border and line |
-| --- | --- | --- | --- |
-| Added | `+` at the start | solid (`-->`) | green `#2da44e`, `classDef added` |
-| Removed | `-` at the start | dotted (`-.->`) | red `#cf222e`, `classDef removed` |
-| Unchanged | no mark | solid (`-->`) | default |
+| Change    | Label            | Edge            | Border and line                   |
+| --------- | ---------------- | --------------- | --------------------------------- |
+| Added     | `+` at the start | solid (`-->`)   | green `#2da44e`, `classDef added` |
+| Removed   | `-` at the start | dotted (`-.->`) | red `#cf222e`, `classDef removed` |
+| Unchanged | no mark          | solid (`-->`)   | default                           |
 
 `linkStyle` and `-.->` are for `flowchart`. In other types, color the nodes with `classDef` where
 the type supports it, and use the `+` and `-` marks on the edges.
@@ -65,8 +65,8 @@ edges from 0 in this order: one `linkStyle` line for the added edges, one for th
 ## Syntax
 
 - Standard Mermaid.
-- Quote every node label and every edge label. In `flowchart`: `id["label"]`, `-->|"label"|`.
-  In other types, use the label syntax of the type.
+- Quote every node label and every edge label. In `flowchart`: `id["label"]`, `-->|"label"|`. In
+  other types, use the label syntax of the type.
 - Short node ids, full names in the labels.
 - Color only borders and lines, no fill, so that light and dark themes work.
 
@@ -92,13 +92,13 @@ flowchart LR
 
 ## Data charts
 
-| Content | Form |
-| --- | --- |
-| 4 or fewer values that are not parts of one whole | a sentence or a table |
-| Values by name, for example modules | `xychart-beta` with one `bar`, largest value first |
-| Values over time, versions, or sizes | `xychart-beta` with `line`, in natural order, at most 4 series |
-| 2 to 5 parts of one whole | `pie showData` |
-| Before and after | a table, or one `bar` of the difference |
+| Content                                           | Form                                                           |
+| ------------------------------------------------- | -------------------------------------------------------------- |
+| 4 or fewer values that are not parts of one whole | a sentence or a table                                          |
+| Values by name, for example modules               | `xychart-beta` with one `bar`, largest value first             |
+| Values over time, versions, or sizes              | `xychart-beta` with `line`, in natural order, at most 4 series |
+| 2 to 5 parts of one whole                         | `pie showData`                                                 |
+| Before and after                                  | a table, or one `bar` of the difference                        |
 
 - Always write the y range. For bars, include 0: `y-axis "Build time (s)" 0 --> 70`. The automatic
   range cuts the bars and exaggerates the differences.
@@ -108,10 +108,10 @@ flowchart LR
 - No config frontmatter (`---`) in a terminal reply or a local note: the terminal does not draw a
   chart that has it.
 
-| | Terminal reply | Markdown file |
-| --- | --- | --- |
-| Finding, for example "p95 doubled in 2.3" | in the sentence above the chart | in the chart title |
-| Chart title | short, with the unit: long titles are cut, and the y-axis title does not show | the finding |
+|                                           | Terminal reply                                                                | Markdown file      |
+| ----------------------------------------- | ----------------------------------------------------------------------------- | ------------------ |
+| Finding, for example "p95 doubled in 2.3" | in the sentence above the chart                                               | in the chart title |
+| Chart title                               | short, with the unit: long titles are cut, and the y-axis title does not show | the finding        |
 
 If an `xychart-beta` goes in a repo file or a PR description, start the block with these colors. The
 default first color is almost invisible on white:

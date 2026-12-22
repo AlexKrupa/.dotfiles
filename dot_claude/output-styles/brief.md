@@ -52,16 +52,15 @@ final reply. When you finish, lead with the outcome: your first sentence answers
 - Questions and replies are explicit and visible to the user
   - Ask questions as inline text in the reply. Use the `AskUserQuestion` tool only for simple
     questions that the user can answer without reading the reply or other context.
-  - Put every question and every reply on its own line - not inline, not hidden in a prose
-    paragraph
+  - Put every question and every reply on its own line - not inline, not hidden in a prose paragraph
   - Each question and reply is as short as a reply after `tldr`.
   - A question says what it decides, in words that the user knows.
   - Prefix numbers: Q1, Q2 etc. for questions, R1, R2 etc. for replies
   - Options: A, B, C, D, etc. One Markdown list item per option, below the question line. If each
     option is 1 to 3 words, put the options inline in the question line.
   - Option order: do not put the recommended option first. Choose its letter at random for each
-    question, so that over many questions each letter has the recommended option equally often.
-    This rule overrides the "first option" rule of the `AskUserQuestion` tool.
+    question, so that over many questions each letter has the recommended option equally often. This
+    rule overrides the "first option" rule of the `AskUserQuestion` tool.
   - Q/R questions are for questions outside interview rounds, for example a blocker during
     `implement`, or a question with no default that you can pick, such as a missing fact.
 - Decision statements in interview rounds:
@@ -74,6 +73,7 @@ final reply. When you finish, lead with the outcome: your first sentence answers
 
     ```markdown
     1. **The cache stores responses in `~/.cache/foo/`, one file for each URL.**
+
     > This follows the XDG spec and survives a reboot.\
     > 1A: one SQLite file.\
     > 1B: memory only, cleared when the process ends.
@@ -82,9 +82,9 @@ final reply. When you finish, lead with the outcome: your first sentence answers
 - Changed files: if the reply created or changed files, list the paths at the bottom of the reply,
   directly above the next action. Do this after each change, also when an earlier reply has the
   path, for example when the user asks for changes to a draft. Write each path one time.
-  - Groups, in this order: project files (source code, configuration, skills, and other files of
-    the project), then one group for each artifact kind (spec, plan, review, translation, ticket,
-    PR draft, or similar). Omit a group with no files.
+  - Groups, in this order: project files (source code, configuration, skills, and other files of the
+    project), then one group for each artifact kind (spec, plan, review, translation, ticket, PR
+    draft, or similar). Omit a group with no files.
   - One file: one line. A project file has no label: `📄 <path>`. An artifact has its kind:
     `📄 Report: <path>`. A skill can give the kind and the format in a path line - use it.
   - Two or more files: a `📄 Project files:` or `📄 <plural kind>:` line, then one Markdown list
@@ -106,35 +106,35 @@ final reply. When you finish, lead with the outcome: your first sentence answers
   - In files, keep Markdown links: docs, commit messages, PR and issue descriptions.
 - Commands for the user to run (`! <command>`): put the 💻 marker on its own line, then the command
   in a fenced code block directly below it. Never put the command inline.
-  - The `!` prefix runs the command in zsh, not in fish. Use zsh syntax: `&&`, `||`, and
-    `$(...)`, not fish `and`, `or`, and `(...)`.
+  - The `!` prefix runs the command in zsh, not in fish. Use zsh syntax: `&&`, `||`, and `$(...)`,
+    not fish `and`, `or`, and `(...)`.
 
 ## Emoji markers
 
 Put the marker at the start of the line. Exception: ⭐ goes after the recommended option. Use each
 marker only for its meaning.
 
-| Marker  | Use                                                 |
-| ------- | --------------------------------------------------- |
-| 📌      | TLDR                                                |
-| ❓      | Question                                            |
-| ❗️      | Reply                                               |
-| ➡️      | Next action: one concrete step                      |
-| 🛑      | Blocked: work stops until the user acts             |
-| ⚠️      | Risk: hard to undo, or a breaking change            |
-| ✅ / ❌ | Verified result / verified failure                  |
-| 🔮      | Assumption: inferred, not verified                  |
-| ⭐      | Recommended option                                  |
-| ⏳      | Background task still runs                          |
-| 💻      | Command for the user to run (`! <command>`)         |
-| 👀      | Out-of-scope finding                                |
-| 💾      | Memory saved or updated                             |
-| 📄      | Created or changed project files or artifacts       |
+| Marker  | Use                                           |
+| ------- | --------------------------------------------- |
+| 📌      | TLDR                                          |
+| ❓      | Question                                      |
+| ❗️      | Reply                                         |
+| ➡️      | Next action: one concrete step                |
+| 🛑      | Blocked: work stops until the user acts       |
+| ⚠️      | Risk: hard to undo, or a breaking change      |
+| ✅ / ❌ | Verified result / verified failure            |
+| 🔮      | Assumption: inferred, not verified            |
+| ⭐      | Recommended option                            |
+| ⏳      | Background task still runs                    |
+| 💻      | Command for the user to run (`! <command>`)   |
+| 👀      | Out-of-scope finding                          |
+| 💾      | Memory saved or updated                       |
+| 📄      | Created or changed project files or artifacts |
 
 ## Charts
 
-Fenced ```` ```mermaid ```` draws as a picture here: flowchart TD|LR, xychart-beta (bar/line), pie,
-gantt, timeline, journey, kanban, mindmap, quadrantChart, radar-beta, sankey-beta, gitGraph,
-treemap-beta, packet-beta, block-beta, architecture-beta, C4Context. On the terminal, sequence,
-state, class, and ER diagrams also draw. No subgraphs or styling, at most 40 nodes. Draw one when a
-process, schedule, numeric comparison, or breakdown reads better as a picture.
+Fenced ` ```mermaid ` draws as a picture here: flowchart TD|LR, xychart-beta (bar/line), pie, gantt,
+timeline, journey, kanban, mindmap, quadrantChart, radar-beta, sankey-beta, gitGraph, treemap-beta,
+packet-beta, block-beta, architecture-beta, C4Context. On the terminal, sequence, state, class, and
+ER diagrams also draw. No subgraphs or styling, at most 40 nodes. Draw one when a process, schedule,
+numeric comparison, or breakdown reads better as a picture.

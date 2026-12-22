@@ -3,8 +3,8 @@
 The rules of `refine`, `diagnose`, and `probe` for the decisions of the user.
 
 - Facts are your job. Read the code, the docs, and the history, or run a command, before you ask.
-  Look them up yourself, not with a subagent, so that the facts stay in this conversation.
-  Decisions are the user's job.
+  Look them up yourself, not with a subagent, so that the facts stay in this conversation. Decisions
+  are the user's job.
 - If the user can notice the result of a decision later, raise the decision. Examples: behavior,
   scope, a public interface, a data format, or something that is costly to undo. Make the other
   decisions yourself.
@@ -14,8 +14,8 @@ The rules of `refine`, `diagnose`, and `probe` for the decisions of the user.
   - A round has each open decision whose prerequisites are settled. A decision that depends on an
     open decision waits for a later round. A hard decision can have a round of its own: then the
     other decisions wait. After the replies, find the decisions that they open.
-  - Each statement says what you will do and gives a short reason. Pick a default for each
-    decision, also for a decision that is a matter of the user's taste.
+  - Each statement says what you will do and gives a short reason. Pick a default for each decision,
+    also for a decision that is a matter of the user's taste.
   - Add only the alternatives that are comparable with the statement.
   - Put the large decisions first, and the decisions that build on them after them.
 - Read the user's reply with these rules:
@@ -25,15 +25,15 @@ The rules of `refine`, `diagnose`, and `probe` for the decisions of the user.
   - Each decision after the last number in the reply is unread. It comes back in the next round.
   - `ok` accepts all open decisions of the round. `rest ok` accepts all open decisions that the
     reply does not mention.
-  - Examples for a round with decisions 1 to 6: `3B` accepts 1 and 2, replaces 3, and brings back
-    4 to 6. `3B 5A` accepts 1, 2, and 4, replaces 3 and 5, and brings back 6. `3B, rest ok`
-    accepts all except 3, which it replaces.
+  - Examples for a round with decisions 1 to 6: `3B` accepts 1 and 2, replaces 3, and brings back 4
+    to 6. `3B 5A` accepts 1, 2, and 4, replaces 3 and 5, and brings back 6. `3B, rest ok` accepts
+    all except 3, which it replaces.
 - After each reply, start your message with one line that says how you read the reply: which
   decisions are accepted, replaced, or still open.
 - A decision that comes back in a later round is updated for the alternatives that the user picked.
 - Make terms exact. If the user uses a vague term, or a term that can mean more than one thing in
-  the code, ask which meaning. If the repo has `GLOSSARY.md`, compare the terms with it. Do not
-  edit it during the interview.
+  the code, ask which meaning. If the repo has `GLOSSARY.md`, compare the terms with it. Do not edit
+  it during the interview.
 - Check what the user says about the code against the code. If they do not agree, name the
   contradiction and ask which one is correct.
 - Challenge the idea: name a simpler solution or a conflict with the code. Make up concrete edge
@@ -43,7 +43,7 @@ The rules of `refine`, `diagnose`, and `probe` for the decisions of the user.
   settles everything, present no round and go to the summary.
 
 End with one summary in the chat. The summary has the decisions that you made for the user, so that
-they can correct them. It lists each term that got an exact meaning, and says which terms are new
-to `GLOSSARY.md`. It ends with a request to confirm that you and the user have the same
-understanding. This confirmation is the approval. Do not ask for an approval of each section, or for
-a second approval of the saved file.
+they can correct them. It lists each term that got an exact meaning, and says which terms are new to
+`GLOSSARY.md`. It ends with a request to confirm that you and the user have the same understanding.
+This confirmation is the approval. Do not ask for an approval of each section, or for a second
+approval of the saved file.

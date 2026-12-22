@@ -35,33 +35,33 @@ read, not with a shell command:
 
 In all modes except reply mode, also read these files in the same step:
 
-- `git-modes.md` in the skill folder - the scope, the judgment call, the comment pass, the
-  loops, and the summary.
+- `git-modes.md` in the skill folder - the scope, the judgment call, the comment pass, the loops,
+  and the summary.
 - `~/.config/agents/instructions-agents.md` - the `### Comments (inline and doc)` section of
   `## Code`. The comment pass applies these rules.
 - The repo's own style docs, if they exist (`CONTRIBUTING*`, `docs/style*`). For files in that repo,
   these docs have priority over the personal rules.
 
 This skill defines no writing rules. Do not recall them - recall causes the defect that this skill
-corrects. The files are in your context, but in a long session they are far from the task.
-Read them again. If `~/.config/agents/instructions-agents.md` is missing, tell the user and stop.
+corrects. The files are in your context, but in a long session they are far from the task. Read them
+again. If `~/.config/agents/instructions-agents.md` is missing, tell the user and stop.
 
 ## Modes
 
 Select the mode from the user's words. The user does not need a keyword. If the words fit more than
 one mode, ask before you edit.
 
-| Mode               | The user says                                   | Base       | Output       |
-| ------------------ | ----------------------------------------------- | ---------- | ------------ |
-| reply              | "reply", "your reply", or pasted text           | -          | Reply        |
-| branch             | nothing, or only `parent <ref>`                 | `<parent>` | Fixups       |
-| path               | only paths                                      | `<parent>` | Fixups       |
-| uncommitted        | "uncommitted", "working tree", "my changes"     | `HEAD`     | Working tree |
-| staged             | "staged", "index"                               | `HEAD`     | Working tree |
-| branch-uncommitted | uncommitted, plus "with the branch"             | `<parent>` | Working tree |
-| branch-staged      | staged, plus "with the branch"                  | `<parent>` | Working tree |
-| target             | other words that name text in the repo          | `<parent>` | Working tree |
-| file               | paths or words, with no git (see below)         | -          | Files        |
+| Mode               | The user says                               | Base       | Output       |
+| ------------------ | ------------------------------------------- | ---------- | ------------ |
+| reply              | "reply", "your reply", or pasted text       | -          | Reply        |
+| branch             | nothing, or only `parent <ref>`             | `<parent>` | Fixups       |
+| path               | only paths                                  | `<parent>` | Fixups       |
+| uncommitted        | "uncommitted", "working tree", "my changes" | `HEAD`     | Working tree |
+| staged             | "staged", "index"                           | `HEAD`     | Working tree |
+| branch-uncommitted | uncommitted, plus "with the branch"         | `<parent>` | Working tree |
+| branch-staged      | staged, plus "with the branch"              | `<parent>` | Working tree |
+| target             | other words that name text in the repo      | `<parent>` | Working tree |
+| file               | paths or words, with no git (see below)     | -          | Files        |
 
 File mode replaces path mode and target mode in these cases:
 
@@ -92,8 +92,8 @@ the conversation and not in a file, use reply mode.
 
 ## Reply mode
 
-1. Read the rule files for all modes (see "Rules source"). Do not skip this step because the
-   target is only a reply.
+1. Read the rule files for all modes (see "Rules source"). Do not skip this step because the target
+   is only a reply.
 2. Print the new text and nothing more. No diff, no list of changes, no preamble.
 3. Apply each fix, including the fixes that remove data. Add one line below the new text. It names
    the removed data for the user to restore. Never prompt.

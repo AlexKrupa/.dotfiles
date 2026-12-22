@@ -32,11 +32,11 @@ Input: the skill arguments are optional free text.
 2. Write the handoff document to that path:
    - Summarize this session for the fresh agent.
    - Include a "Suggested skills" section with the skills that the next agent must load.
-   - Do not copy content that other artifacts record (specs, plans, ADRs, issues, commits,
-     diffs). Refer to them by path or URL.
-   - If the work changed something that a spec or plan records, state the difference and its
-     reason, for example "The plan says Room. This session uses DataStore, because the data is
-     one small object." Do not edit the spec or plan for this.
+   - Do not copy content that other artifacts record (specs, plans, ADRs, issues, commits, diffs).
+     Refer to them by path or URL.
+   - If the work changed something that a spec or plan records, state the difference and its reason,
+     for example "The plan says Room. This session uses DataStore, because the data is one small
+     object." Do not edit the spec or plan for this.
    - If only a status in an artifact is out of date, for example a done plan step that is not
      ticked, update the artifact.
    - Keep the user's instructions to ignore something, for example "ignore the lint warning in
@@ -55,10 +55,9 @@ Input: the skill arguments are optional free text.
    because `nono` blocks `herdr` calls from a detached helper.
 
 5. Report the result, then end the turn. Do not call more tools.
-   - Exit `0`: "This session clears after this turn and continues from the file. Do not type in
-     this pane until the prompt shows." The log of the helper is
-     `${TMPDIR:-/tmp}/handoff-refresh.log`. The last line of the reply is
-     `` 📄 Handoff: `<path>` ``.
+   - Exit `0`: "This session clears after this turn and continues from the file. Do not type in this
+     pane until the prompt shows." The log of the helper is `${TMPDIR:-/tmp}/handoff-refresh.log`.
+     The last line of the reply is `` 📄 Handoff: `<path>` ``.
    - Exit `4` (not in a multiplexer): tell the user to clear the session, then send the line that
      the script printed.
    - Exit `1`: the stderr text, word for word.

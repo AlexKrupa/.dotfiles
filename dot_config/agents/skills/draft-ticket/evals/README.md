@@ -28,13 +28,13 @@ W=~/.ai/ai/evals/draft-ticket-workspace
 Use `--effort medium`, the usual effort for ticket work.
 
 The checks cannot test an interview, because `claude -p` gets one prompt only. The prompts of all
-evals except `no-context-asks` contain all the context, so the skill must write the ticket with
-no questions. `no-context-asks` only checks that the skill asks before it writes a file. The
+evals except `no-context-asks` contain all the context, so the skill must write the ticket with no
+questions. `no-context-asks` only checks that the skill asks before it writes a file. The
 `ticket-id-rename` evals give the real ticket id in the prompt, as a caller skill does after the
 publish.
 
-The `done` patterns can match a correct sentence, for example "Users who already have notes".
-Read a failed match before you change the skill.
+The `done` patterns can match a correct sentence, for example "Users who already have notes". Read a
+failed match before you change the skill.
 
 `run.py` needs `claude -p` with `--permission-mode dontAsk` and an allowlist (`ALLOWED_TOOLS`).
 Start it from your own shell, or with `!` in Claude Code.

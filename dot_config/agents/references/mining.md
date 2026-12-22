@@ -1,40 +1,39 @@
 # Mining: shared rules
 
 Rules for the `mine-*` skills. A mine skill reads one source (sessions, PR comments), finds the
-topics that repeat, writes a findings file, and proposes repo instructions. The source skill
-tells you how to extract and what counts as a signal. This file tells you the rest.
+topics that repeat, writes a findings file, and proposes repo instructions. The source skill tells
+you how to extract and what counts as a signal. This file tells you the rest.
 
 ## Limits
 
 - Write only to `~/.ai/<repo>/mined/` and to the target file of an approved finding.
-- Do not edit global files: `~/.config/agents/*`, the global agent instruction file, global
-  rules, global skills. When a finding applies to all repos, tell the user and let them edit the
-  global file manually.
-- Do not write the rule folders of one agent, for example `.claude/rules/`. Other agents do not
-  read them.
+- Do not edit global files: `~/.config/agents/*`, the global agent instruction file, global rules,
+  global skills. When a finding applies to all repos, tell the user and let them edit the global
+  file manually.
+- Do not write the rule folders of one agent, for example `.claude/rules/`. Other agents do not read
+  them.
 - If `~/.config/agents/bin/ai-workspace.sh` prints `_no-repo`, stop.
 
 ## Repeats
 
-A finding needs 2 or more signals from 2 or more sources (sessions, PRs). Put the single signals
-in "Seen once".
+A finding needs 2 or more signals from 2 or more sources (sessions, PRs). Put the single signals in
+"Seen once".
 
-Read the "Seen once" sections and the decisions in the earlier findings files of the same source
-in `~/.ai/<repo>/mined/`. A signal that matches an earlier "Seen once" entry is a repeat. If an
-earlier file marks a finding as skipped, do not propose it again. If the signal came again,
-mention it.
+Read the "Seen once" sections and the decisions in the earlier findings files of the same source in
+`~/.ai/<repo>/mined/`. A signal that matches an earlier "Seen once" entry is a repeat. If an earlier
+file marks a finding as skipped, do not propose it again. If the signal came again, mention it.
 
-For each finding, search the `CLAUDE.md`, `CLAUDE.local.md`, and `AGENTS.md` files in the repo
-for a rule that already covers it. If a rule exists, people or agents ignored it. Propose a more
-specific rule to replace it, not a second rule. If only a project doc
-(for example `docs/`, `CONTRIBUTING.md`) has the rule, the proposed rule points to that doc.
+For each finding, search the `CLAUDE.md`, `CLAUDE.local.md`, and `AGENTS.md` files in the repo for a
+rule that already covers it. If a rule exists, people or agents ignored it. Propose a more specific
+rule to replace it, not a second rule. If only a project doc (for example `docs/`,
+`CONTRIBUTING.md`) has the rule, the proposed rule points to that doc.
 
 ## Findings file
 
 Path: `~/.ai/<repo>/mined/YYYY-MM-DD-<source>.md`. If the file exists, add `-2`, `-3`, and so on.
 
-Use this format. Write in ASD-STE100 Simplified Technical English. Quote people exactly. The
-source skill defines the IDs and the evidence lines.
+Use this format. Write in ASD-STE100 Simplified Technical English. Quote people exactly. The source
+skill defines the IDs and the evidence lines.
 
 ```markdown
 # Mined <signals>: <source>, 2026-10-16
@@ -67,8 +66,8 @@ Other targets:
 
 - If all evidence is about one subdir: the local agent instruction file of the repo in that subdir.
 - If the status is "rule exists": the existing rule.
-- If the finding applies to all repos: the global instructions. Do not write them. Give the user
-  the rule text.
+- If the finding applies to all repos: the global instructions. Do not write them. Give the user the
+  rule text.
 - Outside a git repo, no target exists. Do not write. Give the user the rule text.
 
 Show the findings in the chat as a numbered list: title, count, proposed rule, target. Ask the user

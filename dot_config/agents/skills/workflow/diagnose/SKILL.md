@@ -18,10 +18,9 @@ problem before the approval.
    continue with the evidence that you have.
 3. Cause: follow the evidence from the symptom back to the place where the error starts. Test each
    theory with the cheapest observation that can disprove it, one change at a time. The cause must
-   explain all the evidence. Temporary logs and edits are permitted. Remove them before the
-   summary.
-4. If several theories fail and you have no new evidence, stop. Tell the user what you know and
-   what you need.
+   explain all the evidence. Temporary logs and edits are permitted. Remove them before the summary.
+4. If several theories fail and you have no new evidence, stop. Tell the user what you know and what
+   you need.
 5. Interview the user about open decisions, for example the scope of the fix. Use the rules of
    `~/.config/agents/skills/workflow/interview.md`. Often there are none.
 6. Show the summary: cause, evidence, confidence, fix, regression test, and size. Wait for the
@@ -37,17 +36,21 @@ problem before the approval.
 # <Problem>
 
 ## Cause
+
 <the cause, and how it leads to the symptom>
 
 ## Evidence
+
 <the reproduction command and its result, or the evidence without a reproduction>
 
 **Confidence:** <high, medium, or low> - <reason>
 
 ## Fix
+
 <the change, and other places with the same cause>
 
 ## Regression test
+
 <the behavior that the test proves, or why no test is possible>
 ```
 

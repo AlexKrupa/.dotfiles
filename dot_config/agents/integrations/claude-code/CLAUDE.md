@@ -6,8 +6,8 @@
 
 ## work
 
-Claude Code loads each slash command that comes after `/work` as a skill in this session. It
-removes the skill names from `$ARGUMENTS`. If this turn loaded other skills next to `/work`:
+Claude Code loads each slash command that comes after `/work` as a skill in this session. It removes
+the skill names from `$ARGUMENTS`. If this turn loaded other skills next to `/work`:
 
 1. Write their names first in the prompt of each work, as in the `<command-name>` tags, in the same
    order. Put them on one line with spaces between them, for example `/plugin:skill-a /skill-b`.
