@@ -18,7 +18,7 @@
   },
   "permissions": {
     "allow": [
-      "Bash(~/.config/agents/bin/repo-slug.sh)",
+      "Bash(watchd repo-name)",
       "Bash(~/.config/agents/bin/ai-workspace.sh)",
       "Bash(./gradlew *)",
       "Bash(brew list:*)",
