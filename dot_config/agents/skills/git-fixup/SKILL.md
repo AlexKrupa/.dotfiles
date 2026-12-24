@@ -5,8 +5,8 @@ description:
   `fixup!` or `amend!` commits or repair commits to squash. Folds working-tree edits into the
   commits that added the lines, and squashes with a backup ref.
 allowed-tools:
-  - Bash(~/.config/agents/bin/git-absorb-fixes.sh *)
-  - Bash(~/.config/agents/bin/git-squash-fixups.sh *)
+  - Bash(~/.config/agents/watchd/bin/git-absorb-fixes.sh *)
+  - Bash(~/.config/agents/watchd/bin/git-squash-fixups.sh *)
 ---
 
 # git-fixup
@@ -34,7 +34,7 @@ Never run `git rebase` yourself. No `git commit --amend`, no `git reset --hard`,
 Do not run absorb, blame, or fixup by hand. Use the script:
 
 ```
-~/.config/agents/bin/git-absorb-fixes.sh <parent> <file>...
+~/.config/agents/watchd/bin/git-absorb-fixes.sh <parent> <file>...
 ```
 
 - `<file>...`: only the files that you changed. The script stages only these files (never
@@ -50,7 +50,7 @@ Do not run absorb, blame, or fixup by hand. Use the script:
 ## Squash
 
 ```
-~/.config/agents/bin/git-squash-fixups.sh [--dry-run] <parent> [<repair>:<target>...]
+~/.config/agents/watchd/bin/git-squash-fixups.sh [--dry-run] <parent> [<repair>:<target>...]
 ```
 
 - With no squash arguments, the script squashes all `fixup!` and `amend!` commits in

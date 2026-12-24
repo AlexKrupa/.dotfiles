@@ -8,8 +8,8 @@ description:
 argument-hint: "[plan or spec path] [open findings path] [stack [<bottom branch>]]"
 disable-model-invocation: true
 allowed-tools:
-  - Bash(~/.config/agents/bin/git-squash-fixups.sh *)
-  - Bash(~/.config/agents/bin/git-absorb-fixes.sh *)
+  - Bash(~/.config/agents/watchd/bin/git-squash-fixups.sh *)
+  - Bash(~/.config/agents/watchd/bin/git-absorb-fixes.sh *)
   - Bash(~/.config/agents/bin/git-stack-ranges.sh *)
 ---
 
@@ -246,8 +246,8 @@ the review file does not have.
 with no open finding to decide, it is "ready to push". List each existing problem that is not fixed
 under "Existing problems:".
 
-The `Auto-fixed:` line counts all `✅ fixed` findings and existing problems of the review file. Write
-a "Check these fixes:" item for each `critical` and `high` fix, and for each fix that changes
+The `Auto-fixed:` line counts all `✅ fixed` findings and existing problems of the review file.
+Write a "Check these fixes:" item for each `critical` and `high` fix, and for each fix that changes
 behavior that a user sees or differs from the spec or the plan. With no such fix, omit the block.
 
 Add a line only in these cases:

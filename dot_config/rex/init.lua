@@ -193,7 +193,7 @@ rex.action{
   end,
 }
 
--- The server has PATH=/usr/bin:/bin:/usr/sbin:/sbin and no REX_* variables. bin/mux.sh needs them.
+-- The server has PATH=/usr/bin:/bin:/usr/sbin:/sbin and no REX_* variables. watchd/bin/mux.sh needs them.
 local rex_bin_dir = home .. "/Library/Application Support/com.superlogical.rex/RexServer"
   .. "/Versions/Current/Rex Server.app/Contents/MacOS"
 local function tuicr(mode)

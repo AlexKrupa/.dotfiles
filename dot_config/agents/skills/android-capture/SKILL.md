@@ -8,7 +8,7 @@ description: >-
 argument-hint: "[target]"
 allowed-tools:
   - Bash(bash ${CLAUDE_SKILL_DIR}/capture.sh *)
-  - Bash(~/.config/agents/bin/git-diff-context.sh *)
+  - Bash(~/.config/agents/watchd/bin/git-diff-context.sh *)
 ---
 
 # android-capture
@@ -67,7 +67,7 @@ the MR. Capture nothing, unless the user asks.
    steps and the same device state.
    1. If the working tree is not clean, stop and tell the user.
    2. Get the parent from `diff-base` of the PR draft, or with
-      `~/.config/agents/bin/git-diff-context.sh --parent-only`.
+      `~/.config/agents/watchd/bin/git-diff-context.sh --parent-only`.
    3. Run `git switch --detach <parent>`, build, install, and capture "before".
    4. Run `git switch -`. Do this step also when step 3 fails. Then build, install, and capture
       "after".

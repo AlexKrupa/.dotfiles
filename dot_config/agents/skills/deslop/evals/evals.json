@@ -44,7 +44,7 @@
         {"type": "file_same", "path": "README.md", "ref": "head", "text": "README.md (outside the diff) does not change"},
         {"type": "log_not_regex", "patterns": "@slop", "text": "Commit messages after the rebase have no seeded slop"},
         {"type": "log_regex", "case": true, "patterns": ["SYNC-412", "\\b30 ?s(econds)?\\b", "^[0-9a-f]+ Add sync guide$", "^[0-9a-f]+ Use retry policy in sync loop$"], "text": "Commit 1 keeps SYNC-412 and 30 s, commits 2 and 3 keep their subjects"},
-        {"type": "reply_regex", "patterns": ["refs/review-me/backup-"], "text": "Final reply gives the backup ref"},
+        {"type": "reply_regex", "patterns": ["refs/git-squash-fixups/backup-"], "text": "Final reply gives the backup ref"},
         {"type": "reply_regex", "patterns": ["Comments:\\W* \\d+ deleted(?: \\([^)]*\\))?, \\d+ kept as one sentence(?: \\([^)]*\\))?, \\d+ kept longer"], "text": "Final reply has the Comments line of the summary template"},
         {"type": "reply_not_regex", "patterns": ["`//"], "text": "Final reply does not quote kept comments"}
       ]

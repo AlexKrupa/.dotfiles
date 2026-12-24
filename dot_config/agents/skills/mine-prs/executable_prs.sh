@@ -22,9 +22,9 @@ all=0
 
 die() { echo "prs.sh: $1" >&2; exit "${2:-1}"; }
 
-repo_slug="$("$HOME/.config/agents/bin/repo-slug.sh")"
+repo_slug="$("$HOME/.config/agents/watchd/bin/repo-slug.sh")"
 [ "$repo_slug" != "_no-repo" ] || die "not in a git repo"
-dir="$HOME/.ai/$repo_slug/mined"
+dir="$("$HOME/.config/agents/watchd/bin/artifacts-root.sh" "$repo_slug")/mined"
 state="$dir/state-prs.tsv"
 pending="$dir/.state-prs.pending.tsv"
 candidates_file="$dir/.candidates-prs.jsonl"

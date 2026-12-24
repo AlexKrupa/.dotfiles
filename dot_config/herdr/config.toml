@@ -328,7 +328,7 @@ command = "~/.config/herdr/plugins/labels/switch.sh 9"
 description = "switch to workspace slot 9"
 
 # --- Custom commands: tuicr ---
-# HERDR_ENV=1: tuicr.sh finds the multiplexer through bin/mux.sh.
+# HERDR_ENV=1: tuicr.sh finds the multiplexer through watchd/bin/mux.sh.
 
 [[keys.command]]
 key = "alt+a"

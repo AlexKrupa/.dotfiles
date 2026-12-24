@@ -10,9 +10,9 @@
 #
 # POSIX sh, not fish: this is key-bound.
 
-# A plugin command can have no agents/bin on its PATH. It goes last: a mux.sh earlier on the PATH,
+# A plugin command can have no agents/watchd/bin on its PATH. It goes last: a mux.sh earlier on the PATH,
 # for example a test fake, runs first.
-PATH=$PATH:$HOME/.config/agents/bin
+PATH=$PATH:$HOME/.config/agents/watchd/bin
 state=${TMPDIR:-/tmp}/nvim-sidebar
 
 key() { printf '%s' "$1" | tr : _; }

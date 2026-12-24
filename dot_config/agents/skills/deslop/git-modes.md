@@ -110,7 +110,7 @@ diff of the backup ref against the branch, or in `git diff` in the working-tree 
    run:
 
    ```
-   ~/.config/agents/bin/git-diff-context.sh --parent-only
+   ~/.config/agents/watchd/bin/git-diff-context.sh --parent-only
    ```
 
    Use its `parent:` value as `<parent>`. Do not calculate it again.
@@ -133,7 +133,7 @@ diff of the backup ref against the branch, or in `git diff` in the working-tree 
 7. Absorb the file edits. Give only the files that you edited in this pass:
 
    ```
-   ~/.config/agents/bin/git-absorb-fixes.sh <parent> <file>...
+   ~/.config/agents/watchd/bin/git-absorb-fixes.sh <parent> <file>...
    ```
 
    Commit its `needs-message` files as the `git-fixup` skill tells.
@@ -144,7 +144,7 @@ diff of the backup ref against the branch, or in `git diff` in the working-tree 
 9. If steps 6 and 7 made commits, squash them. Do not ask first:
 
    ```
-   ~/.config/agents/bin/git-squash-fixups.sh <parent>
+   ~/.config/agents/watchd/bin/git-squash-fixups.sh <parent>
    ```
 
    If it exits non-zero, do as the `git-fixup` skill tells.
@@ -157,13 +157,13 @@ tree can be dirty. The user's changes stay where they are, in the working tree o
 1. Read the rule files and this file (see `SKILL.md`).
 2. Get the scope:
 
-   | Mode               | Command                                                                |
-   | ------------------ | ---------------------------------------------------------------------- |
-   | uncommitted        | `~/.config/agents/bin/git-diff-context.sh --uncommitted`               |
-   | staged             | `~/.config/agents/bin/git-diff-context.sh --staged`                    |
-   | branch-uncommitted | `~/.config/agents/bin/git-diff-context.sh --uncommitted --with-branch` |
-   | branch-staged      | `~/.config/agents/bin/git-diff-context.sh --staged --with-branch`      |
-   | target             | `~/.config/agents/bin/git-diff-context.sh`                             |
+   | Mode               | Command                                                                       |
+   | ------------------ | ----------------------------------------------------------------------------- |
+   | uncommitted        | `~/.config/agents/watchd/bin/git-diff-context.sh --uncommitted`               |
+   | staged             | `~/.config/agents/watchd/bin/git-diff-context.sh --staged`                    |
+   | branch-uncommitted | `~/.config/agents/watchd/bin/git-diff-context.sh --uncommitted --with-branch` |
+   | branch-staged      | `~/.config/agents/watchd/bin/git-diff-context.sh --staged --with-branch`      |
+   | target             | `~/.config/agents/watchd/bin/git-diff-context.sh`                             |
 
    Use its `parent:` value as the base and its `diff-command` for the diff. In the uncommitted
    modes, each `??` line in `## Uncommitted` is an untracked file. All of its comments are added. In

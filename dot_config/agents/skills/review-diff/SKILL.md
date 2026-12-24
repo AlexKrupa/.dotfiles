@@ -9,7 +9,7 @@ description:
   it themselves. Platform-agnostic (GitHub, GitLab, and others) and author-agnostic (self or
   teammate).
 allowed-tools:
-  - Bash(~/.config/agents/bin/git-diff-context.sh *)
+  - Bash(~/.config/agents/watchd/bin/git-diff-context.sh *)
   - Bash(${CLAUDE_SKILL_DIR}/docs-index.sh *)
   - Bash(~/.config/agents/bin/review-report-path.sh *)
 ---
@@ -73,9 +73,9 @@ file.
 Run the helper with the args from "Diff scope". It resolves branch/parent and prints a keyed
 metadata block. Use an absolute path (skill cwd is the user's repo):
 
-    ~/.config/agents/bin/git-diff-context.sh [parent-override]
-    ~/.config/agents/bin/git-diff-context.sh --uncommitted | --staged [--with-branch [parent-override]]
-    ~/.config/agents/bin/git-diff-context.sh --rev <rev | A..B>
+    ~/.config/agents/watchd/bin/git-diff-context.sh [parent-override]
+    ~/.config/agents/watchd/bin/git-diff-context.sh --uncommitted | --staged [--with-branch [parent-override]]
+    ~/.config/agents/watchd/bin/git-diff-context.sh --rev <rev | A..B>
 
 Before any diff, it runs cheap guards in fail-fast order: repo, branch name, parent detection, empty
 diff, `git status`, diffstat, commit log, author shortlog. It aborts with exit 1 and a stderr
@@ -159,8 +159,8 @@ Re-review mode is always single-agent, because the scope is too small for a fan-
 `review-file.md`, section "Next round".
 
 **Context.** Still run `git-diff-context.sh` with the same scope args: the metadata needs the new
-commit count and diffstat. Skip `docs-index.sh` and open no docs. Keep the `Convention docs
-consulted` line of the previous review file.
+commit count and diffstat. Skip `docs-index.sh` and open no docs. Keep the
+`Convention docs consulted` line of the previous review file.
 
 **Scope.** The named files, plus one hop out: direct callers and callees of any symbol the caller
 removed or renamed. Nothing else. One hop catches a symbol that a removed export left unused in a
@@ -203,9 +203,9 @@ Dispatch each agent with the `effort` value in the table.
 | docs      | medium | the `docs-index.sh` output                       | Conventions & docs alignment, Docs & comments, Style & consistency, Dependencies                                   |
 | structure | medium | none                                             | Simplicity (with its adjacent radius), Dead code, the "Existing implementations" search, and "High-impact changes" |
 
-The docs agent also returns the docs it opened, for the `Convention docs consulted` line.
-Only the structure agent runs the repo-wide symbol search. It also returns the high-impact items in
-the format of `review-file.md`, with their `**Alternative:**` lines.
+The docs agent also returns the docs it opened, for the `Convention docs consulted` line. Only the
+structure agent runs the repo-wide symbol search. It also returns the high-impact items in the
+format of `review-file.md`, with their `**Alternative:**` lines.
 
 ### Merge
 
@@ -260,8 +260,7 @@ Do not report a problem that a formatter or a linter fixes, for example an unuse
   behavior.
 - **Security** - input validation at trust boundaries, injection, secrets in code, authz checks.
 - **Performance** - N+1, accidental quadratics, blocking I/O on hot paths, unbounded allocations.
-- **Dead code** - unused exports/vars, unreachable branches, leftover
-  `console.log`/`print`/debug.
+- **Dead code** - unused exports/vars, unreachable branches, leftover `console.log`/`print`/debug.
 - **Simplicity** - avoidable complexity in code that works (YAGNI):
   - single-use methods, vars, or consts that are clearer inlined
   - wrappers, indirection, or file splits with one caller
@@ -454,7 +453,7 @@ the main-repo grouping convention.
 
 A caller that invoked this skill writes its own reply with the same rules.
 
-````markdown
+```markdown
 <the Verdict line of the review file>
 
 High-impact changes:
@@ -483,7 +482,7 @@ Findings:
 Existing problems: `E1` critical, `E2` low
 
 📄 Review: `<path>`
-````
+```
 
 - Copy the high-impact items with no `**Impact:**` and `**Alternative:**` text.
 - Copy the Boundary changes blocks, the Structure changes diagram, and the review guide as they are.
@@ -507,8 +506,8 @@ Existing problems: `E1` critical, `E2` low
 - A `critical` or `high` finding because of its type, for example a missing test or a duplicate
   helper, and not because of its effect.
 - Reading past one hop, or widening to the module on a branch that only edits function bodies.
-- A finding whose only claim is that an intended change is hard to undo or affects many places.
-  That is a high-impact item.
+- A finding whose only claim is that an intended change is hard to undo or affects many places. That
+  is a high-impact item.
 - A high-impact item without its evidence, or one for a local, compatible, or easy-to-undo change.
 - An `**Alternative:**` line without repo evidence, one that is only a preference, or one on an item
   only to fill the line.

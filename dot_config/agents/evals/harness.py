@@ -36,7 +36,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
-REPO_SLUG = HERE.parent / "bin" / "repo-slug.sh"
+REPO_SLUG = HERE.parent / "watchd/bin/repo-slug.sh"
 # The skills read these files by path, so a change of them can change the results.
 INSTRUCTIONS = [HERE.parent / "instructions-agents.md", HERE.parent / "skills/documenting/SKILL.md"]
 CONFIG = "with_skill"

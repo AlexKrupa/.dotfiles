@@ -5,6 +5,7 @@ set -u
 
 skill=$(cd "$(dirname "$0")/.." && pwd)
 bin=$(cd "$skill/../../bin" && pwd)
+watchd_bin=$(cd "$skill/../../watchd/bin" && pwd)
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"' EXIT
 fail=0
@@ -23,13 +24,13 @@ today=$(date +%F)
 
 new_repo() { mkdir -p "$1" && git -C "$1" init -q -b main && commit_file "$1" README.md "# R"; }
 commit_file() { mkdir -p "$(dirname "$1/$2")"; printf '%s\n' "$3" >"$1/$2"; git -C "$1" add -A; git -C "$1" commit -q -m "$2"; }
-ctx() { (cd "$1" && shift && "$bin/git-diff-context.sh" "$@" 2>"$tmp/stderr"); }
+ctx() { (cd "$1" && shift && "$watchd_bin/git-diff-context.sh" "$@" 2>"$tmp/stderr"); }
 key() { sed -n "s/^$1: //p"; }
 
 # --- git-diff-context.sh ---
 
 mkdir -p "$tmp/plain"
-(cd "$tmp/plain" && "$bin/git-diff-context.sh" >/dev/null 2>"$tmp/stderr"); code=$?
+(cd "$tmp/plain" && "$watchd_bin/git-diff-context.sh" >/dev/null 2>"$tmp/stderr"); code=$?
 check "context: not a repo exits 1" 1 "$code"
 check "context: not a repo message" "git-diff-context: Not inside a git work tree - nothing to review." "$(cat "$tmp/stderr")"
 

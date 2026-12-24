@@ -109,6 +109,16 @@ the base review file:
 3. **Metadata**, before the `Scope` line: `PR` (the URL), `Target`, `Labels`, `State` (with the
    draft flag), and `CI`.
 
+## Review watch
+
+The watch rules for the PR after the review (`review.md` of watchd) take three items from this
+skill:
+
+- The PR head of the review: `reviewed_head` from workflow step 3.
+- The severity of a finding: `review-diff`, section "Severity".
+- The format of the review file for a next round: `~/.config/agents/references/review-file.md`,
+  section "Next round".
+
 ## Hard constraints
 
 All constraints of `review-diff`, and also:

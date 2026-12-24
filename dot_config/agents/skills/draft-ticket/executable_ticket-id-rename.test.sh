@@ -188,7 +188,7 @@ mkdir -p "$tmp/integrations/fake"
 cat >"$tmp/integrations/fake/agent.sh" <<'EOF'
 #!/bin/sh
 case $1 in
-  kind) echo fake ;;
+  harness) echo fake ;;
   *) echo "FAKE $1 $2" ;;
 esac
 EOF

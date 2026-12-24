@@ -84,8 +84,8 @@ check "sandbox config directory is set and allowed"
 test (readlink ~/.claude-sandbox/config/skills) = $HOME/.claude/skills
 and test (readlink ~/.claude-sandbox/config/CLAUDE.md) = $HOME/.claude/CLAUDE.md
 check "sandbox config directory links to ~/.claude"
-grep -q "^PATH1=$HOME/.config/agents/integrations/claude-code\$" $log
-check "PATH starts with ~/.config/agents/integrations/claude-code"
+grep -q "^PATH1=$HOME/.config/agents/watchd/integrations/claude-code\$" $log
+check "PATH starts with ~/.config/agents/watchd/integrations/claude-code"
 
 # Case 2d: switch not on -> claude binary, no nono, also with a repo file
 for value in off ''
@@ -166,9 +166,9 @@ test (count $ports) -eq 2; and test "$ports[1]" != "$ports[2]"
 check "each session gets its own port"
 
 # Case 6: no slug -> error, no claude at all
-mkdir -p $tmp/no-slug/.config/agents/bin
-printf '#!/bin/sh\n' >$tmp/no-slug/.config/agents/bin/repo-slug.sh
-chmod +x $tmp/no-slug/.config/agents/bin/repo-slug.sh
+mkdir -p $tmp/no-slug/.config/agents/watchd/bin
+printf '#!/bin/sh\n' >$tmp/no-slug/.config/agents/watchd/bin/repo-slug.sh
+chmod +x $tmp/no-slug/.config/agents/watchd/bin/repo-slug.sh
 rm -f $log
 HOME=$tmp/no-slug claude --version 2>$tmp/err
 set -l code $status
@@ -177,9 +177,9 @@ and grep -q "printed no slug" $tmp/err
 check "empty slug fails closed"
 
 # Case 6a: slug with two lines -> error, no claude at all
-mkdir -p $tmp/two-slugs/.config/agents/bin
-printf '#!/bin/sh\necho sbx-test-repo\necho other\n' >$tmp/two-slugs/.config/agents/bin/repo-slug.sh
-chmod +x $tmp/two-slugs/.config/agents/bin/repo-slug.sh
+mkdir -p $tmp/two-slugs/.config/agents/watchd/bin
+printf '#!/bin/sh\necho sbx-test-repo\necho other\n' >$tmp/two-slugs/.config/agents/watchd/bin/repo-slug.sh
+chmod +x $tmp/two-slugs/.config/agents/watchd/bin/repo-slug.sh
 rm -f $log
 HOME=$tmp/two-slugs claude --version 2>$tmp/err
 set -l code $status

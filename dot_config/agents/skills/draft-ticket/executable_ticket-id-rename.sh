@@ -6,7 +6,7 @@
 # - Commits: the id in each message, and in each line that the chain adds to its base. Lines from
 #   the base and the author and committer data stay. Branches above the chain get a restack.
 # - Multiplexer: a label with the placeholder id, of a workspace that has a worktree of a branch.
-# - --title: after the turn of the calling agent session, bin/after-turn.sh submits the action
+# - --title: after the turn of the calling agent session, watchd/bin/after-turn.sh submits the action
 #   "rename [<ticket-id>] <title>" in its pane. Outside a multiplexer, the script prints the
 #   action.
 # - Worktree directories: the names do not change. The calling agent session runs in one of them.
@@ -22,8 +22,8 @@ set -euo pipefail
 
 # pwd -P: the skill folder of an agent can be a link to this folder.
 here=$(cd "$(dirname "$0")" && pwd -P)
-bin=$here/../../bin
-# shellcheck source=../../bin/git-lib.sh
+bin=$here/../../watchd/bin
+# shellcheck source=../../watchd/bin/git-lib.sh
 source "$bin/git-lib.sh"
 
 die() { echo "ticket-id-rename: $1" >&2; exit "${2:-1}"; }

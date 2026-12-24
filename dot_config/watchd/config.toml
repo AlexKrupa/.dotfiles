@@ -1,8 +1,9 @@
 [workflow]
 adapter = "ak"
 
-[artifacts]
-reviews = "~/.ai/{repo}/reviews"
+[phases]
+review = "review-me"
+pr-draft = "draft-pr"
 
 [routes.review]
 skill = "review-pr"
@@ -13,7 +14,7 @@ skill = "bump"
 args = "{url}"
 
 [routes.debug]
-prompt = """Run `watchd kind problem` first. Then read `~/.config/agents/workflow/workflow.md` and follow it.
+prompt = """Run `watchd kind problem` first. Then read `~/.config/agents/watchd/workflow/workflow.md` and follow it.
 
 Find why the trunk pipeline {url} fails, and fix it.
 

@@ -1,7 +1,0 @@
-design = "refine"
-diagnose = "diagnose"
-probe = "probe"
-spec = "refine"
-plan = "breakdown"
-review = "review-me"
-pr-draft = "draft-pr"

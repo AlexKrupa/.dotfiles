@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Usage: review-report-path.sh <parent-ref | log-range> [prefix]
 # Prints the absolute path of the review report file,
-# ~/.ai/<repo>/reviews/<date>-[<prefix>-]<branch>-<author>.md, and creates its parent dir.
+# <artifacts>/reviews/<date>-[<prefix>-]<branch>-<author>.md, and creates its parent dir.
+# <artifacts> is the output of watchd/bin/artifacts-root.sh, ~/.ai/<repo> by default.
 # The author is the majority author of the range (<parent-ref>..HEAD), or the current user when
 # the range has no commits.
 # Records the path as the review artifact of the work with `watchd artifact`. The record is
@@ -14,10 +15,9 @@ range="${1:?parent ref or log range required}"
 [[ "$range" == *..* ]] || range="$range..HEAD"
 prefix="${2:-}"
 
-# shellcheck source=git-lib.sh
-source "$(dirname "$0")/git-lib.sh"
-
-repo_slug="$("$(dirname "$0")/repo-slug.sh")"
+watchd_bin=$(dirname "$0")/../watchd/bin
+# shellcheck source=../watchd/bin/git-lib.sh
+source "$watchd_bin/git-lib.sh"
 
 branch="$(git rev-parse --abbrev-ref HEAD)"
 branch_slug="$(slugify "${branch//\//-}")"
@@ -28,7 +28,7 @@ author_slug="$(slugify "$author")"
 
 date_prefix="$(date +%F)"
 
-dir="$HOME/.ai/$repo_slug/reviews"
+dir="$("$watchd_bin/artifacts-root.sh")/reviews"
 mkdir -p "$dir"
 [ -z "$prefix" ] || prefix="$(slugify "$prefix")-"
 path="$dir/$date_prefix-$prefix$branch_slug-$author_slug.md"

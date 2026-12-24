@@ -19,7 +19,7 @@ case "$cmd" in
   slug)
     is_live || exit 1
     source_dir="$(chezmoi source-path)"
-    (cd "$source_dir" && "$bin/repo-slug.sh")
+    (cd "$source_dir" && "$bin/../watchd/bin/repo-slug.sh")
     ;;
   context)
     is_live || exit 0
