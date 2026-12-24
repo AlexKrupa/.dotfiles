@@ -48,6 +48,11 @@ If an installed plugin of a folder marketplace is a copy that differs from the s
 uninstalls it and installs it again, one time. It removes no other plugin. A change to a plugin file
 applies at the next session start after the next run of the script.
 
+The `superpowers` plugin of the workflow adapter with the same name is off for all repos. To use the
+adapter in a repo, also run `claude plugin enable superpowers@local-pins --scope local` there. This
+has no effect in a `nono` sandbox: the launcher passes `~/.claude/settings.json` with `--settings`,
+which wins over the settings of the repo.
+
 The script does not make a symlink for `instructions-chat.md`. You paste it manually into the custom
 instructions of an AI chat app.
 

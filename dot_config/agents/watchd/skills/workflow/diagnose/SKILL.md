@@ -28,8 +28,8 @@ problem before the approval.
 7. If the size is not trivial, save the diagnosis to
    `<artifacts>/specs/YYYY-MM-DD-<optional-ticket-id>-<topic>-design.md`. If the cause is outside
    the repo and no code changes, save it to
-   `<artifacts>/reports/YYYY-MM-DD-<optional-ticket-id>-<topic>.md`. `workflow.md` tells how to get
-   `<artifacts>`.
+   `<artifacts>/reports/YYYY-MM-DD-<optional-ticket-id>-<topic>.md`. `workflow/workflow.md` in the
+   folder that `watchd root` prints tells how to get `<artifacts>`.
 
 ## Diagnosis
 

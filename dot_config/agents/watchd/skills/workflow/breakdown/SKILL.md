@@ -13,8 +13,9 @@ Divides a spec into tasks for an experienced developer who knows the spec and ca
 task tells what must be true at the end. The developer decides how.
 
 Save the plan to `<artifacts>/plans/YYYY-MM-DD-<optional-ticket-id>-<feature-name>.md`.
-`workflow.md` tells how to get `<artifacts>`. Make sure that each requirement of the spec has a
-task. Do not ask for a review of the plan. End with "Plan complete and saved to `<path>`".
+`workflow/workflow.md` in the folder that `watchd root` prints tells how to get `<artifacts>`. Make
+sure that each requirement of the spec has a task. Do not ask for a review of the plan. End with
+"Plan complete and saved to `<path>`".
 
 ## Plan
 

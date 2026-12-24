@@ -32,6 +32,9 @@ it.
 `<slug>` is the output of `~/.config/agents/watchd/bin/repo-slug.sh`. All worktrees of a repo use the same
 file.
 
+The launcher permits writes to `~/.ai/<slug>`, the default of the watchd key `artifacts.root`. With a
+different value, a sandboxed session cannot write its specs, plans, and reviews.
+
 The `claude-android.json` profile has these settings:
 
 - `~/Library/Android/sdk` is read-only. Its tool directories are on `PATH`. A writable SDK lets a

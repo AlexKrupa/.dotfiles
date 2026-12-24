@@ -27,9 +27,10 @@ size is trivial. A request that is small only after questions gets the full inte
    changes, the tests (what they prove and at which level), what is out of scope, and the size. Ask
    about the test level only if it is not obvious. Wait for the confirmation.
 5. If the size is not trivial, save the spec to
-   `<artifacts>/specs/YYYY-MM-DD-<optional-ticket-id>-<topic>-design.md`. `workflow.md` tells how to
-   get `<artifacts>`. List the decisions of the conversation and find each one in the spec. Read the
-   spec once for contradictions, open points, and text with two meanings. Fix what you find.
+   `<artifacts>/specs/YYYY-MM-DD-<optional-ticket-id>-<topic>-design.md`.
+   `workflow/workflow.md` in the folder that `watchd root` prints tells how to get `<artifacts>`.
+   List the decisions of the conversation and find each one in the spec. Read the spec once for
+   contradictions, open points, and text with two meanings. Fix what you find.
 
 ## Spec
 

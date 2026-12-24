@@ -17,7 +17,8 @@ Answers a question. The result is a report, not code to keep.
 2. Use the cheapest method that gives a reliable answer: read primary sources, run something,
    measure it, or build a POC.
 3. Save the report to `<artifacts>/reports/YYYY-MM-DD-<optional-ticket-id>-<topic>.md`.
-   `workflow.md` tells how to get `<artifacts>`. Reply with the answer and the recommendation.
+   `workflow/workflow.md` in the folder that `watchd root` prints tells how to get `<artifacts>`.
+   Reply with the answer and the recommendation.
 
 ## POC
 
