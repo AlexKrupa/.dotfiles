@@ -38,7 +38,7 @@ HERE = Path(__file__).resolve().parent
 HOME = Path.home()
 # The skills read these files by path, so a change of them can change the results.
 INSTRUCTIONS = [HERE.parent / "instructions-agents.md", HERE.parent / "skills/documenting/SKILL.md"]
-# The clone of watchd: the instructions and the watch prompts name its references/ by path.
+# The instructions and the watch prompts tell the agent to read references/ of the watchd clone.
 WATCHD = HOME / "src/me/watchd"
 CONFIG = "with_skill"
 BASELINE_CONFIG = "without_skill"

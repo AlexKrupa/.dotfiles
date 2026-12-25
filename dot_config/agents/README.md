@@ -7,9 +7,9 @@ After a sync, a change to these files changes the live behavior of Claude Code.
 
 Start `integrations/claude-code/install.sh` to create the symlinks and install the plugins, or to do
 it again. You can start it again with no risk. If an integration file, the set of skill folders, the
-plugin entries of `~/.claude/settings.json`, or the `local-pins` marketplace changes,
-`chezmoi apply` runs each `integrations/*/install.sh`. For each entry, the script shows one of these
-statuses:
+plugin entries of `~/.claude/settings.json`, the `local-pins` marketplace, or the `main` commit of
+the watchd clone changes, `chezmoi apply` runs each `integrations/*/install.sh`. For each entry, the
+script shows one of these statuses:
 
 - `linked`: the link is already correct.
 - `relinked`: the script moved a managed link to the current source.
@@ -79,12 +79,14 @@ The core is `instructions-agents.md`, `skills/`, `workflow/`, `references/`, `bi
 new agent is one new folder in `integrations/` and one in `integrations/` of watchd.
 
 [watchd](https://github.com/AlexKrupa/watchd) has its own repo. chezmoi clones it to
-`~/src/me/watchd`, and builds and installs it again after a new commit on `main`. Change watchd with
-git commits in the clone, not with `chezmoi re-add`. watchd depends on no file of the dotfiles. The
-dotfiles use only the program `watchd`, its configuration, and the folders `integrations/` and
-`references/` of the clone. They use no script, library, or skill of the clone by its path. Only the
-installer does. `watchd-boundary.test.sh` here and `standalone.test.sh` of watchd test the two
-directions.
+`~/src/me/watchd`. If `main` of the clone has a new commit, `chezmoi apply` builds and installs
+watchd again. Only `--refresh-externals` pulls the clone, and `chezmoi-update-all` uses it. Change
+watchd with git commits in the clone, not with `chezmoi re-add`.
+
+watchd depends on no file of the dotfiles. The dotfiles use only the program `watchd`, its
+configuration, and the folders `integrations/` and `references/` of the clone. They use no script,
+library, or skill of the clone by its path. Only the installer does. `watchd-boundary.test.sh` here
+and `standalone.test.sh` of watchd test the two directions.
 
 - `integrations/claude-code/` - the Claude Code integration: the installer `install.sh` and
   `CLAUDE.md`, the Claude notes for the skills.
