@@ -6,7 +6,7 @@
 # 5 network, 6 wait timeout
 set -euo pipefail
 
-BIN=~/.config/agents/watchd/bin
+BIN=~/.config/agents/bin
 IN_PROGRESS='^(created|waiting_for_resource|preparing|pending|running|scheduled)$'
 
 die() { echo "bump-host: $1" >&2; exit "${2:-1}"; }

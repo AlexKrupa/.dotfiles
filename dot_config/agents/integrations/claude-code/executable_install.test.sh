@@ -112,11 +112,17 @@ rm "$marketplace/sample"
 ln -s "$source_dir" "$marketplace/sample"
 skills="$CLAUDE_CONFIG_DIR/skills"
 ln -sfn "$core/skills/hub/" "$skills/hub"
+ln -sfn "$core/watchd/skills/workflow/refine/" "$skills/refine"
 ln -sfn "$core/skills/missing/" "$skills/missing"
 ln -s "$tmp/other/" "$skills/other"
 run "$source_dir"
 check "all entries ok: exit 0" 0 "$code"
 check "a skill of the setup: a link" "$core/skills/review-me/" "$(readlink "$skills/review-me")"
+check "a skill of the workflow: a link with no group folder" "$core/skills/workflow/develop/" \
+  "$(readlink "$skills/develop")"
+check "the group folder: no link" no "$([ -L "$skills/workflow" ] && echo yes || echo no)"
+check "a skill that moved out of the watchd folder: relinked" "$core/skills/workflow/refine/" \
+  "$(readlink "$skills/refine")"
 check "a link with no source: removed" no "$([ -L "$skills/missing" ] && echo yes || echo no)"
 check "a link to another place: one local line" 1 "$(grep -c '^skills/other .*local' <<<"$out")"
 check "a skill that moved into the watchd folder: relinked" "$core/watchd/skills/hub/" \

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: integrations/claude-code/install.sh
-# Links CLAUDE.md of this folder to ~/.claude/CLAUDE.md, and the skills/*/ of the core into
-# ~/.claude/skills/. Installs the plugins that ~/.claude/settings.json enables, from the marketplaces
+# Links CLAUDE.md of this folder to ~/.claude/CLAUDE.md, and the skills/*/ and skills/workflow/*/ of
+# the core into ~/.claude/skills/. Installs the plugins that ~/.claude/settings.json enables, from the marketplaces
 # that it declares. Then runs the installer of the watchd folder, which installs the skills and the
 # plugin of that folder. Prints the status of each entry (see README.md, section Sync). If claude is
 # not on PATH, prints a skip line and does nothing.
@@ -16,7 +16,7 @@ if ! command -v claude >/dev/null; then
   exit 0
 fi
 
-source "$core/watchd/integrations/claude-code/install-lib.sh"
+source "$SCRIPT_DIR/install-lib.sh"
 mkdir -p "$CLAUDE_DIR"
 
 source="$SCRIPT_DIR/CLAUDE.md"
@@ -34,7 +34,7 @@ else
   add_entry "CLAUDE.md" "NEW" "$(tilde_path "$source")"
 fi
 
-link_skills "$core" "skills/*/"
+link_skills "$core" "skills/*/" "skills/workflow/*/"
 
 for entry in "$CLAUDE_DIR/skills"/*; do
   [ -e "$entry" ] || [ -L "$entry" ] || continue

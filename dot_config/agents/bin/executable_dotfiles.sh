@@ -9,7 +9,6 @@
 # Writes nothing. Exit codes: 0 ok, 1 not live dotfiles (slug only).
 set -euo pipefail
 
-bin="$(cd "$(dirname "$0")" && pwd)"
 cmd="${1:?usage: dotfiles.sh slug|context [dir]}"
 dir="${2:-$PWD}"
 
@@ -18,8 +17,7 @@ is_live() { command -v chezmoi >/dev/null && chezmoi source-path "$dir" >/dev/nu
 case "$cmd" in
   slug)
     is_live || exit 1
-    source_dir="$(chezmoi source-path)"
-    (cd "$source_dir" && "$bin/../watchd/bin/repo-slug.sh")
+    watchd repo-name "$(chezmoi source-path)"
     ;;
   context)
     is_live || exit 0

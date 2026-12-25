@@ -29,7 +29,7 @@ it.
 | `claude-android-local.json` | no          | Optional. Paths and domains for one machine |
 | `repo-<slug>.json`          | no          | Turns on the sandbox for one repo           |
 
-`<slug>` is the output of `~/.config/agents/watchd/bin/repo-slug.sh`. All worktrees of a repo use the same
+`<slug>` is the output of `watchd repo-name`. All worktrees of a repo use the same
 file.
 
 The launcher permits writes to `~/.ai/<slug>`, the default of the watchd key `artifacts.root`. With a
@@ -164,7 +164,7 @@ Claude can write a profile draft to `~/.config/nono/profile-drafts/`. Apply it w
   subcommands.
 - `start-claude <name> <pane> <title> [<effort>]` in `~/.config/agents/watchd/integrations/claude-code` is
   a mediated command, and the launcher puts that directory first on `PATH`. It runs
-  `mux.sh agent-start`, which runs
+  `mux.sh agent-start` of watchd, which runs
   `herdr agent start <name> --kind claude --pane <pane> -- --name <title> [--effort <effort>]`
   outside the sandbox. It refuses arguments that start with `-` and unknown effort levels. Its
   `herdr` policy allows only `agent start`. `/work` uses it in the sandbox, and there `--effort` is

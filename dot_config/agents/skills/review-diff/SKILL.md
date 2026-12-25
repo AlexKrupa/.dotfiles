@@ -9,7 +9,7 @@ description:
   it themselves. Platform-agnostic (GitHub, GitLab, and others) and author-agnostic (self or
   teammate).
 allowed-tools:
-  - Bash(~/.config/agents/watchd/bin/git-diff-context.sh *)
+  - Bash(~/.config/agents/bin/git-diff-context.sh *)
   - Bash(${CLAUDE_SKILL_DIR}/docs-index.sh *)
   - Bash(~/.config/agents/bin/review-report-path.sh *)
 ---
@@ -73,9 +73,9 @@ file.
 Run the helper with the args from "Diff scope". It resolves branch/parent and prints a keyed
 metadata block. Use an absolute path (skill cwd is the user's repo):
 
-    ~/.config/agents/watchd/bin/git-diff-context.sh [parent-override]
-    ~/.config/agents/watchd/bin/git-diff-context.sh --uncommitted | --staged [--with-branch [parent-override]]
-    ~/.config/agents/watchd/bin/git-diff-context.sh --rev <rev | A..B>
+    ~/.config/agents/bin/git-diff-context.sh [parent-override]
+    ~/.config/agents/bin/git-diff-context.sh --uncommitted | --staged [--with-branch [parent-override]]
+    ~/.config/agents/bin/git-diff-context.sh --rev <rev | A..B>
 
 Before any diff, it runs cheap guards in fail-fast order: repo, branch name, parent detection, empty
 diff, `git status`, diffstat, commit log, author shortlog. It aborts with exit 1 and a stderr

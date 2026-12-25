@@ -56,7 +56,7 @@ line number too. `bin/tests/pluck-open-test.sh` tests the review.
 `~/.config/agents/bin/tuicr.sh` opens tuicr (https://tuicr.dev) in a zoomed full-height pane on the
 right edge of the tab of an agent pane and sends its comments to that agent while tuicr stays open.
 `ctrl+alt+a` sends the comments, clears them in tuicr, and unzooms the tuicr pane. It finds the
-stack parent with `~/.config/agents/watchd/bin/git-diff-context.sh`. `alt+shift+a` reviews the whole stack
+stack parent with `~/.config/agents/bin/git-diff-context.sh`. `alt+shift+a` reviews the whole stack
 below the branch against the trunk, for example `origin/main`. After new commits or an amend, press
 `alt+a` or `alt+shift+a` again in the tuicr pane or its agent pane to refresh it. The refresh types
 `:e` in tuicr, so tuicr keeps the file and the cursor. If the key changes the mode of the pane, or

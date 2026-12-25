@@ -64,8 +64,8 @@ final reply. When you finish, lead with the outcome: your first sentence answers
   - Q/R questions are for questions outside interview rounds, for example a blocker during
     `implement`, or a question with no default that you can pick, such as a missing fact.
 - Decision statements in interview rounds: use the layout of
-  `~/.config/agents/watchd/skills/workflow/interview.md`. The random-letter rule of the options does
-  not apply to their alternatives.
+  `~/.config/agents/skills/workflow/interview.md`. The random-letter rule of the options does not
+  apply to their alternatives.
 
 - Changed files: if the reply created or changed files, list the paths at the bottom of the reply,
   directly above the next action. Do this after each change, also when an earlier reply has the

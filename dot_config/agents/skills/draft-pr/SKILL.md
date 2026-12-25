@@ -7,8 +7,8 @@ description:
   requests.
 argument-hint: "[draft] [notes]"
 allowed-tools:
-  - Bash(~/.config/agents/watchd/bin/git-diff-context.sh *)
-  - Bash(~/.config/agents/watchd/bin/git-squash-fixups.sh *)
+  - Bash(~/.config/agents/bin/git-diff-context.sh *)
+  - Bash(~/.config/agents/bin/git-squash-fixups.sh *)
   - Bash(~/.config/agents/bin/pr-path.sh *)
   - Bash(~/.config/agents/skills/draft-pr/pr-draft-reuse.sh *)
 ---
@@ -77,7 +77,7 @@ cleanup line. If the command fails, skip the git-spice commands as above.
 Then run:
 
 ```sh
-~/.config/agents/watchd/bin/git-stack-sync.sh restack
+~/.config/agents/bin/git-stack-sync.sh restack
 ```
 
 The script runs `git-spice repo sync`, which pulls mainline and deletes the local branches whose PRs
@@ -90,7 +90,7 @@ branches of a fork. For a branch with no stack, it rebases only that branch. Exi
 - `2`: a branch of the stack is checked out in another worktree. The script did not restack, and it
   prints `<branch> <path>` for each of these branches. Continue with no restack. Do not push, and do
   not change the other worktree. Put each branch and its path under "Needs you" in the reply.
-- `3`: a conflict. Follow `~/.config/agents/watchd/references/restack-conflicts.md`. Name the
+- `3`: a conflict. Follow `~/.config/agents/references/restack-conflicts.md`. Name the
   resolved files in the cleanup line.
 
 Then run `git-spice log short --json --no-prompt` again. `repo sync` can delete the lower branch and
@@ -100,14 +100,14 @@ move the current branch onto mainline, which makes the first output out of date.
 
 A PR branch is always clean. Do this step without asking the user.
 
-1. Run `~/.config/agents/watchd/bin/git-diff-context.sh` and get `parent` from its output.
+1. Run `~/.config/agents/bin/git-diff-context.sh` and get `parent` from its output.
 2. Read `~/.config/agents/references/commit-history.md` and apply its rules to `<parent>..HEAD`.
 3. If the rules flag commits, or a subject in the range starts with `fixup!` or `amend!`, run the
    script with the merge base, not with `parent`. When step 2 did not run, `parent` can be a newer
    `origin/main`, and the script rebases the branch onto it:
 
    ```sh
-   ~/.config/agents/watchd/bin/git-squash-fixups.sh "$(git merge-base <parent> HEAD)" [<repair>:<target>...]
+   ~/.config/agents/bin/git-squash-fixups.sh "$(git merge-base <parent> HEAD)" [<repair>:<target>...]
    ```
 
    Give one `<repair>:<target>` for each flagged commit. The `git-fixup` skill tells what the script

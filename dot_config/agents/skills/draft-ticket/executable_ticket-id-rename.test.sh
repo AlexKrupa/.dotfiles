@@ -167,8 +167,7 @@ check "failed rename: backup refs" "$tips_before" \
 check "failed rename: message" "ticket-id-rename: git-spice branch rename failed: AB-0/top. Branches restored. Backup: $backup" \
   "$(cat "$tmp/err")"
 
-# Fake herdr: logs each call. The worktree of AB-0/feat is open in workspace w9, and its pane has
-# an agent of the harness fake.
+# Fake herdr: logs each call. The worktree of AB-0/feat is open in workspace w9.
 mkdir -p "$tmp/bin"
 cat >"$tmp/bin/herdr" <<'EOF'
 #!/bin/sh
@@ -177,39 +176,38 @@ case "$1 $2" in
   "worktree list") echo '{"result":{"worktrees":[{"branch":"AB-0/feat","open_workspace_id":"w9"}]}}' ;;
   "workspace get") echo '{"result":{"workspace":{"label":"AB-0/feat"}}}' ;;
   "pane current") echo '{"result":{"pane":{"pane_id":"w9:p1"}}}' ;;
-  "agent get") echo '{"result":{"agent":{"agent":"fake"}}}' ;;
   *) echo '{}' ;;
 esac
 EOF
 chmod +x "$tmp/bin/herdr"
 
-# Fake adapter: prints "FAKE <action> <argument>".
-mkdir -p "$tmp/integrations/fake"
-cat >"$tmp/integrations/fake/agent.sh" <<'EOF'
+# Fake watchd: logs its arguments. MOCK_FAIL is its error.
+cat >"$tmp/bin/watchd" <<'EOF'
 #!/bin/sh
-case $1 in
-  harness) echo fake ;;
-  *) echo "FAKE $1 $2" ;;
-esac
+if [ -n "${MOCK_FAIL:-}" ]; then echo "watchd: $MOCK_FAIL" >&2; exit 1; fi
+printf 'watchd'  >>"$MOCK_LOG"
+printf ' [%s]' "$@" >>"$MOCK_LOG"
+echo >>"$MOCK_LOG"
 EOF
-chmod +x "$tmp/integrations/fake/agent.sh"
+chmod +x "$tmp/bin/watchd"
 
 feat_repo herdr
 (cd "$repo" && PATH="$tmp/bin:$PATH" MOCK_LOG="$tmp/herdr.log" HERDR_ENV=1 \
-  AFTER_TURN_SLEEP=0 AGENT_INTEGRATIONS="$tmp/integrations" "$script" AB-0 AB-17 --title 'Add `f` for $HOME') \
-  >"$tmp/out" 2>"$tmp/err"; code=$?
-for _ in 1 2 3 4 5 6 7 8 9 10; do
-  grep -q '^herdr agent prompt' "$tmp/herdr.log" && break
-  sleep 0.5
-done
+  "$script" AB-0 AB-17 --title 'Add `f` for $HOME') >"$tmp/out" 2>"$tmp/err"; code=$?
 check "herdr: exit 0" 0 "$code"
 check "herdr: workspace renamed" "herdr workspace rename w9 AB-17/feat" \
   "$(grep '^herdr workspace rename' "$tmp/herdr.log")"
 check "herdr: session renamed after the turn" \
-  "herdr agent prompt w9:p1 FAKE rename [AB-17] Add \`f\` for \$HOME" \
-  "$(grep '^herdr agent prompt' "$tmp/herdr.log")"
+  "watchd [submit-after-turn] [w9:p1] [rename [AB-17] Add \`f\` for \$HOME]" \
+  "$(grep '^watchd' "$tmp/herdr.log")"
 check "herdr: report" "session: queued rename [AB-17] Add \`f\` for \$HOME" \
   "$(grep '^session:' "$tmp/out")"
+
+feat_repo watchd-fails
+(cd "$repo" && PATH="$tmp/bin:$PATH" MOCK_LOG="$tmp/herdr.log" HERDR_ENV=1 MOCK_FAIL='no agent' \
+  "$script" AB-0 AB-17 --title 'Add f') >"$tmp/out" 2>"$tmp/err"; code=$?
+check "watchd fails: exit 0" 0 "$code"
+check "watchd fails: report" "session: manual rename [AB-17] Add f" "$(grep '^session:' "$tmp/out")"
 
 feat_repo no-herdr
 run AB-0 AB-17 --title 'Add f'

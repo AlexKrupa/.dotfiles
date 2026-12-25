@@ -11,14 +11,14 @@ check() {
   else printf 'FAIL %s\n  expected: %s\n  actual:   %s\n' "$1" "$2" "$3"; fail=1; fi
 }
 
-# The script finds watchd/bin from its own folder, so the copy gets a fake mux.sh there. The fake
-# logs each call on one line. tab-split gives the pane S. agent-prompt writes the text to
-# $MOCK_PROMPT, or with MOCK_PROMPT_FAIL prints it to stderr and exits 1. pane-current gives
-# $MOCK_PANE, and fails when it is empty.
-mkdir -p "$tmp/script" "$tmp/watchd/bin" "$tmp/bin" "$tmp/tuicr-bin"
+# The script finds mux.sh in its own folder, so the copy gets a fake one there. The fake logs each
+# call on one line. tab-split gives the pane S. agent-prompt writes the text to $MOCK_PROMPT, or with
+# MOCK_PROMPT_FAIL prints it to stderr and exits 1. pane-current gives $MOCK_PANE, and fails when it
+# is empty.
+mkdir -p "$tmp/script" "$tmp/bin" "$tmp/tuicr-bin"
 cp "$here/tuicr.sh" "$tmp/script/tuicr.sh"
 script=$tmp/script/tuicr.sh
-cat >"$tmp/watchd/bin/mux.sh" <<'EOF'
+cat >"$tmp/script/mux.sh" <<'EOF'
 #!/bin/sh
 printf '%s\n' "$*" >>"$MOCK_LOG"
 case $1 in
@@ -31,7 +31,7 @@ case $1 in
     printf '%s' "$3" >"$MOCK_PROMPT" ;;
 esac
 EOF
-chmod +x "$tmp/watchd/bin/mux.sh"
+chmod +x "$tmp/script/mux.sh"
 
 # `tuicr review comments` prints $MOCK_COMMENTS. With MOCK_MR_FAIL, `tuicr mr` prints it to
 # stderr and exits 1. The tuicr of a pane is a symlink to sleep with
@@ -53,12 +53,12 @@ mkdir -p "$TMPDIR" "$HOME/Library/Application Support/tuicr/reviews" "$tmp/repo"
 
 # The parent is feature-a, or origin/main with --trunk. With MOCK_CONTEXT_FAIL, it prints the error
 # and exits 1.
-cat >"$tmp/watchd/bin/git-diff-context.sh" <<'EOF2'
+cat >"$tmp/script/git-diff-context.sh" <<'EOF2'
 #!/bin/sh
 if [ -n "${MOCK_CONTEXT_FAIL:-}" ]; then echo "$MOCK_CONTEXT_FAIL"; exit 1; fi
 case $* in *--trunk*) echo "parent: origin/main" ;; *) echo "parent: feature-a" ;; esac
 EOF2
-chmod +x "$tmp/watchd/bin/git-diff-context.sh"
+chmod +x "$tmp/script/git-diff-context.sh"
 
 # Usage: branch_pane PANE AGENT. Makes the state dir of a `branch` pane with a live tuicr child.
 branch_pane() {

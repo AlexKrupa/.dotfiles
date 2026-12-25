@@ -13,7 +13,7 @@ set -euo pipefail
 
 # pwd -P: the skill folder of an agent can be a link to this folder.
 here=$(cd "$(dirname "$0")" && pwd -P)
-bin=$here/../../watchd/bin
+bin=$here/../../bin
 
 die() { echo "pr-draft-reuse: $1" >&2; exit 1; }
 

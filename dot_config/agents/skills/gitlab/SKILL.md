@@ -4,8 +4,8 @@ description:
   Use when a task needs GitLab data - a merge request, its discussions, a pipeline, a job, or a job
   trace. Also use for a GitLab MR, pipeline, or job URL, or a `!<number>` reference. Read-only.
 allowed-tools:
-  - Bash(~/.config/agents/watchd/bin/fetch-gitlab-mr.sh *)
-  - Bash(~/.config/agents/watchd/bin/gitlab-pipeline.sh *)
+  - Bash(~/.config/agents/bin/fetch-gitlab-mr.sh *)
+  - Bash(~/.config/agents/bin/gitlab-pipeline.sh *)
 ---
 
 # gitlab
@@ -25,8 +25,8 @@ get the data. The calling skill or the task decides what to do with it.
   binding:
 
   ```sh
-  FMR=~/.config/agents/watchd/bin/fetch-gitlab-mr.sh
-  GL=~/.config/agents/watchd/bin/gitlab-pipeline.sh
+  FMR=~/.config/agents/bin/fetch-gitlab-mr.sh
+  GL=~/.config/agents/bin/gitlab-pipeline.sh
   ```
 
 - Values from script output, for example `$iid` or `$clone`, are literal values. Write them into

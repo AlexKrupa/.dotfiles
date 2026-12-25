@@ -58,14 +58,14 @@ function claudes --description 'Run Claude Code at the git root, in a nono sandb
     end
 
     # With no slug, the launcher cannot find the repo profile. It must not start without a sandbox.
-    set -l slug (~/.config/agents/watchd/bin/repo-slug.sh)
+    set -l slug (watchd repo-name)
     if test -z "$slug"
-        echo "claudes: repo-slug.sh printed no slug" >&2
+        echo "claudes: watchd repo-name printed no slug" >&2
         return 1
     end
     # Two lines make two profile paths, and `test -f` fails on them.
     if test (count $slug) -ne 1
-        echo "claudes: repo-slug.sh printed more than one line" >&2
+        echo "claudes: watchd repo-name printed more than one line" >&2
         return 1
     end
     set -l profile repo-$slug
@@ -192,7 +192,7 @@ function __claude_stop_daemons --description 'Stop the Gradle daemons of one ses
 end
 
 function claude-config --description 'Edit the nono sandbox profile of this repo'
-    set -l slug (~/.config/agents/watchd/bin/repo-slug.sh)
+    set -l slug (watchd repo-name); or return 1
     if test "$slug" = _no-repo
         echo "claude-config: not in a git repo" >&2
         return 1

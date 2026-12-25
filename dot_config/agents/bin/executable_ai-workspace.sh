@@ -10,7 +10,7 @@ dir="${1:-$PWD}"
 
 [ -d "$dir" ] || { printf '%s\n' "_no-repo"; exit 0; }
 
-slug="$(cd "$dir" && "$bin/../watchd/bin/repo-slug.sh")"
+slug="$(watchd repo-name "$dir")"
 if [ "$slug" = "_no-repo" ]; then
   slug="$("$bin/dotfiles.sh" slug "$dir")" || slug="_no-repo"
 fi

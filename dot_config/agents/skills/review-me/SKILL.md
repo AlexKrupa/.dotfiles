@@ -8,8 +8,8 @@ description:
 argument-hint: "[plan or spec path] [open findings path] [stack [<bottom branch>]]"
 disable-model-invocation: true
 allowed-tools:
-  - Bash(~/.config/agents/watchd/bin/git-squash-fixups.sh *)
-  - Bash(~/.config/agents/watchd/bin/git-absorb-fixes.sh *)
+  - Bash(~/.config/agents/bin/git-squash-fixups.sh *)
+  - Bash(~/.config/agents/bin/git-absorb-fixes.sh *)
   - Bash(~/.config/agents/bin/git-stack-ranges.sh *)
 ---
 

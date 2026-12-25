@@ -173,7 +173,7 @@ local function has_agent(block_id)
 end
 
 -- After a server restart, Rex restores the blocks with their labels, but not their programs.
--- mux.sh agent-start gives an agent block the label "<kind>: <name>".
+-- mux.sh agent-start of watchd gives an agent block the label "<kind>: <name>".
 rex.action{
   name = "resume_agents",
   title = "Resume Claude Agents",
@@ -193,7 +193,8 @@ rex.action{
   end,
 }
 
--- The server has PATH=/usr/bin:/bin:/usr/sbin:/sbin and no REX_* variables. watchd/bin/mux.sh needs them.
+-- The server has PATH=/usr/bin:/bin:/usr/sbin:/sbin and no REX_* variables.
+-- ~/.config/agents/bin/mux.sh needs them.
 local rex_bin_dir = home .. "/Library/Application Support/com.superlogical.rex/RexServer"
   .. "/Versions/Current/Rex Server.app/Contents/MacOS"
 local function tuicr(mode)

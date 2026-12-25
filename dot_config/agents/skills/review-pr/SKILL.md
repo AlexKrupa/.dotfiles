@@ -8,6 +8,7 @@ argument-hint: "[pr-url | pr-id | branch] (none: current branch)"
 disable-model-invocation: true
 allowed-tools:
   - Bash(~/.config/agents/bin/review-report-path.sh *)
+  - Bash(~/.config/agents/bin/git-interdiff.sh *)
   - Bash(watchd *)
 ---
 
@@ -111,13 +112,22 @@ the base review file:
 
 ## Review watch
 
-The watch rules for the PR after the review (`review.md` of watchd) take three items from this
+The watch rules for the PR after the review (`review.md` of watchd) take four items from this
 skill:
 
 - The PR head of the review: `reviewed_head` from workflow step 3.
 - The severity of a finding: `review-diff`, section "Severity".
 - The format of the review file for a next round: `~/.config/agents/references/review-file.md`,
   section "Next round".
+- The comparison of two versions of the PR, after a push:
+
+  ```sh
+  ~/.config/agents/bin/git-interdiff.sh <old_base> <old_head> <new_base> <new_head>
+  ```
+
+  The output is the content change. The changes of the target branch are not in it.
+  - Exit `1` with `unknown commit`: the old version is not in the local repo.
+  - Empty output: the content did not change.
 
 ## Hard constraints
 

@@ -6,9 +6,9 @@
 # - Commits: the id in each message, and in each line that the chain adds to its base. Lines from
 #   the base and the author and committer data stay. Branches above the chain get a restack.
 # - Multiplexer: a label with the placeholder id, of a workspace that has a worktree of a branch.
-# - --title: after the turn of the calling agent session, watchd/bin/after-turn.sh submits the action
-#   "rename [<ticket-id>] <title>" in its pane. Outside a multiplexer, the script prints the
-#   action.
+# - --title: after the turn of the calling agent session, `watchd submit-after-turn` submits the
+#   action "rename [<ticket-id>] <title>" in its pane. Outside a multiplexer, or if watchd refuses
+#   it, the script prints the action.
 # - Worktree directories: the names do not change. The calling agent session runs in one of them.
 # A branch with an upstream stops the script before it changes anything, with a "pushed:" line
 # for each branch, and the MR URL when git-spice knows it. With --push, the script pushes each
@@ -22,8 +22,8 @@ set -euo pipefail
 
 # pwd -P: the skill folder of an agent can be a link to this folder.
 here=$(cd "$(dirname "$0")" && pwd -P)
-bin=$here/../../watchd/bin
-# shellcheck source=../../watchd/bin/git-lib.sh
+bin=$here/../../bin
+# shellcheck source=../../bin/git-lib.sh
 source "$bin/git-lib.sh"
 
 die() { echo "ticket-id-rename: $1" >&2; exit "${2:-1}"; }
@@ -226,9 +226,7 @@ fi
 
 if [[ -n $title ]]; then
   action="rename [$ticket] $title"
-  if $in_mux; then
-    nohup "$bin/after-turn.sh" "$pane" "$action" </dev/null \
-      >>"${TMPDIR:-/tmp}/ticket-id-rename.log" 2>&1 &
+  if $in_mux && watchd submit-after-turn "$pane" "$action" </dev/null; then
     echo "session: queued $action"
   else
     echo "session: manual $action"

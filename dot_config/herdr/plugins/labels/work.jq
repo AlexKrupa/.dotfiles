@@ -19,6 +19,6 @@ def work_glyphs($glyphs):
   | [.watch_role // "", work_phase,
       ($status[] // (if .watch_conflict == "1" then "conflict" else "" end)),
       (if .watch_stack == "1" then "stack" else "" end),
-      (if .watch_kind == "problem" then "problem" else "" end)]
+      .watch_kind // ""]
   | map($glyphs[.] // "")
   | map(select(. != "")) | join(" ");

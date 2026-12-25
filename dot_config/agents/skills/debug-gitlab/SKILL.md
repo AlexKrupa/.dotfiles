@@ -6,7 +6,7 @@ description:
   event during a watch.
 argument-hint: "[pipeline-url | job-url | mr-url | branch] (none: current branch)"
 allowed-tools:
-  - Bash(~/.config/agents/watchd/bin/gitlab-pipeline.sh *)
+  - Bash(~/.config/agents/bin/gitlab-pipeline.sh *)
 ---
 
 # debug-gitlab

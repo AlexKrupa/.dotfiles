@@ -166,26 +166,23 @@ test (count $ports) -eq 2; and test "$ports[1]" != "$ports[2]"
 check "each session gets its own port"
 
 # Case 6: no slug -> error, no claude at all
-mkdir -p $tmp/no-slug/.config/agents/watchd/bin
-printf '#!/bin/sh\n' >$tmp/no-slug/.config/agents/watchd/bin/repo-slug.sh
-chmod +x $tmp/no-slug/.config/agents/watchd/bin/repo-slug.sh
+function watchd; end
 rm -f $log
-HOME=$tmp/no-slug claude --version 2>$tmp/err
+claude --version 2>$tmp/err
 set -l code $status
 test $code -ne 0; and not grep -q -E '^(nono|claude-binary)' $log
 and grep -q "printed no slug" $tmp/err
 check "empty slug fails closed"
 
 # Case 6a: slug with two lines -> error, no claude at all
-mkdir -p $tmp/two-slugs/.config/agents/watchd/bin
-printf '#!/bin/sh\necho sbx-test-repo\necho other\n' >$tmp/two-slugs/.config/agents/watchd/bin/repo-slug.sh
-chmod +x $tmp/two-slugs/.config/agents/watchd/bin/repo-slug.sh
+function watchd; echo sbx-test-repo; echo other; end
 rm -f $log
-HOME=$tmp/two-slugs claude --version 2>$tmp/err
+claude --version 2>$tmp/err
 set -l code $status
 test $code -ne 0; and not grep -q -E '^(nono|claude-binary)' $log
 and grep -q "more than one line" $tmp/err
 check "slug with two lines fails closed"
+functions -e watchd
 
 # Case 7: no free port -> error, no claude at all
 mkdir -p $tmp/no-port

@@ -36,7 +36,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
-REPO_SLUG = HERE.parent / "watchd/bin/repo-slug.sh"
 # The skills read these files by path, so a change of them can change the results.
 INSTRUCTIONS = [HERE.parent / "instructions-agents.md", HERE.parent / "skills/documenting/SKILL.md"]
 CONFIG = "with_skill"
@@ -67,7 +66,7 @@ def setup_with_slug(fixture, repo, prompt, run_dir):
     """Build the fixture repo. Write ctx.json with the repo, the filled prompt, and the repo slug
     of the skill's ~/.ai/<repo-slug>/ work dir. Return the ctx."""
     values = run_fixture(fixture, repo)
-    slug = sh(str(REPO_SLUG), cwd=repo).strip()
+    slug = sh("watchd", "repo-name", cwd=repo).strip()
     ctx = {"repo": str(repo), "prompt": fill(prompt, values), "slug": slug}
     (run_dir / "ctx.json").write_text(json.dumps(ctx, indent=2))
     return ctx

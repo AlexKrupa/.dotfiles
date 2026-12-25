@@ -11,7 +11,7 @@ transcript with fixed checks.
 - `fixtures/*.sh` - one repo builder per eval. The header comment lists the seeded defects.
 - `run.py` - builds the repos, runs `claude -p`, moves the reports out of `~/.ai/`, and grades.
 - `grade.py` - report check types and grading. Writes `grading.json` for skill-creator's viewer.
-- `helpers.test.sh` - tests for `watchd/bin/git-diff-context.sh`, `docs-index.sh`,
+- `helpers.test.sh` - tests for `bin/git-diff-context.sh`, `docs-index.sh`,
   `bin/review-report-path.sh`. No LLM.
 - `grade_test.py` - tests for the report parsers and the format checks of `grade.py`. No LLM.
 

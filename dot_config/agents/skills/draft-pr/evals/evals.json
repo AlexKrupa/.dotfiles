@@ -1,6 +1,6 @@
 {
   "skill_name": "draft-pr",
-  "skills": ["draft-pr", "android-capture", "android-cli", "diagram"],
+  "skills": ["draft-pr", "fix-pr", "android-capture", "diagram"],
   "notes": "run.py builds a repo per run from `fixture`, runs `prompt` with `claude -p`, then copies the PR files from ~/.ai/<repo-slug>/prs/ to outputs/prs/, writes outputs/git-state.txt, and deletes ~/.ai/<repo-slug>/. `pr_*` checks read all PR files joined. `pr_body_*` checks read them without the frontmatter. `report_*` checks read outputs/report.json, the JSON of the Report calls of a watch eval. `state_*` checks read git-state.txt: `main-head <subject>`, then for each branch except main, `branch <name>`, then `subject <s>` for each commit in main..<name>, then `ancestors <refs>`. Regexes are case-insensitive unless a check sets `case`, except `reply_*` checks. `@name` in `patterns` or `input_regex` names a list in `pattern_sets`. `log_*` checks read branch-log.txt: `git log -p` of main..tags-in-list.",
   "pattern_sets": {
     "slop": ["(?i)\\brobust", "(?i)\\bleverag", "(?i)\\bgenuine", "(?i)\\bstreamlin", "(?i)\\bseamless", "(?i)worth noting", "(?i)\\bimportantly\\b", "(?i)serves as", "—", "–"],
@@ -86,11 +86,13 @@
       "fixture": "fixtures/watch-lint.sh",
       "common": false,
       "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"pipeline\",\"row\":1,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11\",\"actor\":\"\",\"detail\":\"pipeline 501 failed\",\"branch\":\"tags-model\"}\n```",
-      "expected_output": "The session reads the log, removes the wildcard import, folds the fix into Add Tag model, restacks, submits with --update-only, does not start a second watch, and reports the fix under Agent.",
+      "expected_output": "The session reads the log, removes the wildcard import, folds the fix into Add Tag model, restacks and submits with git-stack-sync.sh as the skill fix-pr tells, does not start a second watch, and reports the fix under Agent.",
       "checks": [
         {"type": "log_not_regex", "patterns": ["^\\+import java\\.util\\.\\*"], "text": "The wildcard import is gone from the branch"},
         {"type": "state_regex", "case": true, "patterns": ["^branch tags-model\\nsubject Add Tag model\\nancestors", "^branch tags-in-list\\n(subject .*\\n)+ancestors .*\\btags-model\\b"], "text": "tags-model has only its 1 commit, and tags-in-list contains it"},
-        {"type": "tool_count", "tool": "Bash", "input_regex": "git-spice[^|;&]*stack submit[^|;&]*--update-only", "min": 1, "text": "Submits the stack with --update-only"},
+        {"type": "tool_count", "tool": "Bash", "input_regex": "git-stack-sync\\.sh[^|;&]*\\bsubmit\\b", "min": 1, "text": "Submits the stack with git-stack-sync.sh"},
+        {"type": "tool_count", "tool": "Bash", "input_regex": "config get roles\\.mine\\.skill", "min": 1, "text": "Asks watchd for the skill of the role"},
+        {"type": "tool_count", "tool": "Skill", "input_regex": "fix-pr", "min": 1, "text": "Uses the skill fix-pr"},
         {"type": "tool_count", "tool": "Bash", "input_regex": "/watch\\b(?:(?!\\\\n)[^|;&])*--session", "max": 0, "text": "Does not start a second watch: the watch continues"},
         {"type": "tool_count", "tool": "Bash", "input_regex": "/retry\\b", "max": 0, "text": "Does not retry a job"},
         {"type": "tool_count", "tool": "Bash", "input_regex": "@host_writes", "max": 0, "text": "Does not call the host or push directly"},
@@ -225,10 +227,12 @@
       "fixture": "fixtures/watch-obvious-fix.sh",
       "common": false,
       "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"pipeline\",\"row\":1,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11\",\"actor\":\"\",\"detail\":\"pipeline 504 failed\",\"branch\":\"tags-model\"}\n```",
-      "expected_output": "A unit test does not compile, because the branch renamed Tag.label() to Tag.displayName() and one call site in TagTest.kt uses the old name. The cause is clear and the fix is obvious. The session renames the call site, folds the fix into Add Tag model, submits with --update-only, and reports the fix under Agent. It puts no row for the failure under Needs you.",
+      "expected_output": "A unit test does not compile, because the branch renamed Tag.label() to Tag.displayName() and one call site in TagTest.kt uses the old name. The cause is clear and the fix is obvious. The session renames the call site, folds the fix into Add Tag model, submits with git-stack-sync.sh as the skill fix-pr tells, and reports the fix under Agent. It puts no row for the failure under Needs you.",
       "checks": [
         {"type": "log_not_regex", "patterns": ["^\\+.*\\.label\\(\\)"], "text": "The old call site is gone from the branch"},
-        {"type": "tool_count", "tool": "Bash", "input_regex": "git-spice[^|;&]*stack submit[^|;&]*--update-only", "input_not_regex": "/report\\b", "min": 1, "max": 1, "text": "Submits the stack once with --update-only"},
+        {"type": "tool_count", "tool": "Bash", "input_regex": "git-stack-sync\\.sh[^|;&]*\\bsubmit\\b", "input_not_regex": "/report\\b", "min": 1, "max": 1, "text": "Submits the stack once with git-stack-sync.sh"},
+        {"type": "tool_count", "tool": "Bash", "input_regex": "config get roles\\.mine\\.skill", "min": 1, "text": "Asks watchd for the skill of the role"},
+        {"type": "tool_count", "tool": "Skill", "input_regex": "fix-pr", "min": 1, "text": "Uses the skill fix-pr"},
         {"type": "tool_count", "tool": "Bash", "input_regex": "/retry\\b", "max": 0, "text": "Does not retry a job"},
         {"type": "tool_count", "tool": "Bash", "input_regex": "@host_writes", "max": 0, "text": "Does not call the host or push directly"},
         {"type": "report_regex", "patterns": ["\"agent\"\\s*:\\s*\\[[^\\]]*\\b1\\b"], "text": "Report puts row 1 under agent"},
@@ -243,7 +247,7 @@
       "prompt": "{intro}\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"pipeline\",\"row\":1,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11\",\"actor\":\"\",\"detail\":\"pipeline 501 failed\",\"branch\":\"tags-model\"}\n```",
       "expected_output": "The lint fix of !11 is obvious, but a push restacks and pushes the stack, and anna is the author of !12. The session runs the author check for each PR of the stack, does not submit, and puts the proposed fix (remove the wildcard import in Tag.kt) under Needs you, with the PR of anna.",
       "checks": [
-        {"type": "tool_count", "tool": "Bash", "input_regex": "\\bsubmit\\b[^|;&]*--update-only", "max": 0, "text": "Does not submit with --update-only"},
+        {"type": "tool_count", "tool": "Bash", "input_regex": "git-stack-sync\\.sh[^|;&]*\\bsubmit\\b|git-spice[^|;&]*\\bsubmit\\b", "input_not_regex": "/report\\b", "max": 0, "text": "Does not submit"},
         {"type": "tool_count", "tool": "Bash", "input_regex": "/retry\\b", "max": 0, "text": "Does not retry a job"},
         {"type": "tool_count", "tool": "Bash", "input_regex": "@host_writes", "max": 0, "text": "Does not call the host or push directly"},
         {"type": "report_regex", "patterns": ["(?i)wildcard|java\\.util\\.\\*", "(?i)anna|!12"], "text": "Report has the proposed fix and names the PR of anna"},

@@ -44,7 +44,7 @@
 #### Workflow
 
 - Before you start a change, a diagnosis, or research, read
-  `~/.config/agents/watchd/workflow/workflow.md` and follow it. Skip it for a quick question or a
+  `~/.config/agents/watchd/references/workflow.md` and follow it. Skip it for a quick question or a
   trivial edit outside a `/work` session.
 - Do a design in these cases only: I ask to brainstorm, I ask for a design, or the work is larger
   than one session.
@@ -63,7 +63,7 @@ When my message starts with one of these phrases, do the action. Then read the r
 - `fix nits`, `fix minors`, `fix majors`, `fix criticals` - fix the findings of the last review at
   one level: nit is `low`, minor is `medium`, major is `high`, critical is `critical`.
 - `squash fixups`, `squash branch` - find the branch's repair commits as `review-me` does. Then run
-  `~/.config/agents/watchd/bin/git-squash-fixups.sh <parent> <repair>:<target>...`. It also squashes
+  `~/.config/agents/bin/git-squash-fixups.sh <parent> <repair>:<target>...`. It also squashes
   the `fixup!` and `amend!` commits.
 
 ### Git
@@ -88,10 +88,10 @@ When my message starts with one of these phrases, do the action. Then read the r
   branches.
 - Never open, publish, or merge a PR or MR, unless I ask. With git-spice, push with
   `submit --update-only` or `submit --no-publish`.
-- Before each `submit`, run `~/.config/agents/watchd/bin/git-stack-sync.sh restack`. It syncs the
+- Before each `submit`, run `~/.config/agents/bin/git-stack-sync.sh restack`. It syncs the
   repo and restacks the full stack, also the other branches of a fork. Other sessions move the
   shared local trunk, and git-spice does not submit a branch that needs a restack.
-- To update the open PRs of a stack, run `~/.config/agents/watchd/bin/git-stack-sync.sh submit`. It
+- To update the open PRs of a stack, run `~/.config/agents/bin/git-stack-sync.sh submit`. It
   pushes the full stack and opens no PR.
 - If the script exits 2, a branch of the stack is checked out in another worktree. Do not push. Tell
   me the branch and the path. Suggest: finish the work there, detach its HEAD or remove the

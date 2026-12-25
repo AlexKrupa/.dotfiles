@@ -10,10 +10,10 @@ description:
   Triggers on "deslop", "deslop that", "deslop your reply", "deslop my uncommitted changes",
   "deslop the README intro", "clean up the writing", "fix the wording on this branch".
 allowed-tools:
-  - Bash(~/.config/agents/watchd/bin/git-diff-context.sh *)
+  - Bash(~/.config/agents/bin/git-diff-context.sh *)
   - Bash(${CLAUDE_SKILL_DIR}/git-reword-fixup.sh *)
-  - Bash(~/.config/agents/watchd/bin/git-absorb-fixes.sh *)
-  - Bash(~/.config/agents/watchd/bin/git-squash-fixups.sh *)
+  - Bash(~/.config/agents/bin/git-absorb-fixes.sh *)
+  - Bash(~/.config/agents/bin/git-squash-fixups.sh *)
 ---
 
 # deslop

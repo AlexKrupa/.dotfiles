@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks handoff.sh with a real git repo, fake herdr, and a fake after-turn.sh.
+# Checks handoff.sh with a real git repo, fake herdr, and a fake `watchd submit-after-turn`.
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -20,17 +20,22 @@ case "$1 $2" in
   "pane current") echo '{"result":{"pane":{"pane_id":"wL:p1"}}}' ;;
 esac
 EOF
-# Fake helper: logs its arguments and the prompt on stdin.
-cat >"$tmp/after-turn" <<'EOF'
+# Fake watchd: `submit-after-turn` logs its arguments and the prompt on stdin. The real program runs
+# the other commands.
+WATCHD_REAL=$(command -v watchd)
+export WATCHD_REAL
+cat >"$tmp/bin/watchd" <<'EOF'
 #!/bin/sh
-{ printf 'args %s\n' "$*"; printf 'prompt '; cat; echo; } >"$MOCK_LOG"
+[ "$1" = submit-after-turn ] || exec "$WATCHD_REAL" "$@"
+if [ -n "${MOCK_FAIL:-}" ]; then echo "watchd: no agent in pane wL:p1" >&2; exit 1; fi
+{ printf 'args %s\n' "$*"; printf 'prompt '; cat; } >"$MOCK_LOG"
 EOF
-chmod +x "$tmp/bin/herdr" "$tmp/after-turn"
+chmod +x "$tmp/bin/herdr" "$tmp/bin/watchd"
 
 git init -q "$tmp/my-repo"
 unset REX_SESSION
 export PATH="$tmp/bin:$PATH" HOME="$tmp/home" MOCK_LOG="$tmp/log" HERDR_ENV=1
-export HANDOFF_AFTER_TURN="$tmp/after-turn" HANDOFF_DATE=2026-10-18-1430
+export HANDOFF_DATE=2026-10-18-1430
 cd "$tmp/my-repo" || exit 1
 
 out=$("$script" path 'Retry logic!' ABC-123)
@@ -53,16 +58,13 @@ out=$(env -u HERDR_ENV -u REX_SESSION "$script" refresh "$file" 2>&1)
 check "refresh prints the prompt and exits 4 outside a multiplexer: exit 4" 4 "$?"
 check "refresh prints the prompt and exits 4 outside a multiplexer: prompt" "Continue from \`$file\`." "$out"
 
-rm -f "$MOCK_LOG"
-HERDR_ENV=1 NONO_CAP_FILE= "$script" refresh "$file" >/dev/null
-for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$MOCK_LOG" ] && break; sleep 0.1; done
-check "refresh: helper args" "args wL:p1 --clear 2026-10-18-1430-retry-logic" \
+"$script" refresh "$file" >/dev/null
+check "refresh: pane and title" "args submit-after-turn wL:p1 --clear 2026-10-18-1430-retry-logic" \
   "$(sed -n 1p "$MOCK_LOG")"
 check "refresh: prompt" "prompt Continue from \`$file\`." "$(sed -n 2p "$MOCK_LOG")"
 
-rm -f "$MOCK_LOG"
-HERDR_ENV=1 NONO_CAP_FILE=/cap "$script" refresh "$file" >/dev/null
-check "refresh: nono runs the helper in the foreground" \
-  "args wL:p1 --clear 2026-10-18-1430-retry-logic" "$(sed -n 1p "$MOCK_LOG" 2>/dev/null)"
+out=$(MOCK_FAIL=1 "$script" refresh "$file" 2>&1)
+check "refresh: the error of watchd: exit 1" 1 "$?"
+check "refresh: the error of watchd: text" "watchd: no agent in pane wL:p1" "$out"
 
 exit $fail

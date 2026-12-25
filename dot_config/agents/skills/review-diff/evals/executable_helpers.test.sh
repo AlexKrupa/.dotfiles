@@ -5,7 +5,6 @@ set -u
 
 skill=$(cd "$(dirname "$0")/.." && pwd)
 bin=$(cd "$skill/../../bin" && pwd)
-watchd_bin=$(cd "$skill/../../watchd/bin" && pwd)
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"' EXIT
 fail=0
@@ -24,13 +23,13 @@ today=$(date +%F)
 
 new_repo() { mkdir -p "$1" && git -C "$1" init -q -b main && commit_file "$1" README.md "# R"; }
 commit_file() { mkdir -p "$(dirname "$1/$2")"; printf '%s\n' "$3" >"$1/$2"; git -C "$1" add -A; git -C "$1" commit -q -m "$2"; }
-ctx() { (cd "$1" && shift && "$watchd_bin/git-diff-context.sh" "$@" 2>"$tmp/stderr"); }
+ctx() { (cd "$1" && shift && "$bin/git-diff-context.sh" "$@" 2>"$tmp/stderr"); }
 key() { sed -n "s/^$1: //p"; }
 
 # --- git-diff-context.sh ---
 
 mkdir -p "$tmp/plain"
-(cd "$tmp/plain" && "$watchd_bin/git-diff-context.sh" >/dev/null 2>"$tmp/stderr"); code=$?
+(cd "$tmp/plain" && "$bin/git-diff-context.sh" >/dev/null 2>"$tmp/stderr"); code=$?
 check "context: not a repo exits 1" 1 "$code"
 check "context: not a repo message" "git-diff-context: Not inside a git work tree - nothing to review." "$(cat "$tmp/stderr")"
 
@@ -290,10 +289,13 @@ file: sub/CLAUDE.md
 
 # --- review-report-path.sh ---
 
-# A fake watchd: the real one would record the scratch repos.
+# A fake watchd: `artifact` of the real one would record the scratch repos.
 mkdir -p "$tmp/fake-bin"
+WATCHD_REAL=$(command -v watchd)
+export WATCHD_REAL
 cat >"$tmp/fake-bin/watchd" <<'SH'
 #!/usr/bin/env bash
+[ "$1" = artifact ] || exec "$WATCHD_REAL" "$@"
 printf '%s|' "$PWD" "$@" >"$WATCHD_CALL"
 echo "watchd output"
 echo "watchd: failed" >&2
@@ -326,7 +328,7 @@ check "path: worktree uses the main repo name" "$dir/$today-feat-wt-test-dev.md"
 
 (cd "$tmp/wt-folder" && "$bin/review-report-path.sh" main >/dev/null 2>"$tmp/stderr"); code=$?
 check "path: records the review of the worktree" \
-  "$(cd "$tmp/wt-folder" && pwd)|artifact|review|$dir/$today-feat-wt-test-dev.md|" "$(cat "$WATCHD_CALL")"
+  "$(cd "$tmp/wt-folder" && pwd)|artifact|$dir/$today-feat-wt-test-dev.md|" "$(cat "$WATCHD_CALL")"
 check "path: a failed record exits 0" 0 "$code"
 check "path: a failed record is silent" "" "$(cat "$tmp/stderr")"
 
@@ -339,6 +341,7 @@ check "path: worktree of a bare repo uses the repo name" \
 
 cat >"$tmp/fake-bin/watchd" <<'SH'
 #!/usr/bin/env bash
+[ "$1" = artifact ] || exec "$WATCHD_REAL" "$@"
 exec sleep 20
 SH
 start=$SECONDS

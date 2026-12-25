@@ -72,10 +72,10 @@ check "unknown commit: reuse" no "$(key reuse "$out")"
 check "unknown commit: reason" unknown-commit "$(key reason "$out")"
 
 # A failed interdiff must not read as "no content change".
-mkdir -p "$d/stub/skills/draft-pr" "$d/stub/watchd/bin"
+mkdir -p "$d/stub/skills/draft-pr" "$d/stub/bin"
 cp "$script" "$d/stub/skills/draft-pr/"
-printf '#!/bin/sh\necho "git-interdiff: broken" >&2\nexit 1\n' >"$d/stub/watchd/bin/git-interdiff.sh"
-chmod +x "$d/stub/watchd/bin/git-interdiff.sh"
+printf '#!/bin/sh\necho "git-interdiff: broken" >&2\nexit 1\n' >"$d/stub/bin/git-interdiff.sh"
+chmod +x "$d/stub/bin/git-interdiff.sh"
 draft "$base2" "$v2"
 "$d/stub/skills/draft-pr/pr-draft-reuse.sh" "$d/draft.md" main >/dev/null 2>&1; code=$?
 check "failed interdiff: exit 1" 1 "$code"

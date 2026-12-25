@@ -54,8 +54,8 @@
 #
 # POSIX sh, not fish: this is key-bound.
 
-watchd_bin=$(dirname "$0")/../watchd/bin
-mux=$watchd_bin/mux.sh
+bin=$(dirname "$0")
+mux=$bin/mux.sh
 state_root=${TMPDIR:-/tmp}/tuicr-panes
 sent_root=${XDG_STATE_HOME:-$HOME/.local/state}/tuicr-panes/sent
 active_sessions="$HOME/Library/Application Support/tuicr/reviews/active_sessions.json"
@@ -145,7 +145,7 @@ resolve_parent() {
   trunk=
   [ ! -f "$1/stack" ] || trunk=--trunk
   # $trunk is unquoted: an empty value is no argument.
-  ctx=$("$watchd_bin/git-diff-context.sh" --parent-only $trunk 2>&1) || {
+  ctx=$("$bin/git-diff-context.sh" --parent-only $trunk 2>&1) || {
     printf '%s' "$ctx"
     return 1
   }
