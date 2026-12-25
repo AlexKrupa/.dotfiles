@@ -1,10 +1,10 @@
 # review-pr evals
 
-Regression evals for the review watch of the `review-pr` skill (`watchd/references/review.md`, and
-the section "Review watch" of the skill). Each
-eval builds a small notes-app repo with a reviewed PR branch and a review file. It runs the prompt
-with headless `claude -p`. Fixed checks grade the report, the branch state, the reply of the first
-turn, and the transcript.
+Regression evals for the review watch of the `review-pr` skill (`review.md` in
+`~/src/me/watchd/references/`, and the section "Review watch" of the skill). Each eval builds a
+small notes-app repo with a reviewed PR branch and a review file. It runs the prompt with headless
+`claude -p`. Fixed checks grade the report, the branch state, the reply of the first turn, and the
+transcript.
 
 ## Files
 

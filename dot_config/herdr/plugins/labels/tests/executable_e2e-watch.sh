@@ -10,8 +10,8 @@ set -m # Each background job gets its own process group, so that the cleanup sto
 
 cd "$(dirname "$0")" || exit 1
 labels=$(cd .. && pwd)
-watch_plugin=$HOME/.config/agents/watchd/integrations/herdr
-crate=$HOME/.config/agents/watchd
+crate=$HOME/src/me/watchd
+watch_plugin=$crate/integrations/herdr
 cargo build -q --features test-support --manifest-path "$crate/Cargo.toml" || exit 1
 watchd=$crate/target/debug/watchd
 

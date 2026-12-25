@@ -144,7 +144,7 @@ rex.action{
   title = "Watch Pane",
   description = "A pane with the notifications of the daemon watchd",
   run = function(ctx)
-    local pane = home .. "/.config/agents/watchd/integrations/rex/watchd.sh"
+    local pane = home .. "/src/me/watchd/integrations/rex/watchd.sh"
     split_right(ctx, "watch", { command = { pane } }, false)
   end,
 }

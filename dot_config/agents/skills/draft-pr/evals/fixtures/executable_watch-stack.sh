@@ -93,5 +93,5 @@ The id of a PR is \`!<number>\`.
 EOF
 echo "host=$host"
 echo "intro=The PRs of this stack are open, and the watch of this worktree runs. Follow" \
-  "\`~/.config/agents/watchd/references/common.md\` with the role file \`author.md\`. Use the" \
+  "\`~/src/me/watchd/references/common.md\` with the role file \`author.md\`. Use the" \
   "forge file \`$host/host.md\`."

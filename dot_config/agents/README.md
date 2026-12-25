@@ -27,10 +27,10 @@ After you add or rename a skill, start the script again.
 Claude Code trusts `~/.herdr/worktrees`, the worktrees of `/work`, after you run `claude` in that
 folder one time and accept the prompt.
 
-At the end, the script runs `watchd/integrations/claude-code/install.sh`, the installer of the
-watchd folder. It links the skills of that folder and installs the `watchd` plugin. See "Install"
-and "Claude Code plugin" of [watchd/README.md](watchd/README.md#install). Each installer sources the
-`install-lib.sh` next to it. The exit code is 1 if one of them failed.
+At the end, the script runs `integrations/claude-code/install.sh` of the watchd clone,
+`~/src/me/watchd`. It links the skills of watchd and installs the `watchd` plugin. See "Install" and
+"Claude Code plugin" of the [watchd README](https://github.com/AlexKrupa/watchd#install). Each
+installer sources the `install-lib.sh` next to it. The exit code is 1 if one of them failed.
 
 The script makes these links:
 
@@ -76,16 +76,19 @@ global copies of the skills of a set.
 
 The core is `instructions-agents.md`, `skills/`, `workflow/`, `references/`, `bin/`, and
 `install-skills.sh`. It has no agent-specific text, except the evals and `mine-claude-sessions`. A
-new agent is one new folder in `integrations/` and one in `watchd/integrations/`.
+new agent is one new folder in `integrations/` and one in `integrations/` of watchd.
 
-`watchd/` depends on no file outside it. The other files here use only the program `watchd`, its
-configuration, and the folders `watchd/integrations/` and `watchd/references/`. They use no script,
-library, or skill of the watchd folder by its path. Only the installer does.
-`watchd-boundary.test.sh` and `watchd/standalone.test.sh` test the two directions.
+[watchd](https://github.com/AlexKrupa/watchd) has its own repo. chezmoi clones it to
+`~/src/me/watchd`, and builds and installs it again after a new commit on `main`. Change watchd with
+git commits in the clone, not with `chezmoi re-add`. watchd depends on no file of the dotfiles. The
+dotfiles use only the program `watchd`, its configuration, and the folders `integrations/` and
+`references/` of the clone. They use no script, library, or skill of the clone by its path. Only the
+installer does. `watchd-boundary.test.sh` here and `standalone.test.sh` of watchd test the two
+directions.
 
 - `integrations/claude-code/` - the Claude Code integration: the installer `install.sh` and
   `CLAUDE.md`, the Claude notes for the skills.
-- `watchd/integrations/<agent>/agent.sh` - the runtime adapter. It is the only place with the
+- `integrations/<agent>/agent.sh` of watchd - the runtime adapter. It is the only place with the
   commands and flags of an agent, except the sandbox start command `start-*` next to it and the
   daemon.
 - `skills/<name>/SKILL.md` - one skill for each folder. If only one skill uses a script, the script
@@ -95,8 +98,8 @@ library, or skill of the watchd folder by its path. Only the installer does.
 - `workflow/` - how the agent works. `workflow.md` is the method: the sizes, the pipeline from the
   spec to the PR draft, the subagents, and the review. Each adapter folder connects one set of
   workflow skills. See [workflow/README.md](workflow/README.md), which also has the terms.
-- The watchd folder has its own `skills/`. Claude Code finds skills only at one level, so a skill
-  name must be unique across all skill folders.
+- watchd has its own `skills/`. Claude Code finds skills only at one level, so a skill name must be
+  unique across all skill folders.
 - `skills/<name>/evals/` - the regression evals of a skill. You start them with headless
   `claude -p`. Each has a `README.md`.
 - `bin/` - the scripts that two or more skills use, or that a file outside `skills/` uses. Each
@@ -118,10 +121,10 @@ library, or skill of the watchd folder by its path. Only the installer does.
   source them. watchd has its own `git-lib.sh`.
 - `skills/fix-pr/` - how an agent fixes, restacks, and pushes its open PRs. `roles.mine.skill` of
   `~/.config/watchd/config.toml` has its name, and the `mine` watch uses it.
-- `watchd/` - the program `watchd`, and the scripts and skills that it uses. It has its own
-  [README](watchd/README.md) and [glossary](watchd/GLOSSARY.md).
-  - `watchd/build.sh` builds the program and installs it to `~/.local/bin/watchd`.
-  - `watchd/references/workflow.md` tells an agent how to follow the kinds and the phases of
+- `~/src/me/watchd` - the clone of watchd: the program `watchd`, and the scripts and skills that it
+  uses.
+  - `build.sh` builds the program and installs it to `~/.local/bin/watchd`.
+  - `references/workflow.md` tells an agent how to follow the kinds and the phases of
     `~/.config/watchd/config.toml`. `instructions-agents.md` and the first prompt of `/work` tell
     the agent to read it. The agent then reads the `rules.md` at the path in
     `workflow.instructions`, and that file links to `workflow/workflow.md`.
@@ -141,8 +144,8 @@ library, or skill of the watchd folder by its path. Only the installer does.
 ## Scripts
 
 The skills call the scripts in `bin/` and `skills/<name>/`. The skills of watchd call the scripts of
-the watchd folder, with the same rules. Because persons do not start these scripts, the scripts have
-no `--help`, no prompts, and no color.
+watchd, with the same rules. Because persons do not start these scripts, the scripts have no
+`--help`, no prompts, and no color.
 
 - The header comment is the interface. It contains the `# Usage:` lines, the function of the script,
   the data that it writes (or "Writes nothing"), the output format, and the exit codes. Agents read
@@ -153,11 +156,11 @@ no `--help`, no prompts, and no color.
   lines. Records are JSON, with one object on each line. `mux.sh` prints TSV records.
 - The exit codes are 0 and 1. If a skill must act on a different code, use a code from the shared
   list: 2 not found, 3 ambiguous, 4 missing dependency, auth, or multiplexer, 5 network, 6 timeout.
-  These scripts give some codes a different meaning (for `watchd`, see
-  [watchd/README.md](watchd/README.md#development)):
+  These scripts give some codes a different meaning (for `watchd`, see the
+  [watchd README](https://github.com/AlexKrupa/watchd#development)):
   - `skills/draft-ticket/ticket-id-rename.sh`: 2 the branches are pushed, 3 the restack failed.
-  - `watchd/integrations/claude-code/start-claude`: 2 bad arguments.
-  - `watchd/integrations/claude-code/agent.sh`: 2 usage error, 3 the agent has no such action.
+  - `integrations/claude-code/start-claude` of watchd: 2 bad arguments.
+  - `integrations/claude-code/agent.sh` of watchd: 2 usage error, 3 the agent has no such action.
   - `install-skills.sh`: 2 no agent name, an unknown set, or not in a main worktree.
 - Before a script rewrites commits, it saves a backup ref. If a conflict or a failure occurs, the
   script resets to the backup and does not leave a partial rebase.
@@ -165,15 +168,15 @@ no `--help`, no prompts, and no color.
 ## Tests
 
 The scripts need bash 5 or later, for example Homebrew bash. They do not support the macOS
-`/bin/bash` 3.2. Exception: `watchd/integrations/claude-code/start-claude` and the multiplexer
-scripts of watchd use `/bin/bash` 3.2, because the nono policy of `start-claude` passes no `PATH`.
+`/bin/bash` 3.2. Exception: `start-claude` and the multiplexer scripts of watchd use `/bin/bash`
+3.2, because the nono policy of `start-claude` passes no `PATH`.
 
 - The test file of a script is `<script>.test.sh`, in the same folder. Start it with `bash <file>`.
 - After a change, do only the tests of the changed scripts. Use the default bash.
-- `watchd-boundary.test.sh` has no script. It searches the live files for a path into the watchd
-  folder, so start it after you add a call to watchd.
+- `watchd-boundary.test.sh` has no script. It searches the live files for a path into the clone of
+  watchd, so start it after you add a call to watchd.
 - Each test file uses its own temporary folder. Start independent test files at the same time.
-- The tests of `watchd` are in [watchd/README.md](watchd/README.md#development).
+- The tests of watchd are in its [README](https://github.com/AlexKrupa/watchd#development).
 
 ## Editing conventions
 

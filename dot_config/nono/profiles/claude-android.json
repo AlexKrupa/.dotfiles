@@ -19,6 +19,7 @@
     "read": [
       "$HOME/.config/agents",
       "$HOME/.config/watchd",
+      "$HOME/src/me/watchd",
       "$HOME/.agents/skills",
       "$HOME/Library/Android/sdk",
       "/Library/Java/JavaVirtualMachines",

@@ -14,7 +14,7 @@ check() {
 
 # The fake claude answers `plugin list --json` from $FIXTURE and logs the other calls. With
 # FAKE_HEAL set, `plugin install` copies the source folder over the install path. With
-# FAKE_FAIL_WATCHD set, the marketplace of the watchd folder fails.
+# FAKE_FAIL_WATCHD set, the marketplace of watchd fails.
 mkdir -p "$tmp/bin"
 cat >"$tmp/bin/claude" <<'FAKE'
 #!/usr/bin/env bash
@@ -28,6 +28,7 @@ FAKE
 chmod +x "$tmp/bin/claude"
 
 core=$(cd "$here/../.." && pwd)
+watchd="$HOME/src/me/watchd"
 source_dir="$tmp/plugin-source"
 marketplace="$tmp/marketplace"
 export CLAUDE_CONFIG_DIR="$tmp/config" FIXTURE="$tmp/fixture.json" FAKE_LOG="$tmp/calls.log"
@@ -35,7 +36,7 @@ export SOURCE="$source_dir" COPY="$tmp/cache/sample"
 export PATH="$tmp/bin:$PATH"
 
 # setup: a directory marketplace whose plugin sample is a symlink to the source folder, and a
-# user config that enables it and the plugin of the watchd folder.
+# user config that enables it and the plugin of watchd.
 mkdir -p "$source_dir/hooks" "$marketplace/.claude-plugin" "$CLAUDE_CONFIG_DIR"
 echo '{"hooks":{}}' >"$source_dir/hooks/hooks.json"
 ln -s "$source_dir" "$marketplace/sample"
@@ -45,7 +46,7 @@ JSON
 cat >"$CLAUDE_CONFIG_DIR/settings.json" <<JSON
 {
   "extraKnownMarketplaces": {"local-pins": {"source": {"source": "directory", "path": "$marketplace"}},
-    "agents": {"source": {"source": "directory", "path": "$core/watchd/integrations"}}},
+    "agents": {"source": {"source": "directory", "path": "$watchd/integrations"}}},
   "enabledPlugins": {"sample@local-pins": true, "watchd@agents": true}
 }
 JSON
@@ -53,7 +54,7 @@ JSON
 # run <install path>: lists sample at the install path and watchd at its source folder, runs
 # install.sh, sets code and out.
 run() {
-  jq -n --arg path "$1" --arg watchd "$core/watchd/integrations/claude-code" \
+  jq -n --arg path "$1" --arg watchd "$watchd/integrations/claude-code" \
     '[{id: "sample@local-pins", scope: "user", installPath: $path},
       {id: "watchd@agents", scope: "user", installPath: $watchd}]' >"$FIXTURE"
   : >"$FAKE_LOG"
@@ -112,7 +113,8 @@ rm "$marketplace/sample"
 ln -s "$source_dir" "$marketplace/sample"
 skills="$CLAUDE_CONFIG_DIR/skills"
 ln -sfn "$core/skills/hub/" "$skills/hub"
-ln -sfn "$core/watchd/skills/workflow/refine/" "$skills/refine"
+ln -sfn "$core/old/skills/refine/" "$skills/refine"
+ln -sfn "$core/old/skills/work/" "$skills/work"
 ln -sfn "$core/skills/missing/" "$skills/missing"
 ln -s "$tmp/other/" "$skills/other"
 run "$source_dir"
@@ -121,18 +123,20 @@ check "a skill of the setup: a link" "$core/skills/review-me/" "$(readlink "$ski
 check "a skill of the workflow: a link with no group folder" "$core/skills/workflow/develop/" \
   "$(readlink "$skills/develop")"
 check "the group folder: no link" no "$([ -L "$skills/workflow" ] && echo yes || echo no)"
-check "a skill that moved out of the watchd folder: relinked" "$core/skills/workflow/refine/" \
+check "a skill that moved inside the setup: relinked" "$core/skills/workflow/refine/" \
   "$(readlink "$skills/refine")"
 check "a link with no source: removed" no "$([ -L "$skills/missing" ] && echo yes || echo no)"
 check "a link to another place: one local line" 1 "$(grep -c '^skills/other .*local' <<<"$out")"
-check "a skill that moved into the watchd folder: relinked" "$core/watchd/skills/hub/" \
+check "a skill that moved from the setup to watchd: a link to the clone" "$watchd/skills/hub/" \
   "$(readlink "$skills/hub")"
-check "the watchd folder: one marketplace call" 1 \
-  "$(grep -c "marketplace add $core/watchd/integrations " "$FAKE_LOG")"
-check "the watchd folder: its plugin line" "plugins/watchd@agents installed" \
+check "a skill of a deleted folder that moved to watchd: a link to the clone" "$watchd/skills/work/" \
+  "$(readlink "$skills/work")"
+check "watchd: one marketplace call" 1 \
+  "$(grep -c "marketplace add $watchd/integrations " "$FAKE_LOG")"
+check "watchd: its plugin line" "plugins/watchd@agents installed" \
   "$(grep '^plugins/watchd' <<<"$out" | tr -s ' ')"
 
 FAKE_FAIL_WATCHD=1 run "$source_dir"
-check "a failure in the watchd folder: exit 1" 1 "$code"
+check "a failure in the installer of watchd: exit 1" 1 "$code"
 
 exit $fail

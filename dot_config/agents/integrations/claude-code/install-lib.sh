@@ -21,8 +21,8 @@ tilde_path() {
 
 # link_skills <root> <glob>...: links the skill folders <root>/<glob> into ~/.claude/skills/ with no
 # group folder. A match with no SKILL.md is a group folder and gets no link. A link of a skill to
-# another place in <root> gets the new source. A link into <root>/skills/ with no source folder is
-# stale, and the function removes it.
+# another place in <root> gets the new source. A link to a place in <root> that is no skill of
+# <root> is stale, and the function removes it.
 link_skills() {
   local root="$1" target_dir="$CLAUDE_DIR/skills"
   shift
@@ -53,7 +53,7 @@ link_skills() {
     [ -L "$entry" ] || continue
     base="$(basename "$entry")"
     link_target="$(readlink "$entry")"
-    [ -z "${linked_skills[$base]+x}" ] && [[ "$link_target" == "$root/skills/"* ]] || continue
+    [ -z "${linked_skills[$base]+x}" ] && [[ "$link_target" == "$root/"* ]] || continue
     rm "$entry"
     add_entry "skills/$base" "removed" "$(tilde_path "$link_target") (was stale)"
   done

@@ -38,6 +38,8 @@ HERE = Path(__file__).resolve().parent
 HOME = Path.home()
 # The skills read these files by path, so a change of them can change the results.
 INSTRUCTIONS = [HERE.parent / "instructions-agents.md", HERE.parent / "skills/documenting/SKILL.md"]
+# The clone of watchd: the instructions and the watch prompts name its references/ by path.
+WATCHD = HOME / "src/me/watchd"
 CONFIG = "with_skill"
 BASELINE_CONFIG = "without_skill"
 FLAGS = re.IGNORECASE | re.MULTILINE
@@ -163,7 +165,7 @@ def run_claude(prompt, cwd, run_dir, allowed_tools, add_dirs, model, timeout, ef
                extra_args=()):
     cmd = ["claude", "-p", prompt, "--output-format", "stream-json", "--verbose",
            "--permission-mode", "dontAsk", "--allowedTools", allowed_tools,
-           "--add-dir", *map(str, add_dirs), "--no-session-persistence",
+           "--add-dir", *map(str, add_dirs), str(WATCHD), "--no-session-persistence",
            "--settings", settings, "--strict-mcp-config", "--model", model, "--effort", effort,
            *extra_args]
     env = claude_env()

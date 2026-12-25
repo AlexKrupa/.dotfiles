@@ -2,14 +2,15 @@
 # Usage: integrations/claude-code/install.sh
 # Links CLAUDE.md of this folder to ~/.claude/CLAUDE.md, and the skills/*/ and skills/workflow/*/ of
 # the core into ~/.claude/skills/. Installs the plugins that ~/.claude/settings.json enables, from the marketplaces
-# that it declares. Then runs the installer of the watchd folder, which installs the skills and the
-# plugin of that folder. Prints the status of each entry (see README.md, section Sync). If claude is
+# that it declares. Then runs the installer of the watchd clone, which installs the skills and the
+# plugin of watchd. Prints the status of each entry (see README.md, section Sync). If claude is
 # not on PATH, prints a skip line and does nothing.
 # Exit codes: 0 ok or skipped, 1 error or a failed plugin install.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 core="$(cd "$SCRIPT_DIR/../.." && pwd)"
+watchd="$HOME/src/me/watchd"
 
 if ! command -v claude >/dev/null; then
   echo "claude-code: claude not on PATH, skipped"
@@ -40,7 +41,7 @@ for entry in "$CLAUDE_DIR/skills"/*; do
   [ -e "$entry" ] || [ -L "$entry" ] || continue
   base="$(basename "$entry")"
   [ -z "${linked_skills[$base]+x}" ] || continue
-  if [ -L "$entry" ] && [[ "$(readlink "$entry")" == "$core/watchd/skills/"* ]]; then continue; fi
+  if [ -L "$entry" ] && [[ "$(readlink "$entry")" == "$watchd/skills/"* ]]; then continue; fi
   add_entry "skills/$base" "local"
 done
 
@@ -61,7 +62,7 @@ directory_plugin_folder() {
 
 settings="$CLAUDE_DIR/settings.json"
 if [ -f "$settings" ]; then
-  watchd_marketplace="$(jq -r .name "$core/watchd/integrations/.claude-plugin/marketplace.json")"
+  watchd_marketplace="$(jq -r .name "$watchd/integrations/.claude-plugin/marketplace.json")"
 
   while IFS=$'\t' read -r name source; do
     add_marketplace "$name" "$source"
@@ -80,5 +81,5 @@ if [ -f "$settings" ]; then
 fi
 
 print_entries
-"$core/watchd/integrations/claude-code/install.sh" || failed=1
+"$watchd/integrations/claude-code/install.sh" || failed=1
 exit "$failed"

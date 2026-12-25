@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Proves that the setup uses no script, workflow, or skill of the watchd folder by its path, and
-# sources no file of it. The setup is ~/.config/agents without watchd/, and the other dotfiles with a
-# path of watchd. It can use the program `watchd`, watchd/integrations/, and watchd/references/. Only
-# the installer links the skills of the folder.
+# Proves that the setup uses no script, workflow, or skill of the watchd clone by its path, and
+# sources no file of it. The setup is ~/.config/agents and the other dotfiles with a path of the clone,
+# ~/src/me/watchd. It can use the program `watchd`, and integrations/ and references/ of the clone.
+# Only the installer links the skills of the clone.
 set -u
 
 config=$HOME/.config
@@ -26,7 +26,7 @@ none() {
   fi
 }
 
-none "no path to a script, the workflow, or a skill of watchd" 'watchd( root\)"?)?/(bin|workflow|skills)([^[:alnum:]_-]|$)'
-none "no source of a file of watchd" '(^|[;&|[:space:]])(source|\.)[[:space:]]+[^;&|]*watchd/'
+none "no path to a script, the workflow, or a skill of watchd" 'watchd( root\))?["}]*/(bin|workflow|skills)([^[:alnum:]_-]|$)'
+none "no source of a file of watchd" '(^|[;&|[:space:]])(source|\.)[[:space:]]+[^;&|]*watchd( root\))?["}]*/'
 
 exit $fail

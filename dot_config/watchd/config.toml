@@ -67,7 +67,7 @@ skill = "bump"
 args = "{url}"
 
 [routes.debug]
-prompt = """Run `watchd kind problem` first. Then read `~/.config/agents/watchd/references/workflow.md` and follow it.
+prompt = """Run `watchd kind problem` first. Then read `~/src/me/watchd/references/workflow.md` and follow it.
 
 Find why the trunk pipeline {url} fails, and fix it.
 
