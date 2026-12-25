@@ -146,6 +146,12 @@ function brew-upgrade --description 'Upgrade all packages, restart accessibility
         HOMEBREW_NO_INSTALL_CLEANUP=true brew upgrade --formula
     end
 
+    # Before `brew cleanup`, which deletes the files of a running old server
+    set -l kotlin_lsp ~/.local/wrappers/kotlin-lsp
+    if string match -q '*kotlin-lsp *' -- $outdated_formulae; and test -x $kotlin_lsp
+        $kotlin_lsp restart
+    end
+
     if test -z "$outdated_casks"
         brew cleanup
         return
