@@ -7,7 +7,7 @@ end
 
 function chezmoi-update-all
     echo "Updating personal dotfiles..."
-    chezmoi update --refresh-externals
+    chezmoi update --refresh-externals --keep-going
     echo "Updating work dotfiles..."
     chezmoi-work update
 end
