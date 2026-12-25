@@ -63,7 +63,7 @@ When my message starts with one of these phrases, do the action. Then read the r
   one level: nit is `low`, minor is `medium`, major is `high`, critical is `critical`.
 - `squash fixups`, `squash branch` - find the branch's repair commits as `review-me` does. Then run
   `~/.config/agents/bin/git-squash-fixups.sh <parent> <repair>:<target>...`. It also squashes the
-  `fixup!` and `amend!` commits.
+  `fixup!` and `amend!` commits. If it fails, follow "Conflicts" in the `git-fixup` skill.
 
 ### Git
 

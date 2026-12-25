@@ -45,7 +45,7 @@ main=$(git -C "$repo" rev-parse main)
 
 run; check "no args: exit 1" 1 "$?"
 check "no args: message" \
-  "git-squash-fixups: Usage: git-squash-fixups.sh [--dry-run] <parent> [<repair>:<target>...]" "$(cat "$tmp/err")"
+  "git-squash-fixups: Usage: git-squash-fixups.sh [--dry-run | --keep-conflict] <parent> [<repair>:<target>...]" "$(cat "$tmp/err")"
 
 run nope
 check "bad parent" "git-squash-fixups: Parent ref 'nope' not found." "$(cat "$tmp/err")"
@@ -178,6 +178,44 @@ check "conflict: no rebase in progress" no \
     && echo yes || echo no)"
 check "conflict: clean tree" "" "$(git -C "$repo" status --porcelain)"
 check "conflict: backup ref" "$c" "$(backups)"
+
+# conflict_repo <name>: C moved onto A conflicts, and then B conflicts.
+conflict_repo() {
+  new_repo "$1"
+  commit a.txt 1 A; a=$(tip)
+  commit a.txt 2 B
+  commit a.txt 3 C; c=$(tip)
+  run --keep-conflict main "$c:$a"; code=$?
+  backup=$(sed -n 's/^backup-ref: //p' "$tmp/out")
+}
+resolve() { printf '%s\n' "$1" >"$repo/a.txt"; git -C "$repo" add a.txt; }
+
+conflict_repo keep-conflict
+check "keep conflict: exit 3" 3 "$code"
+check "keep conflict: file" "conflict: a.txt" "$(grep '^conflict' "$tmp/out")"
+run --continue "$backup"; code=$?
+check "continue with an open conflict: exit 3" 3 "$code"
+resolve 1b
+run --continue "$backup"; code=$?
+check "continue to the next conflict: exit 3" 3 "$code"
+resolve 3
+run --continue "$backup"; code=$?
+check "continue to the end: exit 0" 0 "$code"
+check "continue to the end: subjects" "A,B" "$(subjects)"
+check "continue to the end: same files" "" "$(git -C "$repo" diff "$c" HEAD)"
+check "continue to the end: result" "result: ok" "$(grep '^result' "$tmp/out")"
+run --continue "$backup"
+check "continue with no rebase" "git-squash-fixups: No rebase in progress." "$(cat "$tmp/err")"
+
+conflict_repo wrong-resolution
+resolve 1b
+run --continue "$backup"
+resolve 4
+run --continue "$backup"; code=$?
+check "other files after the squash: exit 1" 1 "$code"
+check "other files after the squash: message" \
+  "git-squash-fixups: Squash done, but the files are not the same as before it. Backup: $backup" \
+  "$(cat "$tmp/err")"
 
 new_repo config
 git -C "$repo" config rebase.abbreviateCommands true

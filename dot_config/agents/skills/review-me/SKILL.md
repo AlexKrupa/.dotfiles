@@ -280,5 +280,6 @@ Add a line only in these cases:
 - You rewrite history not through `git-squash-fixups.sh`, or you ask before the history pass.
 - You suggest a squash for a commit that has value by itself, or you suggest a split. Suggest only
   squashes of repair commits.
-- You resolve a conflict after `git-squash-fixups.sh` stops. Give it back to the user.
+- You ask the user about an obvious squash conflict, or you resolve one that is not obvious. Follow
+  "Conflicts" in `git-fixup`.
 - You do the history pass before the fix loop ends. Then the commit list is out of date.

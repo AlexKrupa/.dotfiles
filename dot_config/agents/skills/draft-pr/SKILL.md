@@ -111,7 +111,7 @@ A PR branch is always clean. Do this step without asking the user.
    ```
 
    Give one `<repair>:<target>` for each flagged commit. The `git-fixup` skill tells what the script
-   does and what to do when it exits non-zero. If it exits non-zero, stop. A `fixup!` commit whose
+   does and what to do when it exits non-zero. If the squash then still fails, stop. A `fixup!` commit whose
    target is below `parent` stays. Name it in the cleanup line.
 
 ### 4. Reuse check

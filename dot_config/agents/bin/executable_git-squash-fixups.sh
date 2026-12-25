@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Usage: git-squash-fixups.sh [--dry-run] <parent> [<repair>:<target>...]
+# Usage: git-squash-fixups.sh [--dry-run | --keep-conflict] <parent> [<repair>:<target>...]
+#        git-squash-fixups.sh --continue <backup-ref>
 # Squashes repair commits into the commits that they repair.
 # <parent> is the parent ref/SHA: the `parent:` line of git-diff-context.sh.
 # Each squash means: commit <repair> is a repair of commit <target>.
@@ -14,7 +15,10 @@
 #      --autosquash places any pending fixup!/amend! commits. The editor pass then moves
 #      each <repair> line to sit right after its <target> block and marks it `fixup`.
 #   4. On any conflict or failure: `git rebase --abort`, reset back to the backup, exit 1.
-#      The script never leaves a half-rebased branch and never resolves a conflict itself.
+#      The script never resolves a conflict itself. With --keep-conflict, a conflict leaves the
+#      rebase in progress and exits 3. After the caller resolves and stages the files, --continue
+#      goes on. At the end, the files must be the same as at the backup ref, else exit 1 with the
+#      squash in place.
 #   5. If git-spice tracks the branch and branches are stacked on it, restack them with
 #      `git-spice upstack restack --skip-start`.
 #
@@ -22,8 +26,10 @@
 # (one indented `<repair> -> <target>` line for each squash), commits-before, commits-after,
 # upstack-restack, result. --dry-run prints dry-run, commits-before, and planned-squashes.
 # Makes no other git writes (no push, no remote change, no commit outside the rebase and the
-# restack). Exit codes: 0 ok, 1 failure. A failure before the restack leaves the branch at the
-# backup ref. A failed restack keeps the squash, and its error has the backup ref.
+# restack). Exit codes: 0 ok, 1 failure, 3 conflict with the rebase in progress: stdout has
+# backup-ref and one `conflict: <file>` line for each file. A failure of the first call before the
+# restack leaves the branch at the backup ref. A failed restack keeps the squash, and its error has
+# the backup ref.
 set -euo pipefail
 
 die() { printf 'git-squash-fixups: %s\n' "$1" >&2; exit 1; }
@@ -74,10 +80,57 @@ if [ "${1:-}" = "--edit-todo" ]; then
   exit 0
 fi
 
-dry_run=no
-[ "${1:-}" = "--dry-run" ] && { dry_run=yes; shift; }
+# Exits 3 if the rebase stopped at a conflict.
+report_conflict() {
+  local files
+  files="$(git diff --no-ext-diff --name-only --diff-filter=U)"
+  [ -n "$files" ] || return 0
+  printf 'backup-ref: %s\n' "$1"
+  while read -r file; do printf 'conflict: %s\n' "$file"; done <<< "$files"
+  exit 3
+}
 
-[ "$#" -ge 1 ] || die "Usage: git-squash-fixups.sh [--dry-run] <parent> [<repair>:<target>...]"
+# The branches above a git-spice branch stay on the old commits until a restack.
+# Check refs/spice/data first: git-spice commands initialize git-spice in a repo that has none.
+restack_upper() {
+  restack=none
+  git rev-parse --verify --quiet refs/spice/data >/dev/null && command -v git-spice >/dev/null || return 0
+  local current ups
+  current="$(git branch --show-current)"
+  ups="$(git-spice log short --json --no-prompt 2>/dev/null \
+    | jq -r --arg b "$current" 'select(.name == $b) | .ups // [] | length')"
+  [ "${ups:-0}" -gt 0 ] || return 0
+  git-spice upstack restack --skip-start --no-prompt >/dev/null 2>&1 \
+    || die "Squash done, but the restack of the upper branches failed. Backup: $1. Run: git-spice upstack restack --skip-start"
+  restack="done"
+}
+
+if [ "${1:-}" = "--continue" ]; then
+  backup="${2:-}"
+  case "$backup" in refs/git-squash-fixups/*) ;; *) die "--continue needs the backup ref." ;; esac
+  git rev-parse --verify --quiet "$backup" >/dev/null || die "Backup ref '$backup' not found."
+  [ -e "$(git rev-parse --git-path rebase-merge)" ] || die "No rebase in progress."
+  report_conflict "$backup"
+  if ! GIT_EDITOR=true git rebase --continue >/dev/null 2>&1; then
+    report_conflict "$backup"
+    die "The rebase does not continue. See git status. Backup: $backup"
+  fi
+  git diff --no-ext-diff --quiet "$backup" HEAD \
+    || die "Squash done, but the files are not the same as before it. Backup: $backup"
+  restack_upper "$backup"
+  printf 'backup-ref: %s\nupstack-restack: %s\nresult: ok\n' "$backup" "$restack"
+  exit 0
+fi
+
+dry_run=no
+keep_conflict=no
+case "${1:-}" in
+  --dry-run) dry_run=yes; shift ;;
+  --keep-conflict) keep_conflict=yes; shift ;;
+esac
+
+[ "$#" -ge 1 ] \
+  || die "Usage: git-squash-fixups.sh [--dry-run | --keep-conflict] <parent> [<repair>:<target>...]"
 parent="$1"; shift
 
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "Not inside a git work tree."
@@ -140,6 +193,7 @@ if ! REVIEW_ME_SQUASHES="$squashes" \
      GIT_SEQUENCE_EDITOR="'$self' --edit-todo" \
      GIT_EDITOR=true \
      git rebase -i --autosquash --update-refs "$parent_sha" >/dev/null 2>&1; then
+  [ "$keep_conflict" = no ] || report_conflict "$backup"
   git rebase --abort >/dev/null 2>&1 || true
   git reset --hard "$head_sha" >/dev/null 2>&1 || true
   die "Rebase failed (conflict or bad todo). Branch restored to $head_sha. Backup: $backup"
@@ -147,19 +201,7 @@ fi
 
 after="$(git rev-list --count "$parent_sha"..HEAD)"
 
-# The branches above a git-spice branch stay on the old commits until a restack.
-# Check refs/spice/data first: git-spice commands initialize git-spice in a repo that has none.
-restack=none
-if git rev-parse --verify --quiet refs/spice/data >/dev/null && command -v git-spice >/dev/null; then
-  current="$(git branch --show-current)"
-  ups="$(git-spice log short --json --no-prompt 2>/dev/null \
-    | jq -r --arg b "$current" 'select(.name == $b) | .ups // [] | length')"
-  if [ "${ups:-0}" -gt 0 ]; then
-    git-spice upstack restack --skip-start --no-prompt >/dev/null 2>&1 \
-      || die "Squash done, but the restack of the upper branches failed. Backup: $backup. Run: git-spice upstack restack --skip-start"
-    restack=done
-  fi
-fi
+restack_upper "$backup"
 printf 'backup-ref: %s\n' "$backup"
 printf 'squashes-applied: %d\n' "$#"
 while read -r src tgt; do

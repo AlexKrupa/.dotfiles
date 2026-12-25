@@ -25,8 +25,9 @@ Only these writes:
   range changes the parent history on autosquash. In that case, use a normal commit.
 - If there is no fixup target, `git commit -m <msg>`.
 - `git-squash-fixups.sh`. It is the only history rewrite.
+- `git add <file>` for a resolved file of a squash conflict.
 
-Never run `git rebase` yourself. No `git commit --amend`, no `git reset --hard`, and no
+Never run `git rebase` yourself, except `git rebase --abort` for a squash conflict. No `git commit --amend`, no `git reset --hard`, and no
 `git absorb --and-rebase`.
 
 ## Fold edits into commits
@@ -50,7 +51,8 @@ Do not run absorb, blame, or fixup by hand. Use the script:
 ## Squash
 
 ```
-~/.config/agents/bin/git-squash-fixups.sh [--dry-run] <parent> [<repair>:<target>...]
+~/.config/agents/bin/git-squash-fixups.sh [--dry-run | --keep-conflict] <parent> [<repair>:<target>...]
+~/.config/agents/bin/git-squash-fixups.sh --continue <backup-ref>
 ```
 
 - With no squash arguments, the script squashes all `fixup!` and `amend!` commits in
@@ -68,10 +70,29 @@ Do not run absorb, blame, or fixup by hand. Use the script:
 - With `--dry-run` as the first argument, the script prints the plan (`dry-run`, `commits-before`,
   `planned-squashes`) and writes nothing.
 - On a conflict or another failure before the restack, the script stops the rebase, restores the
-  branch, and exits `1`. Do not resolve the conflict and do not retry. Report the failure, the
-  script output, and the backup ref. Tell the user to squash by hand.
+  branch, and exits `1`. Then do "Conflicts".
 - If only the restack of the upper branches fails, the squash stays and the script exits `1`. Report
   its error, which has the backup ref and the restack command.
+
+### Conflicts
+
+The squash only moves changes between commits, so the files at the end must be the same as before
+it. Resolve an obvious conflict with no question:
+
+1. Run the same command again with `--keep-conflict` as the first argument. At a conflict, it exits
+   `3`, leaves the rebase in progress, and prints `backup-ref` and the files. If it exits `1`, stop
+   and report the script output.
+2. A conflict is obvious if the two sides and the final version of the code show only one correct
+   result for this commit. Examples: imports, adjacent lines that do not depend on each other, or
+   code that a later commit adds or moves. Resolve it and stage the files.
+3. Run the script with `--continue <backup-ref>`. If it exits `3`, do step 2 again. At the end, it
+   compares the files with the backup ref.
+4. If it exits `0`, run the build or the type check of the repo on each commit that had a conflict.
+   Name the resolved files in the report.
+
+If a conflict is not obvious, run `git rebase --abort`. It restores the branch. If the files at the
+end differ, or a check of step 4 fails, change nothing more. In each of these cases, report the
+files, the script output, and the backup ref. The user decides.
 
 ### Squash lines
 

@@ -36,7 +36,8 @@ reply.
 4. Run `~/.config/agents/bin/git-absorb-fixes.sh <parent> <file>...` with the changed files. It
    makes no commit for the files in `needs-message` of its output. For each of them, write a
    one-line commit message in the convention of the repo and run `git commit -m "<msg>" -- <file>`.
-5. Run `~/.config/agents/bin/git-squash-fixups.sh "$(git merge-base <parent> HEAD)"`.
+5. Run `~/.config/agents/bin/git-squash-fixups.sh "$(git merge-base <parent> HEAD)"`. If it fails,
+   follow "Conflicts" in `~/.config/agents/skills/git-fixup/SKILL.md`.
 6. Do "Push".
 7. Switch back to the branch that was current.
 
