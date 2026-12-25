@@ -1,10 +1,15 @@
+{{- $repository := joinPath .chezmoi.homeDir "src/me/watchd" -}}
 #!/bin/sh
-# source hash: {{ output "sh" "-c" "cd \"$1\" && find dot_config/agents/watchd/integrations/herdr dot_config/herdr/plugins/labels dot_config/herdr/plugins/caffeinate dot_config/herdr/bin/executable_restart-watchers.sh -type f -not -path '*/tests/*' | sort | xargs shasum | shasum" "sh" .chezmoi.sourceDir }}
+# source hash: {{ output "sh" "-c" "cd \"$1\" && find dot_config/herdr/plugins/labels dot_config/herdr/plugins/caffeinate dot_config/herdr/bin/executable_restart-watchers.sh -type f -not -path '*/tests/*' | sort | xargs shasum | shasum" "sh" .chezmoi.sourceDir }}
+# watchd commit: {{ if stat (joinPath $repository ".git") }}{{ output "git" "-C" $repository "rev-parse" "main" | trim }}{{ else }}not cloned yet{{ end }}
 plugins=$HOME/.config/herdr/plugins
-watchd_plugin=$HOME/.config/agents/watchd/integrations/herdr
-# A watcher of the old plugin folder holds the lock, so the new watcher cannot start.
-old="$plugins/watchd/watch.sh watch"
-if pids=$(pgrep -f "$old"); then
+watchd_plugin=$HOME/src/me/watchd/integrations/herdr
+# A watcher of a different plugin folder holds the lock, so the watcher of the clone cannot start.
+lock=${XDG_STATE_HOME:-$HOME/.local/state}/herdr-watchd/watch.lock
+running=$(pgrep -fl "$lock" | sed -n 's|.* \(/.*\)/watch.sh watch$|\1|p')
+if [ -n "$running" ] && [ "$running" != "$watchd_plugin" ]; then
+  old="$running/watch.sh watch"
+  pids=$(pgrep -f "$old")
   pkill -P "$(echo $pids | tr ' ' ',')"
   kill $pids 2>/dev/null
   tries=0

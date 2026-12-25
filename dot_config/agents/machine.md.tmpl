@@ -13,13 +13,16 @@ Dotfiles managed with chezmoi (`chezmoi managed`).
 - Work in the source repo stays on trunk. Do not create a work branch there.
 - A template (`.tmpl` in `chezmoi source-path`) has no live copy for `re-add`. Edit it in the
   source repo, commit and push it with git, then run `chezmoi apply <target>`.
-- After a change of `~/.config/agents/watchd/src`, run `~/.config/agents/watchd/build.sh`.
+- watchd has its own repo, `~/src/me/watchd`. Edit it there and commit with git, not with chezmoi.
+  Then run its `build.sh`. If `integrations/` or `skills/` changed, also run its
+  `integrations/claude-code/install.sh`.
 - Update dotfiles automatically when applying confirmed or explicitly requested changes.
 - If a change is not confirmed - ask first.
 {{- else -}}
 Dotfiles managed with chezmoi (`chezmoi managed`) are read-only on this machine, also for me.
 
-- Do not edit them, and do not edit the source repo (`chezmoi source-path`).
+- Do not edit them, the source repo (`chezmoi source-path`), or the clone of watchd
+  (`~/src/me/watchd`).
 - Do not run `chezmoi add`, `re-add`, `forget`, or `edit`.
 - If a dotfile change is necessary, give me the change to make on my personal computer.
 {{- end }}

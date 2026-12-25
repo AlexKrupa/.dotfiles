@@ -6,3 +6,7 @@
 ["src/me/ksrc"]
     type = "git-repo"
     url = "https://github.com/AlexKrupa/ksrc.git"
+
+["src/me/watchd"]
+    type = "git-repo"
+    url = "https://github.com/AlexKrupa/watchd.git"

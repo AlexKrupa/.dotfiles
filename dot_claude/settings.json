@@ -258,7 +258,7 @@
     "agents": {
       "source": {
         "source": "directory",
-        "path": "/Users/alexkrupa/.config/agents/watchd/integrations"
+        "path": "/Users/alexkrupa/src/me/watchd/integrations"
       }
     },
     "kotlin-lsp-android": {
