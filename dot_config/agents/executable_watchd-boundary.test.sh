@@ -17,7 +17,7 @@ none() {
   local lines
   lines=$(grep -rnIE -D skip "$2" "${places[@]}" --exclude-dir={.git,__pycache__,session-snapshots,github} \
     --exclude='*.log' --exclude={plugins,session}.json |
-    grep -vE "^$config/agents/(watchd/|watchd-boundary\.test\.sh:|integrations/[^/]+/install(\.test)?\.sh:)")
+    grep -vE "^$config/agents/(watchd-boundary\.test\.sh:|integrations/[^/]+/install(\.test)?\.sh:)")
   if [[ -n $lines ]]; then
     printf 'FAIL %s\n%s\n' "$1" "$lines"
     fail=1
