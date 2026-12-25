@@ -1,6 +1,6 @@
 # Workflow
 
-`workflow.md` is the method: the sizes, the pipeline from the spec to the PR draft, and the other
+`workflow.md` is the method: the sizes, the pipeline from the spec to the merge, and the other
 rules that all adapters share. kamaji tells the agent how to follow the config, in its
 `references/workflow.md`. Each folder here is an adapter for one set of workflow skills:
 
@@ -30,7 +30,7 @@ The `[skills]` table of the kamaji config can map each skill to a wrapper, for e
 `my-pr = "team-pr"`. `kamaji config get phases.<phase>` prints the skill that runs for a phase.
 
 If the skills of an adapter have their own review and finish, the adapter turns them off. The skills
-of `review` and `pr-draft` stay the only review and PR steps.
+of `review`, `pr-draft`, and `pr` stay the only review and PR steps.
 
 The `superpowers` adapter also has `workspace.sh`. `open-findings.sh` sources it to find a plan's
 workspace. `open-findings.test.sh` checks the scripts.
@@ -52,6 +52,8 @@ for example `kind`, `phase`, and `ownership`, are in the glossary of kamaji.
 | `spec`, `plan`                 | The phases after a spec file or a plan file is the newest artifact                                                                                                 |
 | `implement`                    | The phase while the code is written                                                                                                                                |
 | `review`, `pr-draft`, `report` | The phases of the newest artifact: a review, a PR draft, or a report                                                                                               |
+| `pr`                           | A PR is open. It never shows as a phase: kamaji shows `watching` or `stopped`.                                                                                     |
+| `merge`                        | The work gets into the trunk: on the forge, or by the agent if the list has no `pr`. Then kamaji shows `done`.                                                     |
 | size                           | How much process the work gets: `trivial`, `bounded`, or `architectural`. The entry phase decides it.                                                              |
 | `trivial`                      | A size with no spec                                                                                                                                                |
 | `bounded`                      | A size with a spec and no plan                                                                                                                                     |

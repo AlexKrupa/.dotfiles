@@ -16,8 +16,8 @@ instructions = "~/.config/agents/workflow/mattpocock/rules.md"
 theirs = ["review"]
 
 [kinds]
-change = ["design", "spec", "plan", "implement", "review", "pr-draft"]
-problem = ["diagnose", "spec", "plan", "implement", "review", "pr-draft"]
+change = ["design", "spec", "plan", "implement", "review", "pr-draft", "pr", "merge"]
+problem = ["diagnose", "spec", "plan", "implement", "review", "pr-draft", "pr", "merge"]
 question = ["probe", "implement", "report"]
 
 [phases.design]
@@ -60,6 +60,10 @@ scope = "branch"
 newest_only = true
 approval = true
 
+[phases.pr]
+
+[phases.merge]
+
 [phases.report]
 skill = "research"
 folder = "reports"
@@ -68,6 +72,10 @@ keep_after_end = true
 [artifacts.ticket-draft]
 folder = "tickets"
 ```
+
+`pr` has no skill, so you open the PR yourself. With a skill, the agent opens it. In a repo with no
+PRs, set the lists in `.kamaji.toml` without `pr-draft` and `pr`: the agent then merges the work
+into the trunk and pushes it.
 
 The task counter counts the `### Task` headings of the plan and the `**Status:** done` ends of their
 lines. `rules.md` tells `to-tickets` to write both.

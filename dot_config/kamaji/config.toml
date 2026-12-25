@@ -3,8 +3,8 @@ instructions = "~/.config/agents/workflow/ak/rules.md"
 theirs = ["review"]
 
 [kinds]
-change = ["design", "spec", "plan", "implement", "review", "pr-draft"]
-problem = ["diagnose", "spec", "plan", "implement", "review", "pr-draft"]
+change = ["design", "spec", "plan", "implement", "review", "pr-draft", "pr", "merge"]
+problem = ["diagnose", "spec", "plan", "implement", "review", "pr-draft", "pr", "merge"]
 question = ["probe", "implement", "report"]
 
 [phases.design]
@@ -46,6 +46,10 @@ folder = "prs"
 scope = "branch"
 newest_only = true
 approval = true
+
+[phases.pr]
+
+[phases.merge]
 
 [phases.report]
 skill = "probe"

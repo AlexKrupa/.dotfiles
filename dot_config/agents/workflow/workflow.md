@@ -42,13 +42,16 @@ name as the argument.
   - Bounded: a spec and no plan.
   - Architectural: a spec and a plan.
 - For a problem, the diagnosis is the spec: cause, fix, and regression test in one file.
-- `mine` work ends with a PR. If it has no code, it ends with a report in `<artifacts>/reports/`.
-  `theirs` work ends with feedback.
-- If a PR exists, skip `pr-draft`.
+- `mine` work ends with the last phases of its kind: `pr` and `merge`, only `merge`, or a report in
+  `<artifacts>/reports/`. `theirs` work ends with feedback.
+- If a PR exists, skip `pr-draft` and `pr`.
+- `pr`: a PR is open. With no skill, I open it: end with the PR draft.
+- `merge`: the work gets into the trunk. If the list of the kind has `pr`, the merge is on the
+  forge: do not merge. If the list has no `merge`, merge nothing.
 - The kind can change until a spec or a report exists. After that, only I change it. A question that
   leads to code starts a new work. If I ask, the same work continues as a `change` from `design`.
 - A test that fails during `implement` does not change the kind.
-- After I approve the design or the diagnosis in the conversation, run the spec-to-draft pipeline
+- After I approve the design or the diagnosis in the conversation, run the spec-to-merge pipeline
   below with no stop, unless I say otherwise.
 - Plan for vertical slices for tasks within an architectural boundary. A small E2E functional
   capability is better than a non-functional layer.
@@ -56,7 +59,7 @@ name as the argument.
   or spec. Each commit is a vertical slice that has value alone. Do not leave finished work
   uncommitted at the end of a turn. The file of the PR draft is permitted.
 
-## Spec-to-draft pipeline
+## Spec-to-merge pipeline
 
 The main session runs the pipeline and talks to me during the whole work. It does not clear itself.
 It gives the implementation and the review to subagents. Each subagent starts with a fresh context.
@@ -94,14 +97,21 @@ adapter.
      mode, with the first branch as the bottom branch.
    - Tell it to report the verdict and the review file path. Then, in a git repo, run
      `kamaji artifact <review file>`, because the main session's hooks can miss a subagent's writes.
-5. PR draft: if the verdict is "ready to push", run the skill that
-   `kamaji config get phases.pr-draft` prints. If a finding needs my decision, or the validation
-   failed, ask me, apply the fixes, then run the skill.
-   - With a `## Branches` section, run it once for each branch, bottom first. Check out each branch
-     before its run, and the top branch at the end.
-   - If the skill stops at its preflight (no git repo, mainline branch), end with the review reply.
-6. Read the `Ruling:` lines of the open findings file. Then, after the PR draft or a stop at its
-   preflight, delete the plan workspace of step 4. Delete only that path.
+5. End: do the phases after `review` in the list of the kind (`kamaji config get kinds`). If the
+   verdict is not "ready to push", because a finding needs my decision or the validation failed, ask
+   me and apply the fixes first.
+   - `pr-draft`: run the skill that `kamaji config get phases.pr-draft` prints. With a `## Branches`
+     section, run it once for each branch, bottom first. Check out each branch before its run, and
+     the top branch at the end. If the skill stops at its preflight (no git repo, mainline branch),
+     end with the review reply.
+   - `pr`: if `kamaji config get phases.pr` prints a skill, run it. Else stop: I open the PR.
+   - `merge` in a list with no `pr`: in the main worktree, run `git merge --ff-only <branch>` on the
+     trunk, then push the trunk to `origin`, with no question. For stacked branches, use the top
+     branch. If a fast-forward is not possible, restack on the trunk and run the tests of the
+     changed code first. Do not push the work branch, do not write a PR draft, and never force push
+     the trunk. If the work had no review, ask me before the merge.
+6. Read the `Ruling:` lines of the open findings file. Then, after step 5, delete the plan workspace
+   of step 4. Delete only that path.
 7. In the final reply, list word for word the `Ruling:` lines of step 6, and the lines of the
    `## Deviations` section of the plan or the spec.
 
