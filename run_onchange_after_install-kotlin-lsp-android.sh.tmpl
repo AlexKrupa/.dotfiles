@@ -31,7 +31,15 @@ git -C "$repository" archive "$commit" | tar -x -C "$source_dir"
 
 (cd "$source_dir" && go build -trimpath -o "$temporary_output" ./cmd/kotlin-lsp-android)
 
-# A running proxy keeps its old file. `mv` replaces the path in one step.
 chmod 755 "$temporary_output"
+if cmp -s "$temporary_output" "$output"; then
+  echo "kotlin-lsp-android: no change at $commit"
+  exit 0
+fi
+
+# A running proxy keeps its old file. `mv` replaces the path in one step.
 mv "$temporary_output" "$output"
 echo "kotlin-lsp-android: built $commit"
+
+# Stops the servers and proxies of the old build. The editors reconnect by themselves.
+"$output" restart || echo "kotlin-lsp-android: restart failed" >&2
