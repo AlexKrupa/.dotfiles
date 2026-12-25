@@ -7,7 +7,7 @@ set -u
 
 config=$HOME/.config
 places=()
-for place in "$config"/{agents,herdr,rex,fish,nono,watchd} "$HOME"/.claude/{output-styles,settings.json}; do
+for place in "$config"/{agents,herdr,rex,fish,nono,watchd} "$HOME"/.claude/{hooks,mods,output-styles,settings.json}; do
   [[ ! -e $place ]] || places+=("$place")
 done
 fail=0
@@ -26,7 +26,7 @@ none() {
   fi
 }
 
-none "no path to a script, the workflow, or a skill of watchd" 'watchd/(bin|workflow|skills)([^[:alnum:]_-]|$)'
+none "no path to a script, the workflow, or a skill of watchd" 'watchd( root\)"?)?/(bin|workflow|skills)([^[:alnum:]_-]|$)'
 none "no source of a file of watchd" '(^|[;&|[:space:]])(source|\.)[[:space:]]+[^;&|]*watchd/'
 
 exit $fail

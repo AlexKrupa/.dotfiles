@@ -3,7 +3,7 @@
 # Prints the absolute path of the ticket file, <artifacts>/tickets/<date>-<title-slug>.md, and
 # creates its parent dir. <artifacts> is the output of `watchd artifacts-root`, ~/.ai/<repo> by
 # default.
-# Exit codes: 0 ok, 1 no title.
+# Exit codes: 0 ok, 1 no title, or an error of `watchd`.
 set -euo pipefail
 
 # pwd -P: the skill folder of an agent can be a link to this folder.

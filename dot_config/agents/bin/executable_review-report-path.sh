@@ -7,7 +7,7 @@
 # the range has no commits.
 # Records the path as a file of the work with `watchd artifact`. The record is optional: a failure
 # or no answer in 2 seconds gives no output and does not change the exit code.
-# Exit codes: 0 ok, 1 no range argument.
+# Exit codes: 0 ok, 1 no range argument, or an error of `watchd`.
 set -euo pipefail
 
 range="${1:?parent ref or log range required}"

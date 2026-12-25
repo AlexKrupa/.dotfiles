@@ -5,7 +5,7 @@
 #   media: <artifacts>/prs/<branch-slug>
 # <artifacts> is the output of `watchd artifacts-root`, ~/.ai/<repo> by default.
 # Creates <artifacts>/prs/. Does not create the media dir, because most drafts have no media.
-# Exit codes: 0 ok, 1 no current branch (detached HEAD).
+# Exit codes: 0 ok, 1 no current branch (detached HEAD), or an error of `watchd`.
 set -euo pipefail
 
 branch="$(git branch --show-current)"

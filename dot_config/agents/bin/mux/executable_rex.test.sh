@@ -23,8 +23,7 @@ if [ -n "${MOCK_OUT:-}" ]; then printf '%s\n' "$MOCK_OUT"; else echo '{}'; fi
 EOF
 chmod +x "$tmp/bin/rex"
 unset REX_BIN_DIR
-export PATH="$tmp/bin:$PATH" MOCK_LOG="$tmp/calls.log" REX_SESSION=s1 REX_BLOCK=b1 \
-  XDG_STATE_HOME=$tmp/state
+export PATH="$tmp/bin:$PATH" MOCK_LOG="$tmp/calls.log" REX_SESSION=s1 REX_BLOCK=b1
 
 # Usage: operation NAME CALLS OUTPUT MOCK_OUT -- ARGUMENTS. Runs the script with ARGUMENTS and
 # checks the rex calls and the output.

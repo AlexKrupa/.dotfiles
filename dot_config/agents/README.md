@@ -117,14 +117,14 @@ library, or skill of the watchd folder by its path. Only the installer does.
 - `bin/git-lib.sh` and `bin/gitlab-lib.sh` - the functions that these scripts share. The scripts
   source them. watchd has its own `git-lib.sh`.
 - `skills/fix-pr/` - how an agent fixes, restacks, and pushes its open PRs. `roles.mine.skill` of
-  `~/.config/watchd/config.toml` names it, and the `mine` watch uses it.
+  `~/.config/watchd/config.toml` has its name, and the `mine` watch uses it.
 - `watchd/` - the program `watchd`, and the scripts and skills that it uses. It has its own
   [README](watchd/README.md) and [glossary](watchd/GLOSSARY.md).
   - `watchd/build.sh` builds the program and installs it to `~/.local/bin/watchd`.
   - `watchd/references/workflow.md` tells an agent how to follow the kinds and the phases of
     `~/.config/watchd/config.toml`. `instructions-agents.md` and the first prompt of `/work` tell
-    the agent to read it. The agent then reads the `rules.md` that `workflow.instructions` names,
-    and that file links to `workflow/workflow.md`.
+    the agent to read it. The agent then reads the `rules.md` at the path in
+    `workflow.instructions`, and that file links to `workflow/workflow.md`.
   - `watchd repo-name [<folder>]` prints the name of a git repo. The fish configuration, the evals,
     and the skills that need git use it.
   - `watchd artifacts-root [<repo-name>]` prints the artifact folder of a repo, `~/.ai/<repo-name>`

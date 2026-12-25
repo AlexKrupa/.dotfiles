@@ -2,7 +2,7 @@
 # Usage: ai-workspace.sh [dir]
 # Prints the ~/.ai/ subdirectory name of a folder: the repo slug in a git repo, the slug of a
 # workspace outside git, or `_no-repo`. dir defaults to the current folder.
-# Writes nothing. Exit codes: 0 ok.
+# Writes nothing. Needs `watchd` on PATH. Exit codes: 0 ok, else the exit code of `watchd`.
 set -euo pipefail
 
 bin="$(cd "$(dirname "$0")" && pwd)"
