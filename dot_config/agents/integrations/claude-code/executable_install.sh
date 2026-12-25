@@ -2,15 +2,15 @@
 # Usage: integrations/claude-code/install.sh
 # Links CLAUDE.md of this folder to ~/.claude/CLAUDE.md, and the skills/*/ and skills/workflow/*/ of
 # the core into ~/.claude/skills/. Installs the plugins that ~/.claude/settings.json enables, from the marketplaces
-# that it declares. Then runs the installer of the watchd clone, which installs the skills and the
-# plugin of watchd. Prints the status of each entry (see README.md, section Sync). If claude is
+# that it declares. Then runs the installer of the kamaji clone, which installs the skills and the
+# plugin of kamaji. Prints the status of each entry (see README.md, section Sync). If claude is
 # not on PATH, prints a skip line and does nothing.
 # Exit codes: 0 ok or skipped, 1 error or a failed plugin install.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 core="$(cd "$SCRIPT_DIR/../.." && pwd)"
-watchd="$HOME/src/me/watchd"
+kamaji="$HOME/src/me/kamaji"
 
 if ! command -v claude >/dev/null; then
   echo "claude-code: claude not on PATH, skipped"
@@ -41,7 +41,7 @@ for entry in "$CLAUDE_DIR/skills"/*; do
   [ -e "$entry" ] || [ -L "$entry" ] || continue
   base="$(basename "$entry")"
   [ -z "${linked_skills[$base]+x}" ] || continue
-  if [ -L "$entry" ] && [[ "$(readlink "$entry")" == "$watchd/skills/"* ]]; then continue; fi
+  if [ -L "$entry" ] && [[ "$(readlink "$entry")" == "$kamaji/skills/"* ]]; then continue; fi
   add_entry "skills/$base" "local"
 done
 
@@ -62,15 +62,15 @@ directory_plugin_folder() {
 
 settings="$CLAUDE_DIR/settings.json"
 if [ -f "$settings" ]; then
-  watchd_marketplace="$(jq -r .name "$watchd/integrations/.claude-plugin/marketplace.json")"
+  kamaji_marketplace="$(jq -r .name "$kamaji/integrations/.claude-plugin/marketplace.json")"
 
   while IFS=$'\t' read -r name source; do
     add_marketplace "$name" "$source"
-  done < <(jq -r --arg watchd "$watchd_marketplace" '.extraKnownMarketplaces // {} | to_entries[]
-    | select(.key != $watchd) | [.key, (.value.source | .repo // .path // .url)] | @tsv' "$settings")
+  done < <(jq -r --arg kamaji "$kamaji_marketplace" '.extraKnownMarketplaces // {} | to_entries[]
+    | select(.key != $kamaji) | [.key, (.value.source | .repo // .path // .url)] | @tsv' "$settings")
 
-  for plugin in $(jq -r --arg watchd "$watchd_marketplace" '.enabledPlugins // {} | to_entries[]
-    | select(.value and (.key | endswith("@" + $watchd) | not)) | .key' "$settings"); do
+  for plugin in $(jq -r --arg kamaji "$kamaji_marketplace" '.enabledPlugins // {} | to_entries[]
+    | select(.value and (.key | endswith("@" + $kamaji) | not)) | .key' "$settings"); do
     if source_folder="$(directory_plugin_folder "$plugin" "$settings")"; then
       install_plugin "$plugin" "$source_folder"
     else
@@ -81,5 +81,5 @@ if [ -f "$settings" ]; then
 fi
 
 print_entries
-"$watchd/integrations/claude-code/install.sh" || failed=1
+"$kamaji/integrations/claude-code/install.sh" || failed=1
 exit "$failed"

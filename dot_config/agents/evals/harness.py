@@ -38,8 +38,8 @@ HERE = Path(__file__).resolve().parent
 HOME = Path.home()
 # The skills read these files by path, so a change of them can change the results.
 INSTRUCTIONS = [HERE.parent / "instructions-agents.md", HERE.parent / "skills/documenting/SKILL.md"]
-# The instructions and the watch prompts tell the agent to read references/ of the watchd clone.
-WATCHD = HOME / "src/me/watchd"
+# The instructions and the watch prompts tell the agent to read references/ of the kamaji clone.
+KAMAJI = HOME / "src/me/kamaji"
 CONFIG = "with_skill"
 BASELINE_CONFIG = "without_skill"
 FLAGS = re.IGNORECASE | re.MULTILINE
@@ -68,7 +68,7 @@ def setup_with_slug(fixture, repo, prompt, run_dir):
     """Build the fixture repo. Write ctx.json with the repo, the filled prompt, and the repo slug
     of the skill's ~/.ai/<repo-slug>/ work dir. Return the ctx."""
     values = run_fixture(fixture, repo)
-    slug = sh("watchd", "repo-name", cwd=repo).strip()
+    slug = sh("kamaji", "repo-name", cwd=repo).strip()
     ctx = {"repo": str(repo), "prompt": fill(prompt, values), "slug": slug}
     (run_dir / "ctx.json").write_text(json.dumps(ctx, indent=2))
     return ctx
@@ -165,7 +165,7 @@ def run_claude(prompt, cwd, run_dir, allowed_tools, add_dirs, model, timeout, ef
                extra_args=()):
     cmd = ["claude", "-p", prompt, "--output-format", "stream-json", "--verbose",
            "--permission-mode", "dontAsk", "--allowedTools", allowed_tools,
-           "--add-dir", *map(str, add_dirs), str(WATCHD), "--no-session-persistence",
+           "--add-dir", *map(str, add_dirs), str(KAMAJI), "--no-session-persistence",
            "--settings", settings, "--strict-mcp-config", "--model", model, "--effort", effort,
            *extra_args]
     env = claude_env()

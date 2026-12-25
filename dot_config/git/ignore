@@ -6,7 +6,7 @@
 .maestro*
 .npm*
 .nvim.lua
-.watchd.toml
+.kamaji.toml
 CLAUDE.local.md
 node_modules*
 

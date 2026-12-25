@@ -101,18 +101,18 @@ REPORT = """# Review: feat/watch (vs origin/main)
 
 | Id  | Status     | Finding                   | Where                      |
 | --- | ---------- | ------------------------- | -------------------------- |
-| H1  | 👀 open    | Watch stays on            | `watchd/src/server.rs:135` |
-| M1  | ✅ fixed   | No test for the rule      | `watchd/src/start.rs:29`   |
-| M2  | 👀 open    | Key rule is in two places | `watchd/src/key.rs:64-70`  |
-| M3  | 👀 open    | Parser joins `a \\| b`     | `watchd/src/parse.rs:9`    |
-| L1  | 💤 skipped | Unreachable arm           | `watchd/src/start.rs:55`   |
-| L2  | 👀 open    | Vague name `flags`        | `watchd/src/work.rs:12`    |
+| H1  | 👀 open    | Watch stays on            | `kamaji/src/server.rs:135` |
+| M1  | ✅ fixed   | No test for the rule      | `kamaji/src/start.rs:29`   |
+| M2  | 👀 open    | Key rule is in two places | `kamaji/src/key.rs:64-70`  |
+| M3  | 👀 open    | Parser joins `a \\| b`     | `kamaji/src/parse.rs:9`    |
+| L1  | 💤 skipped | Unreachable arm           | `kamaji/src/start.rs:55`   |
+| L2  | 👀 open    | Vague name `flags`        | `kamaji/src/work.rs:12`    |
 
 ## Details
 
 ### H1 - Watch stays on
 
-`watchd/src/server.rs:135`
+`kamaji/src/server.rs:135`
 
 The command looks only for an author watch.
 
@@ -127,7 +127,7 @@ The command looks only for an author watch.
 
 ### M2 - Key rule is in two places
 
-`watchd/src/key.rs:64-70`
+`kamaji/src/key.rs:64-70`
 
 Two files build the key.
 
@@ -135,7 +135,7 @@ Two files build the key.
 
 ### M3 - Parser joins `a | b`
 
-`watchd/src/parse.rs:9`
+`kamaji/src/parse.rs:9`
 
 The parser joins two cells.
 
@@ -143,13 +143,13 @@ The parser joins two cells.
 
 ### L1 - Unreachable arm
 
-`watchd/src/start.rs:55`
+`kamaji/src/start.rs:55`
 
 **Skipped:** the match needs the arm.
 
 ## Review guide
 
-1. `watchd/src/server.rs` - `H1`
+1. `kamaji/src/server.rs` - `H1`
 
 ## Existing problems
 
@@ -179,7 +179,7 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(list(findings), ["H1", "M1", "M2", "M3", "L1", "L2"])
         h1, m2 = findings["H1"], findings["M2"]
         self.assertEqual((h1["section"], h1["status"], h1["file"], h1["start"]),
-                         ("high", "👀 open", "watchd/src/server.rs", 135))
+                         ("high", "👀 open", "kamaji/src/server.rs", 135))
         self.assertEqual((m2["start"], m2["end"]), (64, 70))
         self.assertIn("end all watches", h1["text"])
         self.assertIn("not a heading", h1["block"])
@@ -223,12 +223,12 @@ class ReportTest(unittest.TestCase):
         self.assertTrue(self.problems("### M2 - Key rule is in two places", "M2"))
 
     def test_block_for_a_fixed_finding_is_a_problem(self):
-        block = "### M1 - No test\n\n`watchd/src/start.rs:29`\n\nx\n\n**Fix:** y\n\n### M2 -"
+        block = "### M1 - No test\n\n`kamaji/src/start.rs:29`\n\nx\n\n**Fix:** y\n\n### M2 -"
 
         self.assertTrue(self.problems("### M2 -", block))
 
     def test_block_for_an_open_low_finding_needs_a_decision(self):
-        block = "### L2 - Vague name\n\n`watchd/src/work.rs:12`\n\nx\n\n**Fix:** y\n\n"
+        block = "### L2 - Vague name\n\n`kamaji/src/work.rs:12`\n\nx\n\n**Fix:** y\n\n"
 
         self.assertTrue(self.problems("## Review guide", block + "## Review guide"))
         self.assertEqual(
@@ -237,7 +237,7 @@ class ReportTest(unittest.TestCase):
     def test_block_without_its_parts_is_a_problem(self):
         self.assertTrue(self.problems("**Fix:** end all watches.", ""))
         self.assertTrue(self.problems("**Skipped:** the match needs the arm.", "**Fix:** z"))
-        self.assertTrue(self.problems("### H1 - Watch stays on\n\n`watchd/src/server.rs:135`",
+        self.assertTrue(self.problems("### H1 - Watch stays on\n\n`kamaji/src/server.rs:135`",
                                       "### H1 - Watch stays on"))
 
     def test_row_out_of_severity_order_is_a_problem(self):

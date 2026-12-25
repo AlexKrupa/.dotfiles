@@ -8,7 +8,7 @@ The skills are from https://github.com/obra/superpowers, the Claude Code plugin.
 | `execution.md`     | How the main session hands off the plan, runs the tasks, and ends the execution     |
 | `open-findings.sh` | Prints the open findings of a plan for the review subagent. It uses `workspace.sh`. |
 
-Configuration, in `~/.config/watchd/config.toml` or in `.watchd.toml` of a repo. The skills of
+Configuration, in `~/.config/kamaji/config.toml` or in `.kamaji.toml` of a repo. The skills of
 `review` and `pr-draft` are not part of the adapter: write the names of your own skills.
 
 ```toml

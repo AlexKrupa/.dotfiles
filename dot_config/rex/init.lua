@@ -142,9 +142,9 @@ end
 rex.action{
   name = "watch_pane",
   title = "Watch Pane",
-  description = "A pane with the notifications of the daemon watchd",
+  description = "A pane with the notifications of the daemon kamaji",
   run = function(ctx)
-    local pane = home .. "/src/me/watchd/integrations/rex/watchd.sh"
+    local pane = home .. "/src/me/kamaji/integrations/rex/kamaji.sh"
     split_right(ctx, "watch", { command = { pane } }, false)
   end,
 }
@@ -173,7 +173,7 @@ local function has_agent(block_id)
 end
 
 -- After a server restart, Rex restores the blocks with their labels, but not their programs.
--- mux.sh agent-start of watchd gives an agent block the label "<kind>: <name>".
+-- mux.sh agent-start of kamaji gives an agent block the label "<kind>: <name>".
 rex.action{
   name = "resume_agents",
   title = "Resume Claude Agents",

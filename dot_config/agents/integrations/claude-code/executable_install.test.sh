@@ -14,7 +14,7 @@ check() {
 
 # The fake claude answers `plugin list --json` from $FIXTURE and logs the other calls. With
 # FAKE_HEAL set, `plugin install` copies the source folder over the install path. With
-# FAKE_FAIL_WATCHD set, the marketplace of watchd fails.
+# FAKE_FAIL_KAMAJI set, the marketplace of kamaji fails.
 mkdir -p "$tmp/bin"
 cat >"$tmp/bin/claude" <<'FAKE'
 #!/usr/bin/env bash
@@ -23,12 +23,12 @@ echo "$*" >>"$FAKE_LOG"
 if [ "$1 $2" = "plugin install" ] && [ -n "${FAKE_HEAL-}" ]; then
   rm -rf "$COPY" && cp -R "$SOURCE" "$COPY"
 fi
-if [ -n "${FAKE_FAIL_WATCHD-}" ] && [[ "$*" == *"/watchd/integrations "* ]]; then exit 1; fi
+if [ -n "${FAKE_FAIL_KAMAJI-}" ] && [[ "$*" == *"/kamaji/integrations "* ]]; then exit 1; fi
 FAKE
 chmod +x "$tmp/bin/claude"
 
 core=$(cd "$here/../.." && pwd)
-watchd="$HOME/src/me/watchd"
+kamaji="$HOME/src/me/kamaji"
 source_dir="$tmp/plugin-source"
 marketplace="$tmp/marketplace"
 export CLAUDE_CONFIG_DIR="$tmp/config" FIXTURE="$tmp/fixture.json" FAKE_LOG="$tmp/calls.log"
@@ -36,7 +36,7 @@ export SOURCE="$source_dir" COPY="$tmp/cache/sample"
 export PATH="$tmp/bin:$PATH"
 
 # setup: a directory marketplace whose plugin sample is a symlink to the source folder, and a
-# user config that enables it and the plugin of watchd.
+# user config that enables it and the plugin of kamaji.
 mkdir -p "$source_dir/hooks" "$marketplace/.claude-plugin" "$CLAUDE_CONFIG_DIR"
 echo '{"hooks":{}}' >"$source_dir/hooks/hooks.json"
 ln -s "$source_dir" "$marketplace/sample"
@@ -46,17 +46,17 @@ JSON
 cat >"$CLAUDE_CONFIG_DIR/settings.json" <<JSON
 {
   "extraKnownMarketplaces": {"local-pins": {"source": {"source": "directory", "path": "$marketplace"}},
-    "agents": {"source": {"source": "directory", "path": "$watchd/integrations"}}},
-  "enabledPlugins": {"sample@local-pins": true, "watchd@agents": true}
+    "agents": {"source": {"source": "directory", "path": "$kamaji/integrations"}}},
+  "enabledPlugins": {"sample@local-pins": true, "kamaji@agents": true}
 }
 JSON
 
-# run <install path>: lists sample at the install path and watchd at its source folder, runs
+# run <install path>: lists sample at the install path and kamaji at its source folder, runs
 # install.sh, sets code and out.
 run() {
-  jq -n --arg path "$1" --arg watchd "$watchd/integrations/claude-code" \
+  jq -n --arg path "$1" --arg kamaji "$kamaji/integrations/claude-code" \
     '[{id: "sample@local-pins", scope: "user", installPath: $path},
-      {id: "watchd@agents", scope: "user", installPath: $watchd}]' >"$FIXTURE"
+      {id: "kamaji@agents", scope: "user", installPath: $kamaji}]' >"$FIXTURE"
   : >"$FAKE_LOG"
   out=$("$script" 2>&1); code=$?
 }
@@ -127,16 +127,16 @@ check "a skill that moved inside the setup: relinked" "$core/skills/workflow/ref
   "$(readlink "$skills/refine")"
 check "a link with no source: removed" no "$([ -L "$skills/missing" ] && echo yes || echo no)"
 check "a link to another place: one local line" 1 "$(grep -c '^skills/other .*local' <<<"$out")"
-check "a skill that moved from the setup to watchd: a link to the clone" "$watchd/skills/hub/" \
+check "a skill that moved from the setup to kamaji: a link to the clone" "$kamaji/skills/hub/" \
   "$(readlink "$skills/hub")"
-check "a skill of a deleted folder that moved to watchd: a link to the clone" "$watchd/skills/work/" \
+check "a skill of a deleted folder that moved to kamaji: a link to the clone" "$kamaji/skills/work/" \
   "$(readlink "$skills/work")"
-check "watchd: one marketplace call" 1 \
-  "$(grep -c "marketplace add $watchd/integrations " "$FAKE_LOG")"
-check "watchd: its plugin line" "plugins/watchd@agents installed" \
-  "$(grep '^plugins/watchd' <<<"$out" | tr -s ' ')"
+check "kamaji: one marketplace call" 1 \
+  "$(grep -c "marketplace add $kamaji/integrations " "$FAKE_LOG")"
+check "kamaji: its plugin line" "plugins/kamaji@agents installed" \
+  "$(grep '^plugins/kamaji' <<<"$out" | tr -s ' ')"
 
-FAKE_FAIL_WATCHD=1 run "$source_dir"
-check "a failure in the installer of watchd: exit 1" 1 "$code"
+FAKE_FAIL_KAMAJI=1 run "$source_dir"
+check "a failure in the installer of kamaji: exit 1" 1 "$code"
 
 exit $fail

@@ -289,20 +289,20 @@ file: sub/CLAUDE.md
 
 # --- review-report-path.sh ---
 
-# A fake watchd: `artifact` of the real one would record the scratch repos.
+# A fake kamaji: `artifact` of the real one would record the scratch repos.
 mkdir -p "$tmp/fake-bin"
-WATCHD_REAL=$(command -v watchd)
-export WATCHD_REAL
-cat >"$tmp/fake-bin/watchd" <<'SH'
+KAMAJI_REAL=$(command -v kamaji)
+export KAMAJI_REAL
+cat >"$tmp/fake-bin/kamaji" <<'SH'
 #!/usr/bin/env bash
-[ "$1" = artifact ] || exec "$WATCHD_REAL" "$@"
-printf '%s|' "$PWD" "$@" >"$WATCHD_CALL"
-echo "watchd output"
-echo "watchd: failed" >&2
+[ "$1" = artifact ] || exec "$KAMAJI_REAL" "$@"
+printf '%s|' "$PWD" "$@" >"$KAMAJI_CALL"
+echo "kamaji output"
+echo "kamaji: failed" >&2
 exit 1
 SH
-chmod +x "$tmp/fake-bin/watchd"
-export WATCHD_CALL="$tmp/watchd-call" PATH="$tmp/fake-bin:$PATH"
+chmod +x "$tmp/fake-bin/kamaji"
+export KAMAJI_CALL="$tmp/kamaji-call" PATH="$tmp/fake-bin:$PATH"
 
 new_repo "$tmp/My Repo"
 git -C "$tmp/My Repo" switch -q -c feat/Some_Thing
@@ -328,7 +328,7 @@ check "path: worktree uses the main repo name" "$dir/$today-feat-wt-test-dev.md"
 
 (cd "$tmp/wt-folder" && "$bin/review-report-path.sh" main >/dev/null 2>"$tmp/stderr"); code=$?
 check "path: records the review of the worktree" \
-  "$(cd "$tmp/wt-folder" && pwd)|artifact|$dir/$today-feat-wt-test-dev.md|" "$(cat "$WATCHD_CALL")"
+  "$(cd "$tmp/wt-folder" && pwd)|artifact|$dir/$today-feat-wt-test-dev.md|" "$(cat "$KAMAJI_CALL")"
 check "path: a failed record exits 0" 0 "$code"
 check "path: a failed record is silent" "" "$(cat "$tmp/stderr")"
 
@@ -339,14 +339,14 @@ check "path: worktree of a bare repo uses the repo name" \
   "$HOME/.ai/proj/reviews/$today-feat-bare-test-dev.md" \
   "$(cd "$tmp/bare-wt" && "$bin/review-report-path.sh" main)"
 
-cat >"$tmp/fake-bin/watchd" <<'SH'
+cat >"$tmp/fake-bin/kamaji" <<'SH'
 #!/usr/bin/env bash
-[ "$1" = artifact ] || exec "$WATCHD_REAL" "$@"
+[ "$1" = artifact ] || exec "$KAMAJI_REAL" "$@"
 exec sleep 20
 SH
 start=$SECONDS
 output="$(cd "$tmp/wt-folder" && "$bin/review-report-path.sh" main 2>&1)"
-check "path: a watchd that hangs gives only the path" "$dir/$today-feat-wt-test-dev.md" "$output"
-check "path: a watchd that hangs is stopped" yes "$( ((SECONDS - start < 10)) && echo yes || echo no)"
+check "path: a kamaji that hangs gives only the path" "$dir/$today-feat-wt-test-dev.md" "$output"
+check "path: a kamaji that hangs is stopped" yes "$( ((SECONDS - start < 10)) && echo yes || echo no)"
 
 exit "$fail"

@@ -63,8 +63,8 @@ if __name__ == "__main__":
     os.environ["PATH"] = f"{SHIMS}:{os.environ['PATH']}"
     # Own daemon state: no run joins the real daemon. The eval daemon exits 60 seconds after
     # its last watch ends.
-    os.environ["XDG_STATE_HOME"] = tempfile.mkdtemp(prefix="watchd-")
-    os.environ["WATCHD_IDLE_SECONDS"] = "60"
+    os.environ["XDG_STATE_HOME"] = tempfile.mkdtemp(prefix="kamaji-")
+    os.environ["KAMAJI_IDLE_SECONDS"] = "60"
     harness.run_main(__doc__, HERE, "dpr-", ALLOWED_TOOLS,
                      [HOME / ".claude", HOME / ".config" / "agents", HOME / ".ai"],
                      setup, collect, grade.load_run, grade.run_check)

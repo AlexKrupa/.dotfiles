@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks handoff.sh with a real git repo, fake herdr, and a fake `watchd submit-after-turn`.
+# Checks handoff.sh with a real git repo, fake herdr, and a fake `kamaji submit-after-turn`.
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -20,17 +20,17 @@ case "$1 $2" in
   "pane current") echo '{"result":{"pane":{"pane_id":"wL:p1"}}}' ;;
 esac
 EOF
-# Fake watchd: `submit-after-turn` logs its arguments and the prompt on stdin. The real program runs
+# Fake kamaji: `submit-after-turn` logs its arguments and the prompt on stdin. The real program runs
 # the other commands.
-WATCHD_REAL=$(command -v watchd)
-export WATCHD_REAL
-cat >"$tmp/bin/watchd" <<'EOF'
+KAMAJI_REAL=$(command -v kamaji)
+export KAMAJI_REAL
+cat >"$tmp/bin/kamaji" <<'EOF'
 #!/bin/sh
-[ "$1" = submit-after-turn ] || exec "$WATCHD_REAL" "$@"
-if [ -n "${MOCK_FAIL:-}" ]; then echo "watchd: no agent in pane wL:p1" >&2; exit 1; fi
+[ "$1" = submit-after-turn ] || exec "$KAMAJI_REAL" "$@"
+if [ -n "${MOCK_FAIL:-}" ]; then echo "kamaji: no agent in pane wL:p1" >&2; exit 1; fi
 { printf 'args %s\n' "$*"; printf 'prompt '; cat; } >"$MOCK_LOG"
 EOF
-chmod +x "$tmp/bin/herdr" "$tmp/bin/watchd"
+chmod +x "$tmp/bin/herdr" "$tmp/bin/kamaji"
 
 git init -q "$tmp/my-repo"
 unset REX_SESSION
@@ -64,7 +64,7 @@ check "refresh: pane and title" "args submit-after-turn wL:p1 --clear 2026-10-18
 check "refresh: prompt" "prompt Continue from \`$file\`." "$(sed -n 2p "$MOCK_LOG")"
 
 out=$(MOCK_FAIL=1 "$script" refresh "$file" 2>&1)
-check "refresh: the error of watchd: exit 1" 1 "$?"
-check "refresh: the error of watchd: text" "watchd: no agent in pane wL:p1" "$out"
+check "refresh: the error of kamaji: exit 1" 1 "$?"
+check "refresh: the error of kamaji: text" "kamaji: no agent in pane wL:p1" "$out"
 
 exit $fail

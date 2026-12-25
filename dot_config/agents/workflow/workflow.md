@@ -5,7 +5,7 @@ rule says to continue. The result of a phase is for the user and for later sessi
 before the next phase, also if you do not need it yourself. Read the skill of each phase when the
 phase starts.
 
-If you did not read `references/workflow.md` in the folder that `watchd root` prints, read it first.
+If you did not read `references/workflow.md` in the folder that `kamaji root` prints, read it first.
 It tells how to follow the config: the kind, the phases, their skills, and the approvals.
 
 | Term        | Question                   | Values                                                                                                           |
@@ -20,13 +20,13 @@ It tells how to follow the config: the kind, the phases, their skills, and the a
 The list of a kind has the possible phases: skip a phase that the size does not need. If a phase has
 no skill, do it with the rules below.
 
-`watchd config get workflow.instructions` prints the path of the `rules.md` of the active adapter.
+`kamaji config get workflow.instructions` prints the path of the `rules.md` of the active adapter.
 Its rules override the skills and the SessionStart hooks of all workflow plugins, and the config
 overrides the skills. The other files of the adapter, for example `execution.md`, are in the same
 folder.
 
 `<artifacts>` in the workflow files and skills is the artifact folder of the repo, the output of
-`watchd artifacts-root`. If the user's instructions tell how to get the name of the repo, give that
+`kamaji artifacts-root`. If the user's instructions tell how to get the name of the repo, give that
 name as the argument.
 
 - `classify`: `theirs` work has no kind. If a route prompt gives the kind, record it with no
@@ -83,7 +83,7 @@ adapter.
    - With a `## Branches` section, finish the chains of one branch before the next branch. Create
      each branch with `git-spice branch create <name> --no-prompt`, unless it exists.
 4. Review: when all tasks are done and the working tree is clean, start one subagent.
-   - The subagent reads the `SKILL.md` of the skill that `watchd config get phases.review` prints,
+   - The subagent reads the `SKILL.md` of the skill that `kamaji config get phases.review` prints,
      in the agent's skills folder, and follows it in auto mode. It reads the file because a skill
      tool refuses a skill with `disable-model-invocation`. The review skill starts its own
      reviewers.
@@ -93,9 +93,9 @@ adapter.
    - With a `## Branches` section, check out the last branch first. Tell the subagent to use stack
      mode, with the first branch as the bottom branch.
    - Tell it to report the verdict and the review file path. Then, in a git repo, run
-     `watchd artifact <review file>`, because the main session's hooks can miss a subagent's writes.
+     `kamaji artifact <review file>`, because the main session's hooks can miss a subagent's writes.
 5. PR draft: if the verdict is "ready to push", run the skill that
-   `watchd config get phases.pr-draft` prints. If a finding needs my decision, or the validation
+   `kamaji config get phases.pr-draft` prints. If a finding needs my decision, or the validation
    failed, ask me, apply the fixes, then run the skill.
    - With a `## Branches` section, run it once for each branch, bottom first. Check out each branch
      before its run, and the top branch at the end.

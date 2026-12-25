@@ -29,9 +29,9 @@ it.
 | `claude-android-local.json` | no          | Optional. Paths and domains for one machine |
 | `repo-<slug>.json`          | no          | Turns on the sandbox for one repo           |
 
-`<slug>` is the output of `watchd repo-name`. All worktrees of a repo use the same file.
+`<slug>` is the output of `kamaji repo-name`. All worktrees of a repo use the same file.
 
-The launcher permits writes to `~/.ai/<slug>`, the default of the watchd key `artifacts.root`. With
+The launcher permits writes to `~/.ai/<slug>`, the default of the kamaji key `artifacts.root`. With
 a different value, a sandboxed session cannot write its specs, plans, and reviews.
 
 The `claude-android.json` profile has these settings:
@@ -161,9 +161,9 @@ Claude can write a profile draft to `~/.config/nono/profile-drafts/`. Apply it w
   `pane current/move/close`, and `pane report-metadata` (statusline labels).
 - The sandbox blocks `agent attach`, `agent start`, `pane run`, `pane send-keys`, and all other
   subcommands.
-- `start-claude <name> <pane> <title> [<effort>]` in `~/src/me/watchd/integrations/claude-code` is a
+- `start-claude <name> <pane> <title> [<effort>]` in `~/src/me/kamaji/integrations/claude-code` is a
   mediated command, and the launcher puts that directory first on `PATH`. It runs
-  `mux.sh agent-start` of watchd, which runs
+  `mux.sh agent-start` of kamaji, which runs
   `herdr agent start <name> --kind claude --pane <pane> -- --name <title> [--effort <effort>]`
   outside the sandbox. It refuses arguments that start with `-` and unknown effort levels. Its
   `herdr` policy allows only `agent start`. `/work` uses it in the sandbox, and there `--effort` is
@@ -215,4 +215,4 @@ The test file writes a temporary `repo-sbx-test-repo.json` in the profile direct
 `~/.ai/sbx-test-repo`. It removes both at the end. It also makes `~/.claude-sandbox/config` and its
 links, as a sandboxed start does.
 
-`~/src/me/watchd/integrations/claude-code/start-claude.test.sh` tests the wrapper.
+`~/src/me/kamaji/integrations/claude-code/start-claude.test.sh` tests the wrapper.

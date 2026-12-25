@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: placeholder-branch.sh <repo-dir>
-# notes-app.sh, then a git-ignored `.watchd.toml` with the placeholder ticket id NOTES-0, and a
+# notes-app.sh, then a git-ignored `.kamaji.toml` with the placeholder ticket id NOTES-0, and a
 # `TODO(NOTES-0)` on `main` that belongs to other work. Branch `NOTES-0/csv-export`, tracked by
 # git-spice, has 2 commits with NOTES-0 in the message and adds a second `TODO(NOTES-0)`. After the
 # rename, only the branch, its messages, and its TODO have the real id.
@@ -14,8 +14,8 @@ put CLAUDE.md <<'EOF'
 
 Tickets are in Jira project NOTES.
 EOF
-echo .watchd.toml >>.git/info/exclude
-put .watchd.toml <<'EOF'
+echo .kamaji.toml >>.git/info/exclude
+put .kamaji.toml <<'EOF'
 [ticket]
 placeholder = "NOTES-0"
 EOF

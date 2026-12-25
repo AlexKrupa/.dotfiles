@@ -7,7 +7,7 @@ The skills are in `../../skills/workflow/`, relative to this folder.
 | `rules.md`     | The rules that the agent reads before the entry phase: `workflow.instructions`  |
 | `execution.md` | How the main session hands off the plan, runs the tasks, and ends the execution |
 
-Configuration, in `~/.config/watchd/config.toml` or in `.watchd.toml` of a repo. The skills of
+Configuration, in `~/.config/kamaji/config.toml` or in `.kamaji.toml` of a repo. The skills of
 `review` and `pr-draft` are not part of the adapter: write the names of your own skills.
 
 ```toml

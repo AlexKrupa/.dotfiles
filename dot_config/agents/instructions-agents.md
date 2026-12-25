@@ -43,7 +43,7 @@
 
 #### Workflow
 
-- Before you start a change, a diagnosis, or research, read `~/src/me/watchd/references/workflow.md`
+- Before you start a change, a diagnosis, or research, read `~/src/me/kamaji/references/workflow.md`
   and follow it. Skip it for a quick question or a trivial edit outside a `/work` session.
 - Do a design in these cases only: I ask to brainstorm, I ask for a design, or the work is larger
   than one session.

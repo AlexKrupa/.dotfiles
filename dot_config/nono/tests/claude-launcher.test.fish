@@ -84,8 +84,8 @@ check "sandbox config directory is set and allowed"
 test (readlink ~/.claude-sandbox/config/skills) = $HOME/.claude/skills
 and test (readlink ~/.claude-sandbox/config/CLAUDE.md) = $HOME/.claude/CLAUDE.md
 check "sandbox config directory links to ~/.claude"
-grep -q "^PATH1=$HOME/src/me/watchd/integrations/claude-code\$" $log
-check "PATH starts with ~/src/me/watchd/integrations/claude-code"
+grep -q "^PATH1=$HOME/src/me/kamaji/integrations/claude-code\$" $log
+check "PATH starts with ~/src/me/kamaji/integrations/claude-code"
 
 # Case 2d: switch not on -> claude binary, no nono, also with a repo file
 for value in off ''
@@ -166,7 +166,7 @@ test (count $ports) -eq 2; and test "$ports[1]" != "$ports[2]"
 check "each session gets its own port"
 
 # Case 6: no slug -> error, no claude at all
-function watchd; end
+function kamaji; end
 rm -f $log
 claude --version 2>$tmp/err
 set -l code $status
@@ -175,14 +175,14 @@ and grep -q "printed no slug" $tmp/err
 check "empty slug fails closed"
 
 # Case 6a: slug with two lines -> error, no claude at all
-function watchd; echo sbx-test-repo; echo other; end
+function kamaji; echo sbx-test-repo; echo other; end
 rm -f $log
 claude --version 2>$tmp/err
 set -l code $status
 test $code -ne 0; and not grep -q -E '^(nono|claude-binary)' $log
 and grep -q "more than one line" $tmp/err
 check "slug with two lines fails closed"
-functions -e watchd
+functions -e kamaji
 
 # Case 7: no free port -> error, no claude at all
 mkdir -p $tmp/no-port

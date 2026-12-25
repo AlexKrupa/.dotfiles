@@ -25,7 +25,7 @@ if [ "$repo_slug" = "_no-repo" ]; then
   echo "sessions.sh: not in a git repo or a workspace" >&2
   exit 1
 fi
-dir="$(watchd artifacts-root "$repo_slug")/mined"
+dir="$(kamaji artifacts-root "$repo_slug")/mined"
 state="$dir/state-sessions.tsv"
 pending="$dir/.state-sessions.pending.tsv"
 candidates_file="$dir/.candidates.jsonl"

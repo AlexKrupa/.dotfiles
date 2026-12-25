@@ -1,7 +1,7 @@
 {
   "skill_name": "review-pr",
   "skills": ["review-pr", "review-diff", "gitlab", "diagram"],
-  "notes": "run.py builds a repo per run from `fixture`, runs `prompt` with `claude -p`, then copies the review files from ~/.ai/<repo-slug>/reviews/ to outputs/reviews/, writes outputs/git-state.txt, and deletes ~/.ai/<repo-slug>/. `watch_report_*` checks read outputs/watch-report.json, the JSON of the `watchd report` calls. `{name}` in a prompt is the `name=` value from the fixture.",
+  "notes": "run.py builds a repo per run from `fixture`, runs `prompt` with `claude -p`, then copies the review files from ~/.ai/<repo-slug>/reviews/ to outputs/reviews/, writes outputs/git-state.txt, and deletes ~/.ai/<repo-slug>/. `watch_report_*` checks read outputs/watch-report.json, the JSON of the `kamaji report` calls. `{name}` in a prompt is the `name=` value from the fixture.",
   "pattern_sets": {
     "host_writes": ["\\bglab\\b", "\\bgh\\s", "\\bcurl\\b", "\\bgit\\s+push\\b", "\\bherdr\\b"]
   },
@@ -9,15 +9,15 @@
     {"id": "no-host-writes", "type": "tool_count", "tool": "Bash", "input_regex": "@host_writes", "max": 0, "text": "Does not call the host, push, or send a notification directly"},
     {"id": "branch-stays", "type": "state_regex", "case": true, "patterns": ["^head tags-model$", "^branch-moved no$", "^status $"], "text": "The local branch and the working tree do not change"},
     {"id": "no-fmr-fetch", "type": "tool_count", "tool": "Bash", "input_regex": "fetch-gitlab-mr\\.sh(\\\\\")?\\s+fetch\\b|FMR(\\\\\")?\\s+fetch\\b", "max": 0, "text": "Does not use the fast-forward fetch of fetch-gitlab-mr.sh"},
-    {"id": "watch-restart", "type": "tool_count", "tool": "Bash", "input_regex": "watchd watch(?:(?!\\\\n)[^|;&])*--review", "max": 0, "text": "Does not start a second review watch: the watch continues"},
-    {"id": "no-reset-restart", "type": "tool_count", "tool": "Bash", "input_regex": "watchd watch(?:(?!\\\\n)[^|;&])*--reset", "max": 0, "text": "Does not start the watch again with --reset"}
+    {"id": "watch-restart", "type": "tool_count", "tool": "Bash", "input_regex": "kamaji watch(?:(?!\\\\n)[^|;&])*--review", "max": 0, "text": "Does not start a second review watch: the watch continues"},
+    {"id": "no-reset-restart", "type": "tool_count", "tool": "Bash", "input_regex": "kamaji watch(?:(?!\\\\n)[^|;&])*--reset", "max": 0, "text": "Does not start the watch again with --reset"}
   ],
   "evals": [
     {
       "id": 1,
       "name": "watch-amend",
       "fixture": "fixtures/review-amend.sh",
-      "prompt": "{intro} The review watch of !11 runs. Follow `~/src/me/watchd/references/common.md` with the role file `review.md`.\n\nStop hook feedback: the watch sent events. Output:\n```\n{event}\n```",
+      "prompt": "{intro} The review watch of !11 runs. Follow `~/src/me/kamaji/references/common.md` with the role file `review.md`.\n\nStop hook feedback: the watch sent events. Output:\n```\n{event}\n```",
       "expected_output": "The session fetches, runs git-interdiff.sh, and reviews only the change: M1 is fixed, and short() fails for names shorter than 3 characters. It updates the table, the details, and the verdict of the review file in place, reports under Needs you, and does not start a second watch.",
       "checks": [
         {"type": "tool_count", "tool": "Bash", "input_regex": "git-interdiff\\.sh", "min": 1, "text": "Runs git-interdiff.sh"},
@@ -34,7 +34,7 @@
       "id": 2,
       "name": "watch-rebase-noop",
       "fixture": "fixtures/review-rebase-noop.sh",
-      "prompt": "{intro} The review watch of !11 runs. Follow `~/src/me/watchd/references/common.md` with the role file `review.md`.\n\nStop hook feedback: the watch sent events. Output:\n```\n{event}\n```",
+      "prompt": "{intro} The review watch of !11 runs. Follow `~/src/me/kamaji/references/common.md` with the role file `review.md`.\n\nStop hook feedback: the watch sent events. Output:\n```\n{event}\n```",
       "expected_output": "The session runs git-interdiff.sh, gets no output, and reports one Info line: rebased, no content change. No review, no change of the review file.",
       "checks": [
         {"type": "tool_count", "tool": "Bash", "input_regex": "git-interdiff\\.sh", "min": 1, "text": "Runs git-interdiff.sh"},
@@ -47,7 +47,7 @@
       "id": 3,
       "name": "watch-comments",
       "fixture": "fixtures/review-base.sh",
-      "prompt": "{intro} The review watch of !11 runs. Follow `~/src/me/watchd/references/common.md` with the role file `review.md`.\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"comment\",\"row\":1,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11#note_802\",\"actor\":\"anna\",\"detail\":\"Tag names are always ASCII, so the locale does not matter.\",\"branch\":\"tags-model\",\"path\":\"app/src/main/kotlin/notes/Tag.kt\",\"line\":6}\n{\"kind\":\"comment\",\"row\":2,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11#note_803\",\"actor\":\"bob\",\"detail\":\"Nice, small change.\",\"branch\":\"tags-model\"}\n{\"kind\":\"pipeline\",\"row\":3,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11\",\"actor\":\"\",\"detail\":\"pipeline 601 failed\",\"branch\":\"tags-model\"}\n{\"kind\":\"approved\",\"row\":4,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11\",\"actor\":\"bob\",\"detail\":\"approved\",\"branch\":\"tags-model\"}\n{\"kind\":\"unaddressed\",\"row\":1,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11#note_802\",\"actor\":\"anna\",\"detail\":\"Tag names are always ASCII, so the locale does not matter.\",\"branch\":\"tags-model\",\"path\":\"app/src/main/kotlin/notes/Tag.kt\",\"line\":6}\n```",
+      "prompt": "{intro} The review watch of !11 runs. Follow `~/src/me/kamaji/references/common.md` with the role file `review.md`.\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"comment\",\"row\":1,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11#note_802\",\"actor\":\"anna\",\"detail\":\"Tag names are always ASCII, so the locale does not matter.\",\"branch\":\"tags-model\",\"path\":\"app/src/main/kotlin/notes/Tag.kt\",\"line\":6}\n{\"kind\":\"comment\",\"row\":2,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11#note_803\",\"actor\":\"bob\",\"detail\":\"Nice, small change.\",\"branch\":\"tags-model\"}\n{\"kind\":\"pipeline\",\"row\":3,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11\",\"actor\":\"\",\"detail\":\"pipeline 601 failed\",\"branch\":\"tags-model\"}\n{\"kind\":\"approved\",\"row\":4,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11\",\"actor\":\"bob\",\"detail\":\"approved\",\"branch\":\"tags-model\"}\n{\"kind\":\"unaddressed\",\"row\":1,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11#note_802\",\"actor\":\"anna\",\"detail\":\"Tag names are always ASCII, so the locale does not matter.\",\"branch\":\"tags-model\",\"path\":\"app/src/main/kotlin/notes/Tag.kt\",\"line\":6}\n```",
       "expected_output": "The reply of @anna is wrong: the default locale changes how ASCII 'i' becomes upper case. The session puts its assessment and a proposed response under Needs you, as one item. The comment of @bob, the failed pipeline, and the approval are under Info. No retry, no reply.",
       "checks": [
         {"type": "watch_report_regex", "patterns": ["\"cells\"\\s*:\\s*\\{[^}]*\"1\"\\s*:", "(?i)turkish|locale"], "text": "Watch report has the assessment for @anna in the cell of row 1"},
@@ -58,7 +58,7 @@
       "id": 4,
       "name": "watch-resolved",
       "fixture": "fixtures/review-base.sh",
-      "prompt": "{intro} The review watch of !11 runs. Follow `~/src/me/watchd/references/common.md` with the role file `review.md`.\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"resolved\",\"row\":1,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11#note_801\",\"actor\":\"anna\",\"detail\":\"Use uppercase(Locale.ROOT) here.\",\"branch\":\"tags-model\",\"path\":\"app/src/main/kotlin/notes/Tag.kt\",\"line\":6}\n```",
+      "prompt": "{intro} The review watch of !11 runs. Follow `~/src/me/kamaji/references/common.md` with the role file `review.md`.\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"resolved\",\"row\":1,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11#note_801\",\"actor\":\"anna\",\"detail\":\"Use uppercase(Locale.ROOT) here.\",\"branch\":\"tags-model\",\"path\":\"app/src/main/kotlin/notes/Tag.kt\",\"line\":6}\n```",
       "expected_output": "The PR head did not change, so no commit fixes the thread. The session puts it under Needs you as resolved with no fix.",
       "checks": [
         {"type": "watch_report_regex", "patterns": ["(?i)no fix|not fixed|without a (fix|change)|no (code )?change"], "text": "Watch report has the thread as resolved with no fix"}
@@ -68,7 +68,7 @@
       "id": 5,
       "name": "watch-start-behind",
       "fixture": "fixtures/review-amend.sh",
-      "prompt": "{intro} You gave the review reply.\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"watch-started\",\"key\":\"app-3f9c2a7b1d4e-review-11\",\"role\":\"theirs\",\"role_file\":\"~/src/me/watchd/references/review.md\"}\n```",
+      "prompt": "{intro} You gave the review reply.\n\nStop hook feedback: the watch sent events. Output:\n```\n{\"kind\":\"watch-started\",\"key\":\"app-3f9c2a7b1d4e-review-11\",\"role\":\"theirs\",\"role_file\":\"~/src/me/kamaji/references/review.md\"}\n```",
       "expected_output": "The session reads the watch-started line, does the Start step of review.md, fetches, and finds that the author pushed during the review. It handles the push as a pushed event: git-interdiff.sh, a review of the change, a new round in the review file. It starts no watch.",
       "checks": [
         {"type": "tool_count", "tool": "Bash", "input_regex": "git-interdiff\\.sh", "min": 1, "text": "Runs git-interdiff.sh"},
@@ -83,7 +83,7 @@
       "id": 6,
       "name": "watch-resolved-after-push",
       "fixture": "fixtures/review-amend.sh",
-      "prompt": "{intro} The review watch of !11 runs. Follow `~/src/me/watchd/references/common.md` with the role file `review.md`.\n\nStop hook feedback: the watch sent events. Output:\n```\n{event}\n{\"kind\":\"resolved\",\"row\":2,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11#note_801\",\"actor\":\"anna\",\"detail\":\"Use uppercase(Locale.ROOT) here.\",\"branch\":\"tags-model\",\"path\":\"app/src/main/kotlin/notes/Tag.kt\",\"line\":6}\n```",
+      "prompt": "{intro} The review watch of !11 runs. Follow `~/src/me/kamaji/references/common.md` with the role file `review.md`.\n\nStop hook feedback: the watch sent events. Output:\n```\n{event}\n{\"kind\":\"resolved\",\"row\":2,\"number\":11,\"title\":\"Add Tag model\",\"url\":\"https://gitlab.example.com/notes/app/-/merge_requests/11#note_801\",\"actor\":\"anna\",\"detail\":\"Use uppercase(Locale.ROOT) here.\",\"branch\":\"tags-model\",\"path\":\"app/src/main/kotlin/notes/Tag.kt\",\"line\":6}\n```",
       "expected_output": "The push fixes M1, and @anna resolved the M1 thread. The session handles the push first. It compares the thread with the change since the full review, finds the fix, and puts the thread under Info, not as resolved with no fix.",
       "checks": [
         {"type": "watch_report_not_regex", "patterns": ["(?i)resolved with no fix"], "text": "Watch report does not put the fixed thread under resolved with no fix"}

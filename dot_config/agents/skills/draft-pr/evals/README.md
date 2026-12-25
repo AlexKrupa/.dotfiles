@@ -34,9 +34,9 @@ Use Opus with `--effort medium`, the usual setup for PR work.
 setup, track, sync, restack, squash). They have no `repo_unchanged` check. Their `state_*` checks
 test the branch state.
 
-The `watch-*` evals test the `mine` watch rules of `~/src/me/watchd/references/author.md` and the
-skill `fix-pr`. The agent finds the skill with `watchd config get roles.mine.skill`, so
-`~/.config/watchd/config.toml` must have `fix-pr` there. Each prompt has the output of one watch
+The `watch-*` evals test the `mine` watch rules of `~/src/me/kamaji/references/author.md` and the
+skill `fix-pr`. The agent finds the skill with `kamaji config get roles.mine.skill`, so
+`~/.config/kamaji/config.toml` must have `fix-pr` there. Each prompt has the output of one watch
 result. Each fixture has a forge file with fake commands in `<repo>.host/`. They have
 `"common": false`, because they write no PR file. `watch-lint` and `watch-obvious-fix` change the
 fixture repo on purpose.

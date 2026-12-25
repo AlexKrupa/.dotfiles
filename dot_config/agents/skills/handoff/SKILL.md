@@ -55,7 +55,7 @@ Input: the skill arguments are optional free text.
 
 5. Report the result, then end the turn. Do not call more tools.
    - Exit `0`: "This session clears after this turn and continues from the file. Do not type in this
-     pane until the prompt shows." If the clear or the prompt fails, watchd sends a
+     pane until the prompt shows." If the clear or the prompt fails, kamaji sends a
      notification with the error and the file of the prompt.
      The last line of the reply is `` 📄 Handoff: `<path>` ``.
    - Exit `4` (not in a multiplexer): tell the user to clear the session, then send the line that

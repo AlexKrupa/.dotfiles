@@ -9,7 +9,7 @@ disable-model-invocation: true
 allowed-tools:
   - Bash(~/.config/agents/bin/review-report-path.sh *)
   - Bash(~/.config/agents/bin/git-interdiff.sh *)
-  - Bash(watchd *)
+  - Bash(kamaji *)
 ---
 
 # review-pr
@@ -54,7 +54,7 @@ with one line. Ask the forge skill for this data:
    `origin/main`). Get `reviewed_head` with `git rev-parse HEAD`. If the session working directory
    is not `clone`, start each later Bash command with `cd <clone> &&`. Also give file tools absolute
    paths below `clone`. If the PR author is not the user of the session, and no line of
-   `watchd config get bots.authors` is in the author name, run `watchd role theirs` in `clone`. The
+   `kamaji config get bots.authors` is in the author name, run `kamaji role theirs` in `clone`. The
    daemon starts the watch of the PR from this role.
 4. Get the review file path with the `pr-<number>` prefix (see "Review file"). Use `review-diff`
    with `target_ref` as the parent override, and tell it to write the review file to that path. Do
@@ -112,7 +112,7 @@ the base review file:
 
 ## Review watch
 
-The watch rules for the PR after the review (`review.md` of watchd) take four items from this
+The watch rules for the PR after the review (`review.md` of kamaji) take four items from this
 skill:
 
 - The PR head of the review: `reviewed_head` from workflow step 3.

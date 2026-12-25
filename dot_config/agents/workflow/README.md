@@ -1,17 +1,17 @@
 # Workflow
 
 `workflow.md` is the method: the sizes, the pipeline from the spec to the PR draft, and the other
-rules that all adapters share. watchd tells the agent how to follow the config, in its
+rules that all adapters share. kamaji tells the agent how to follow the config, in its
 `references/workflow.md`. Each folder here is an adapter for one set of workflow skills:
 
 - `ak`: the own skills in `../skills/workflow/`.
 - `superpowers`: https://github.com/obra/superpowers, the Claude Code plugin.
 - `mattpocock`: https://github.com/mattpocock/skills
 
-The config of watchd selects the adapter: `workflow.instructions` is the path of the `rules.md` of
+The config of kamaji selects the adapter: `workflow.instructions` is the path of the `rules.md` of
 one folder, and `[phases.<phase>]` has the skill of each phase. The README of each folder has the
-full config block. Put it in the user config `~/.config/watchd/config.toml` for all repos. To use
-another adapter in one repo, put its block in the `.watchd.toml` of the main worktree.
+full config block. Put it in the user config `~/.config/kamaji/config.toml` for all repos. To use
+another adapter in one repo, put its block in the `.kamaji.toml` of the main worktree.
 
 The skills and hooks of an adapter that you do not use can still affect a session. Turn them off in
 the harness. In Claude Code, disable the plugin in `enabledPlugins`, or set `user-invocable-only` in
@@ -26,8 +26,8 @@ Each adapter folder has the same file names:
 | `execution.md`     | the main session: plan handoff, execution skill of a chain subagent, end of execution, plan workspace, open findings | yes      |
 | `open-findings.sh` | the main session, for the review subagent                                                                            | no       |
 
-The `[skills]` table of the watchd config can map each skill to a wrapper, for example
-`my-pr = "team-pr"`. `watchd config get phases.<phase>` prints the skill that runs for a phase.
+The `[skills]` table of the kamaji config can map each skill to a wrapper, for example
+`my-pr = "team-pr"`. `kamaji config get phases.<phase>` prints the skill that runs for a phase.
 
 If the skills of an adapter have their own review and finish, the adapter turns them off. The skills
 of `review` and `pr-draft` stay the only review and PR steps.
@@ -38,7 +38,7 @@ workspace. `open-findings.test.sh` checks the scripts.
 ## Terms
 
 The kinds and the phases are those of the config in [ak/README.md](ak/README.md). The other terms,
-for example `kind`, `phase`, and `ownership`, are in the glossary of watchd.
+for example `kind`, `phase`, and `ownership`, are in the glossary of kamaji.
 
 | Term                           | Definition                                                                                                                                                         |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

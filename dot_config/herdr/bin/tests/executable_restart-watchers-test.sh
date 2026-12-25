@@ -13,7 +13,7 @@ check() { # check <name> <expected> <actual>
   fi
 }
 
-# The fake watcher has a child process, like the `watchd follow` coprocess of a real watcher.
+# The fake watcher has a child process, like the `kamaji follow` coprocess of a real watcher.
 plugin() { # plugin <name>
   mkdir -p "$tmp/$1"
   cat >"$tmp/$1/watch.sh" <<EOF

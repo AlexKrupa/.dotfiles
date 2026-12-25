@@ -6,8 +6,8 @@
 # - Commits: the id in each message, and in each line that the chain adds to its base. Lines from
 #   the base and the author and committer data stay. Branches above the chain get a restack.
 # - Multiplexer: a label with the placeholder id, of a workspace that has a worktree of a branch.
-# - --title: after the turn of the calling agent session, `watchd submit-after-turn` submits the
-#   action "rename [<ticket-id>] <title>" in its pane. Outside a multiplexer, or if watchd refuses
+# - --title: after the turn of the calling agent session, `kamaji submit-after-turn` submits the
+#   action "rename [<ticket-id>] <title>" in its pane. Outside a multiplexer, or if kamaji refuses
 #   it, the script prints the action.
 # - Worktree directories: the names do not change. The calling agent session runs in one of them.
 # A branch with an upstream stops the script before it changes anything, with a "pushed:" line
@@ -226,7 +226,7 @@ fi
 
 if [[ -n $title ]]; then
   action="rename [$ticket] $title"
-  if $in_mux && watchd submit-after-turn "$pane" "$action" </dev/null; then
+  if $in_mux && kamaji submit-after-turn "$pane" "$action" </dev/null; then
     echo "session: queued $action"
   else
     echo "session: manual $action"

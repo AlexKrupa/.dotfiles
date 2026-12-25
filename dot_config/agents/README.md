@@ -8,7 +8,7 @@ After a sync, a change to these files changes the live behavior of Claude Code.
 Start `integrations/claude-code/install.sh` to create the symlinks and install the plugins, or to do
 it again. You can start it again with no risk. If an integration file, the set of skill folders, the
 plugin entries of `~/.claude/settings.json`, the `local-pins` marketplace, or the `main` commit of
-the watchd clone changes, `chezmoi apply` runs each `integrations/*/install.sh`. For each entry, the
+the kamaji clone changes, `chezmoi apply` runs each `integrations/*/install.sh`. For each entry, the
 script shows one of these statuses:
 
 - `linked`: the link is already correct.
@@ -27,9 +27,9 @@ After you add or rename a skill, start the script again.
 Claude Code trusts `~/.herdr/worktrees`, the worktrees of `/work`, after you run `claude` in that
 folder one time and accept the prompt.
 
-At the end, the script runs `integrations/claude-code/install.sh` of the watchd clone,
-`~/src/me/watchd`. It links the skills of watchd and installs the `watchd` plugin. See "Install" and
-"Claude Code plugin" of the [watchd README](https://github.com/AlexKrupa/watchd#install). Each
+At the end, the script runs `integrations/claude-code/install.sh` of the kamaji clone,
+`~/src/me/kamaji`. It links the skills of kamaji and installs the `kamaji` plugin. See "Install" and
+"Claude Code plugin" of the [kamaji README](https://github.com/AlexKrupa/kamaji#install). Each
 installer sources the `install-lib.sh` next to it. The exit code is 1 if one of them failed.
 
 The script makes these links:
@@ -48,7 +48,7 @@ uninstalls it and installs it again, one time. It removes no other plugin. A cha
 applies at the next session start after the next run of the script.
 
 The `superpowers` plugin of the workflow adapter with the same name is off for all repos. To use the
-adapter in a repo, put the config block of `workflow/superpowers/README.md` in its `.watchd.toml`,
+adapter in a repo, put the config block of `workflow/superpowers/README.md` in its `.kamaji.toml`,
 and run `claude plugin enable superpowers@local-pins --scope local` there. This has no effect in a
 `nono` sandbox: the launcher passes `~/.claude/settings.json` with `--settings`, which wins over the
 settings of the repo.
@@ -76,21 +76,21 @@ global copies of the skills of a set.
 
 The core is `instructions-agents.md`, `skills/`, `workflow/`, `references/`, `bin/`, and
 `install-skills.sh`. It has no agent-specific text, except the evals and `mine-claude-sessions`. A
-new agent is one new folder in `integrations/` and one in `integrations/` of watchd.
+new agent is one new folder in `integrations/` and one in `integrations/` of kamaji.
 
-[watchd](https://github.com/AlexKrupa/watchd) has its own repo. chezmoi clones it to
-`~/src/me/watchd`. If `main` of the clone has a new commit, `chezmoi apply` builds and installs
-watchd again. Only `--refresh-externals` pulls the clone, and `chezmoi-update-all` uses it. Change
-watchd with git commits in the clone, not with `chezmoi re-add`.
+[kamaji](https://github.com/AlexKrupa/kamaji) has its own repo. chezmoi clones it to
+`~/src/me/kamaji`. If `main` of the clone has a new commit, `chezmoi apply` builds and installs
+kamaji again. Only `--refresh-externals` pulls the clone, and `chezmoi-update-all` uses it. Change
+kamaji with git commits in the clone, not with `chezmoi re-add`.
 
-watchd depends on no file of the dotfiles. The dotfiles use only the program `watchd`, its
+kamaji depends on no file of the dotfiles. The dotfiles use only the program `kamaji`, its
 configuration, and the folders `integrations/` and `references/` of the clone. They use no script,
-library, or skill of the clone by its path. Only the installer does. `watchd-boundary.test.sh` here
-and `standalone.test.sh` of watchd test the two directions.
+library, or skill of the clone by its path. Only the installer does. `kamaji-boundary.test.sh` here
+and `standalone.test.sh` of kamaji test the two directions.
 
 - `integrations/claude-code/` - the Claude Code integration: the installer `install.sh` and
   `CLAUDE.md`, the Claude notes for the skills.
-- `integrations/<agent>/agent.sh` of watchd - the runtime adapter. It is the only place with the
+- `integrations/<agent>/agent.sh` of kamaji - the runtime adapter. It is the only place with the
   commands and flags of an agent, except the sandbox start command `start-*` next to it and the
   daemon.
 - `skills/<name>/SKILL.md` - one skill for each folder. If only one skill uses a script, the script
@@ -100,7 +100,7 @@ and `standalone.test.sh` of watchd test the two directions.
 - `workflow/` - how the agent works. `workflow.md` is the method: the sizes, the pipeline from the
   spec to the PR draft, the subagents, and the review. Each adapter folder connects one set of
   workflow skills. See [workflow/README.md](workflow/README.md), which also has the terms.
-- watchd has its own `skills/`. Claude Code finds skills only at one level, so a skill name must be
+- kamaji has its own `skills/`. Claude Code finds skills only at one level, so a skill name must be
   unique across all skill folders.
 - `skills/<name>/evals/` - the regression evals of a skill. You start them with headless
   `claude -p`. Each has a `README.md`.
@@ -114,26 +114,26 @@ and `standalone.test.sh` of watchd test the two directions.
   hook use it.
 - `bin/mux.sh` - the pane operations of herdr and Rex. It runs `mux/herdr.sh` in herdr and
   `mux/rex.sh` in Rex. A script that works in both calls `mux.sh` and does not read `HERDR_*` or
-  `REX_*`. watchd has its own `mux.sh` with the agent and worktree operations.
+  `REX_*`. kamaji has its own `mux.sh` with the agent and worktree operations.
 - `bin/git-*.sh` - the git scripts: the diff context, the fold of fixes, the squash, the comparison
   of two PR versions, and the sync of a stack. The skills `git-fixup` and `fix-pr`, and the review
   skills use them.
 - `bin/fetch-gitlab-mr.sh` and `bin/gitlab-pipeline.sh` - the GitLab scripts of the skill `gitlab`.
 - `bin/git-lib.sh` and `bin/gitlab-lib.sh` - the functions that these scripts share. The scripts
-  source them. watchd has its own `git-lib.sh`.
+  source them. kamaji has its own `git-lib.sh`.
 - `skills/fix-pr/` - how an agent fixes, restacks, and pushes its open PRs. `roles.mine.skill` of
-  `~/.config/watchd/config.toml` has its name, and the `mine` watch uses it.
-- `~/src/me/watchd` - the clone of watchd: the program `watchd`, and the scripts and skills that it
+  `~/.config/kamaji/config.toml` has its name, and the `mine` watch uses it.
+- `~/src/me/kamaji` - the clone of kamaji: the program `kamaji`, and the scripts and skills that it
   uses.
-  - `build.sh` builds the program and installs it to `~/.local/bin/watchd`.
+  - `build.sh` builds the program and installs it to `~/.local/bin/kamaji`.
   - `references/workflow.md` tells an agent how to follow the kinds and the phases of
-    `~/.config/watchd/config.toml`. `instructions-agents.md` and the first prompt of `/work` tell
+    `~/.config/kamaji/config.toml`. `instructions-agents.md` and the first prompt of `/work` tell
     the agent to read it. The agent then reads the `rules.md` at the path in
     `workflow.instructions`, and that file links to `workflow/workflow.md`.
-  - `watchd repo-name [<folder>]` prints the name of a git repo. The fish configuration, the evals,
+  - `kamaji repo-name [<folder>]` prints the name of a git repo. The fish configuration, the evals,
     and the skills that need git use it.
-  - `watchd artifacts-root [<repo-name>]` prints the artifact folder of a repo, `~/.ai/<repo-name>`
-    by default. The key `artifacts.root` of the watchd config sets it.
+  - `kamaji artifacts-root [<repo-name>]` prints the artifact folder of a repo, `~/.ai/<repo-name>`
+    by default. The key `artifacts.root` of the kamaji config sets it.
 - `references/` - the rules that two or more skills read by absolute path
   (`~/.config/agents/references/...`). The installers do not make symlinks for them.
 - `evals/` - the shared eval code: `harness.py` (run, isolation, timing, common checks),
@@ -145,8 +145,8 @@ and `standalone.test.sh` of watchd test the two directions.
 
 ## Scripts
 
-The skills call the scripts in `bin/` and `skills/<name>/`. The skills of watchd call the scripts of
-watchd, with the same rules. Because persons do not start these scripts, the scripts have no
+The skills call the scripts in `bin/` and `skills/<name>/`. The skills of kamaji call the scripts of
+kamaji, with the same rules. Because persons do not start these scripts, the scripts have no
 `--help`, no prompts, and no color.
 
 - The header comment is the interface. It contains the `# Usage:` lines, the function of the script,
@@ -158,11 +158,11 @@ watchd, with the same rules. Because persons do not start these scripts, the scr
   lines. Records are JSON, with one object on each line. `mux.sh` prints TSV records.
 - The exit codes are 0 and 1. If a skill must act on a different code, use a code from the shared
   list: 2 not found, 3 ambiguous, 4 missing dependency, auth, or multiplexer, 5 network, 6 timeout.
-  These scripts give some codes a different meaning (for `watchd`, see the
-  [watchd README](https://github.com/AlexKrupa/watchd#development)):
+  These scripts give some codes a different meaning (for `kamaji`, see the
+  [kamaji README](https://github.com/AlexKrupa/kamaji#development)):
   - `skills/draft-ticket/ticket-id-rename.sh`: 2 the branches are pushed, 3 the restack failed.
-  - `integrations/claude-code/start-claude` of watchd: 2 bad arguments.
-  - `integrations/claude-code/agent.sh` of watchd: 2 usage error, 3 the agent has no such action.
+  - `integrations/claude-code/start-claude` of kamaji: 2 bad arguments.
+  - `integrations/claude-code/agent.sh` of kamaji: 2 usage error, 3 the agent has no such action.
   - `install-skills.sh`: 2 no agent name, an unknown set, or not in a main worktree.
 - Before a script rewrites commits, it saves a backup ref. If a conflict or a failure occurs, the
   script resets to the backup and does not leave a partial rebase.
@@ -170,15 +170,15 @@ watchd, with the same rules. Because persons do not start these scripts, the scr
 ## Tests
 
 The scripts need bash 5 or later, for example Homebrew bash. They do not support the macOS
-`/bin/bash` 3.2. Exception: `start-claude` and the multiplexer scripts of watchd use `/bin/bash`
+`/bin/bash` 3.2. Exception: `start-claude` and the multiplexer scripts of kamaji use `/bin/bash`
 3.2, because the nono policy of `start-claude` passes no `PATH`.
 
 - The test file of a script is `<script>.test.sh`, in the same folder. Start it with `bash <file>`.
 - After a change, do only the tests of the changed scripts. Use the default bash.
-- `watchd-boundary.test.sh` has no script. It searches the live files for a path into the clone of
-  watchd, so start it after you add a call to watchd.
+- `kamaji-boundary.test.sh` has no script. It searches the live files for a path into the clone of
+  kamaji, so start it after you add a call to kamaji.
 - Each test file uses its own temporary folder. Start independent test files at the same time.
-- The tests of watchd are in its [README](https://github.com/AlexKrupa/watchd#development).
+- The tests of kamaji are in its [README](https://github.com/AlexKrupa/kamaji#development).
 
 ## Editing conventions
 

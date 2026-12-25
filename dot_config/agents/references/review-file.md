@@ -16,17 +16,17 @@ write.
 
 | Id  | Status     | Finding                                 | Where                      |
 | --- | ---------- | --------------------------------------- | -------------------------- |
-| H1  | 👀 open    | "Stop watch" leaves the review watch on | `watchd/src/server.rs:135` |
-| M1  | ✅ fixed   | No test for the takeover rule           | `watchd/src/start.rs:29`   |
-| M2  | 👀 open    | Key rule exists in two places           | `watchd/src/key.rs:64`     |
-| L1  | 💤 skipped | Unreachable `Role::Hub` arm             | `watchd/src/start.rs:55`   |
-| L2  | 👀 open    | Vague name `flags`                      | `watchd/src/work.rs:12`    |
+| H1  | 👀 open    | "Stop watch" leaves the review watch on | `kamaji/src/server.rs:135` |
+| M1  | ✅ fixed   | No test for the takeover rule           | `kamaji/src/start.rs:29`   |
+| M2  | 👀 open    | Key rule exists in two places           | `kamaji/src/key.rs:64`     |
+| L1  | 💤 skipped | Unreachable `Role::Hub` arm             | `kamaji/src/start.rs:55`   |
+| L2  | 👀 open    | Vague name `flags`                      | `kamaji/src/work.rs:12`    |
 
 ## Details
 
 ### H1 - "Stop watch" leaves the review watch on
 
-`watchd/src/server.rs:135`
+`kamaji/src/server.rs:135`
 
 You say "stop watch" in a review worktree. The command reports success, but the review watch keeps
 running. `unwatch` looks only for an author watch.
@@ -42,7 +42,7 @@ running. `unwatch` looks only for an author watch.
 
 ### M2 - Key rule exists in two places
 
-`watchd/src/key.rs:64`
+`kamaji/src/key.rs:64`
 
 `key.rs` and `store.rs:18` both build the review key. A change to one of them gives a watch that
 `unwatch` cannot find.
@@ -51,22 +51,22 @@ running. `unwatch` looks only for an author watch.
 
 ### L1 - Unreachable `Role::Hub` arm
 
-`watchd/src/start.rs:55`
+`kamaji/src/start.rs:55`
 
 **Skipped:** the match needs the arm to be exhaustive.
 
 ## High-impact changes
 
-1. `watchd/src/store.rs:40` - The watch key gets the PR number.
+1. `kamaji/src/store.rs:40` - The watch key gets the PR number.
 
    **Impact:** the daemon cannot read the keys that are on disk (`store.rs:52`). See `H1`.
 
-   **Alternative:** a version field, as in `watchd/src/events.rs:12`. It keeps the old keys.
+   **Alternative:** a version field, as in `kamaji/src/events.rs:12`. It keeps the old keys.
 
 ## Review guide
 
-1. `watchd/src/server.rs` - `H1`
-2. `watchd/src/worktrees.rs`
+1. `kamaji/src/server.rs` - `H1`
+2. `kamaji/src/worktrees.rs`
 
 ## Existing problems
 

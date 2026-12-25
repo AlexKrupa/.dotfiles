@@ -1,4 +1,4 @@
-# The watch state of a workspace, from the tokens that the herdr plugin `watchd` reports:
+# The watch state of a workspace, from the tokens that the herdr plugin `kamaji` reports:
 # watch_role, watch_phase, watch_status, watch_stack, watch_conflict, and watch_kind.
 #
 #   in:  the tokens object of a workspace

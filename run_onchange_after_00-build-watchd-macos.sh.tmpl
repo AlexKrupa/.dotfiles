@@ -1,9 +1,0 @@
-{{- $repository := joinPath .chezmoi.homeDir "src/me/watchd" -}}
-#!/bin/sh
-# The program compiles its own folder into itself, so the build runs in the clone.
-# watchd commit: {{ if stat (joinPath $repository ".git") }}{{ output "git" "-C" $repository "rev-parse" "main" | trim }}{{ else }}not cloned yet{{ end }}
-if ! command -v cargo >/dev/null; then
-  echo "watchd: cargo not on PATH. Run ~/.brew.sh, then chezmoi apply" >&2
-  exit 1
-fi
-exec "$HOME/src/me/watchd/build.sh"

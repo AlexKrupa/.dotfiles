@@ -1,13 +1,13 @@
-{{- $repository := joinPath .chezmoi.homeDir "src/me/watchd" -}}
+{{- $repository := joinPath .chezmoi.homeDir "src/me/kamaji" -}}
 #!/bin/sh
 # source hash: {{ output "sh" "-c" "cd \"$1\" && find dot_config/herdr/plugins/labels dot_config/herdr/plugins/caffeinate dot_config/herdr/bin/executable_restart-watchers.sh -type f -not -path '*/tests/*' | sort | xargs shasum | shasum" "sh" .chezmoi.sourceDir }}
-# watchd commit: {{ if stat (joinPath $repository ".git") }}{{ output "git" "-C" $repository "rev-parse" "main" | trim }}{{ else }}not cloned yet{{ end }}
+# kamaji commit: {{ if stat (joinPath $repository ".git") }}{{ output "git" "-C" $repository "rev-parse" "main" | trim }}{{ else }}not cloned yet{{ end }}
 plugins=$HOME/.config/herdr/plugins
-watchd_plugin=$HOME/src/me/watchd/integrations/herdr
+kamaji_plugin=$HOME/src/me/kamaji/integrations/herdr
 # A watcher of a different plugin folder holds the lock, so the watcher of the clone cannot start.
-lock=${XDG_STATE_HOME:-$HOME/.local/state}/herdr-watchd/watch.lock
+lock=${XDG_STATE_HOME:-$HOME/.local/state}/herdr-kamaji/watch.lock
 running=$(pgrep -fl "$lock" | sed -n 's|.* \(/.*\)/watch.sh watch$|\1|p')
-if [ -n "$running" ] && [ "$running" != "$watchd_plugin" ]; then
+if [ -n "$running" ] && [ "$running" != "$kamaji_plugin" ]; then
   old="$running/watch.sh watch"
   pids=$(pgrep -f "$old")
   pkill -P "$(echo $pids | tr ' ' ',')"
@@ -17,6 +17,6 @@ if [ -n "$running" ] && [ "$running" != "$watchd_plugin" ]; then
     sleep 0.1
     tries=$((tries + 1))
   done
-  "$watchd_plugin/watch.sh" ensure
+  "$kamaji_plugin/watch.sh" ensure
 fi
-exec "$HOME/.config/herdr/bin/restart-watchers.sh" "$watchd_plugin" "$plugins/labels" "$plugins/caffeinate"
+exec "$HOME/.config/herdr/bin/restart-watchers.sh" "$kamaji_plugin" "$plugins/labels" "$plugins/caffeinate"

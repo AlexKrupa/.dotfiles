@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End to end: a watch start and a watch end change the glyphs of the workspace, also after a
-# restart of the herdr server. Runs its own herdr server, a test build of watchd with the fake
-# forge, and the follower of the `watchd` plugin and the watcher of the labels plugin. Touches no
+# restart of the herdr server. Runs its own herdr server, a test build of kamaji with the fake
+# forge, and the follower of the `kamaji` plugin and the watcher of the labels plugin. Touches no
 # real state.
 #
 # Needs herdr, cargo, and git. Takes about 15 seconds after the first build.
@@ -10,10 +10,10 @@ set -m # Each background job gets its own process group, so that the cleanup sto
 
 cd "$(dirname "$0")" || exit 1
 labels=$(cd .. && pwd)
-crate=$HOME/src/me/watchd
+crate=$HOME/src/me/kamaji
 watch_plugin=$crate/integrations/herdr
 cargo build -q --features test-support --manifest-path "$crate/Cargo.toml" || exit 1
-watchd=$crate/target/debug/watchd
+kamaji=$crate/target/debug/kamaji
 
 # A short path: a Unix socket path has a limit of 104 bytes on macOS.
 tmp=$(cd "$(mktemp -d /tmp/herdr-e2e.XXXX)" && pwd -P) || exit 1
@@ -46,13 +46,13 @@ server() { # server start|stop
 cleanup() {
   local pid
   for pid in "${jobs_started[@]}"; do kill -- "-$pid" 2>/dev/null; done
-  [ -s "$tmp/state/watchd/daemon.pid" ] && kill "$(cat "$tmp/state/watchd/daemon.pid")" 2>/dev/null
+  [ -s "$tmp/state/kamaji/daemon.pid" ] && kill "$(cat "$tmp/state/kamaji/daemon.pid")" 2>/dev/null
   server stop
   rm -rf "$tmp"
 }
 trap cleanup EXIT
 
-# The daemon checks the network with nc and pmset. These fakes are for the watchd clients only:
+# The daemon checks the network with nc and pmset. These fakes are for the kamaji clients only:
 # the labels watcher needs the real nc.
 mkdir -p "$tmp/bin" "$tmp/events" "$tmp/labels"
 printf '#!/bin/sh\nexit 0\n' >"$tmp/bin/nc"
@@ -66,12 +66,12 @@ git -C "$tmp/app" remote add origin https://gitlab.example.com/group/app.git
 echo '{"theirs": "R", "watching": "w", "stopped": "x", "done": "d"}' \
   >"$tmp/glyphs.json"
 
-# client <watchd argument>...: a watchd client in the workspace. The first client starts the
+# client <kamaji argument>...: a kamaji client in the workspace. The first client starts the
 # daemon, with a grace period of 1 second after the end of a session.
 client() {
   (cd "$tmp/app" && env -u HERDR_SOCKET_PATH PATH="$tmp/bin:$PATH" XDG_STATE_HOME="$tmp/state" \
-    WATCHD_FAKE_FORGE="$tmp/events" WATCHD_TICK=1 WATCH_CLIENT_TICK=1 WATCHD_GRACE_SECONDS=1 \
-    HERDR_WORKSPACE_ID="$workspace" "$watchd" "$@")
+    KAMAJI_FAKE_FORGE="$tmp/events" KAMAJI_TICK=1 WATCH_CLIENT_TICK=1 KAMAJI_GRACE_SECONDS=1 \
+    HERDR_WORKSPACE_ID="$workspace" "$kamaji" "$@")
 }
 
 # session <id>: a watch of session <id> and its waiter. The harness process is a background job,
@@ -115,10 +115,10 @@ server start
 workspace=$(HERDR_SOCKET_PATH=$socket herdr workspace create --cwd "$tmp/app" \
   | jq -r .result.root_pane.workspace_id)
 
-# The first client starts the daemon with the fake forge, before the `watchd` plugin can.
+# The first client starts the daemon with the fake forge, before the `kamaji` plugin can.
 client role theirs
 
-start env HERDR_SOCKET_PATH="$socket" XDG_STATE_HOME="$tmp/state" WATCHD="$watchd" \
+start env HERDR_SOCKET_PATH="$socket" XDG_STATE_HOME="$tmp/state" KAMAJI="$kamaji" \
   "$watch_plugin/watch.sh" watch
 
 check "a review with no watch has no phase" "R" "$(wait_glyphs "R")"

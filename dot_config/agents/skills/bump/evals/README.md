@@ -10,7 +10,7 @@ the transcript with fixed checks.
 - `fixtures/*.sh` - one repo builder per eval. The header comment lists what the eval tests. The
   fixture also writes the fake PR, pipeline, failed jobs, and job log to `<repo>.host/`.
 - `shims/glab` - `run.py` puts it on PATH. It answers from `<repo>.host/` and logs each call to
-  `<repo>.host/calls.log`. A GraphQL call fails with exit 1. It comes only from `watchd check`.
+  `<repo>.host/calls.log`. A GraphQL call fails with exit 1. It comes only from `kamaji check`.
 - `run.py` - builds the repos, runs `claude -p`, writes `outputs/glab-calls.log` and
   `outputs/git-state.txt`, and grades. With a temp `XDG_STATE_HOME`, the runs do not use the real
   daemon.

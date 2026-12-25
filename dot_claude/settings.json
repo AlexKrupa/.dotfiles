@@ -18,7 +18,7 @@
   },
   "permissions": {
     "allow": [
-      "Bash(watchd repo-name)",
+      "Bash(kamaji repo-name)",
       "Bash(~/.config/agents/bin/ai-workspace.sh)",
       "Bash(./gradlew *)",
       "Bash(brew list:*)",
@@ -54,7 +54,7 @@
       "Bash(rg *)",
       "Bash(tail *)",
       "Bash(unzip * ~/.gradle/caches/*)",
-      "Bash(watchd config get *)",
+      "Bash(kamaji config get *)",
       "Bash(wc *)",
       "Bash(which *)",
       "Read(~/.ai/**)",
@@ -234,7 +234,7 @@
     "typescript-lsp@claude-plugins-official": false,
     "kotlin-lsp-android@kotlin-lsp-android": true,
     "prismantis@local-pins": true,
-    "watchd@agents": true
+    "kamaji@agents": true
   },
   "extraKnownMarketplaces": {
     "simple-english": {
@@ -258,7 +258,7 @@
     "agents": {
       "source": {
         "source": "directory",
-        "path": "/Users/alexkrupa/src/me/watchd/integrations"
+        "path": "/Users/alexkrupa/src/me/kamaji/integrations"
       }
     },
     "kotlin-lsp-android": {

@@ -181,15 +181,15 @@ esac
 EOF
 chmod +x "$tmp/bin/herdr"
 
-# Fake watchd: logs its arguments. MOCK_FAIL is its error.
-cat >"$tmp/bin/watchd" <<'EOF'
+# Fake kamaji: logs its arguments. MOCK_FAIL is its error.
+cat >"$tmp/bin/kamaji" <<'EOF'
 #!/bin/sh
-if [ -n "${MOCK_FAIL:-}" ]; then echo "watchd: $MOCK_FAIL" >&2; exit 1; fi
-printf 'watchd'  >>"$MOCK_LOG"
+if [ -n "${MOCK_FAIL:-}" ]; then echo "kamaji: $MOCK_FAIL" >&2; exit 1; fi
+printf 'kamaji'  >>"$MOCK_LOG"
 printf ' [%s]' "$@" >>"$MOCK_LOG"
 echo >>"$MOCK_LOG"
 EOF
-chmod +x "$tmp/bin/watchd"
+chmod +x "$tmp/bin/kamaji"
 
 feat_repo herdr
 (cd "$repo" && PATH="$tmp/bin:$PATH" MOCK_LOG="$tmp/herdr.log" HERDR_ENV=1 \
@@ -198,16 +198,16 @@ check "herdr: exit 0" 0 "$code"
 check "herdr: workspace renamed" "herdr workspace rename w9 AB-17/feat" \
   "$(grep '^herdr workspace rename' "$tmp/herdr.log")"
 check "herdr: session renamed after the turn" \
-  "watchd [submit-after-turn] [w9:p1] [rename [AB-17] Add \`f\` for \$HOME]" \
-  "$(grep '^watchd' "$tmp/herdr.log")"
+  "kamaji [submit-after-turn] [w9:p1] [rename [AB-17] Add \`f\` for \$HOME]" \
+  "$(grep '^kamaji' "$tmp/herdr.log")"
 check "herdr: report" "session: queued rename [AB-17] Add \`f\` for \$HOME" \
   "$(grep '^session:' "$tmp/out")"
 
-feat_repo watchd-fails
+feat_repo kamaji-fails
 (cd "$repo" && PATH="$tmp/bin:$PATH" MOCK_LOG="$tmp/herdr.log" HERDR_ENV=1 MOCK_FAIL='no agent' \
   "$script" AB-0 AB-17 --title 'Add f') >"$tmp/out" 2>"$tmp/err"; code=$?
-check "watchd fails: exit 0" 0 "$code"
-check "watchd fails: report" "session: manual rename [AB-17] Add f" "$(grep '^session:' "$tmp/out")"
+check "kamaji fails: exit 0" 0 "$code"
+check "kamaji fails: report" "session: manual rename [AB-17] Add f" "$(grep '^session:' "$tmp/out")"
 
 feat_repo no-herdr
 run AB-0 AB-17 --title 'Add f'

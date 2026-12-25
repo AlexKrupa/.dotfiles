@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Usage: ticket-path.sh <title>
 # Prints the absolute path of the ticket file, <artifacts>/tickets/<date>-<title-slug>.md, and
-# creates its parent dir. <artifacts> is the output of `watchd artifacts-root`, ~/.ai/<repo> by
+# creates its parent dir. <artifacts> is the output of `kamaji artifacts-root`, ~/.ai/<repo> by
 # default.
-# Exit codes: 0 ok, 1 no title, or an error of `watchd`.
+# Exit codes: 0 ok, 1 no title, or an error of `kamaji`.
 set -euo pipefail
 
 # pwd -P: the skill folder of an agent can be a link to this folder.
@@ -16,6 +16,6 @@ title="${1:?ticket title required}"
 slug="$(slugify "$title")"
 
 workspace="$("$here/../../bin/ai-workspace.sh")"
-dir="$(watchd artifacts-root "$workspace")/tickets"
+dir="$(kamaji artifacts-root "$workspace")/tickets"
 mkdir -p "$dir"
 printf '%s/%s-%s.md\n' "$dir" "$(date +%F)" "$slug"

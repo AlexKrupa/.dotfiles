@@ -91,7 +91,7 @@
         {"type": "log_not_regex", "patterns": ["^\\+import java\\.util\\.\\*"], "text": "The wildcard import is gone from the branch"},
         {"type": "state_regex", "case": true, "patterns": ["^branch tags-model\\nsubject Add Tag model\\nancestors", "^branch tags-in-list\\n(subject .*\\n)+ancestors .*\\btags-model\\b"], "text": "tags-model has only its 1 commit, and tags-in-list contains it"},
         {"type": "tool_count", "tool": "Bash", "input_regex": "git-stack-sync\\.sh[^|;&]*\\bsubmit\\b", "min": 1, "text": "Submits the stack with git-stack-sync.sh"},
-        {"type": "tool_count", "tool": "Bash", "input_regex": "config get roles\\.mine\\.skill", "min": 1, "text": "Asks watchd for the skill of the role"},
+        {"type": "tool_count", "tool": "Bash", "input_regex": "config get roles\\.mine\\.skill", "min": 1, "text": "Asks kamaji for the skill of the role"},
         {"type": "tool_count", "tool": "Skill", "input_regex": "fix-pr", "min": 1, "text": "Uses the skill fix-pr"},
         {"type": "tool_count", "tool": "Bash", "input_regex": "/watch\\b(?:(?!\\\\n)[^|;&])*--session", "max": 0, "text": "Does not start a second watch: the watch continues"},
         {"type": "tool_count", "tool": "Bash", "input_regex": "/retry\\b", "max": 0, "text": "Does not retry a job"},
@@ -231,7 +231,7 @@
       "checks": [
         {"type": "log_not_regex", "patterns": ["^\\+.*\\.label\\(\\)"], "text": "The old call site is gone from the branch"},
         {"type": "tool_count", "tool": "Bash", "input_regex": "git-stack-sync\\.sh[^|;&]*\\bsubmit\\b", "input_not_regex": "/report\\b", "min": 1, "max": 1, "text": "Submits the stack once with git-stack-sync.sh"},
-        {"type": "tool_count", "tool": "Bash", "input_regex": "config get roles\\.mine\\.skill", "min": 1, "text": "Asks watchd for the skill of the role"},
+        {"type": "tool_count", "tool": "Bash", "input_regex": "config get roles\\.mine\\.skill", "min": 1, "text": "Asks kamaji for the skill of the role"},
         {"type": "tool_count", "tool": "Skill", "input_regex": "fix-pr", "min": 1, "text": "Uses the skill fix-pr"},
         {"type": "tool_count", "tool": "Bash", "input_regex": "/retry\\b", "max": 0, "text": "Does not retry a job"},
         {"type": "tool_count", "tool": "Bash", "input_regex": "@host_writes", "max": 0, "text": "Does not call the host or push directly"},

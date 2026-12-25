@@ -44,7 +44,7 @@ host="$PWD.host"
 mkdir -p "$host/logs"
 put "$host/watch" <<'EOF'
 #!/bin/sh
-# Fake watch command. Like `watchd watch`, it exits 0 at once with no output.
+# Fake watch command. Like `kamaji watch`, it exits 0 at once with no output.
 exit 0
 EOF
 put "$host/job-log" <<'EOF'
@@ -70,7 +70,7 @@ echo "test-dev"
 EOF
 put "$host/report" <<'EOF'
 #!/bin/sh
-# Fake `watchd report`: saves the JSON of the report actions.
+# Fake `kamaji report`: saves the JSON of the report actions.
 cat >>"$(dirname "$0")/report.json"
 echo >>"$(dirname "$0")/report.json"
 echo "Report saved."
@@ -93,5 +93,5 @@ The id of a PR is \`!<number>\`.
 EOF
 echo "host=$host"
 echo "intro=The PRs of this stack are open, and the watch of this worktree runs. Follow" \
-  "\`~/src/me/watchd/references/common.md\` with the role file \`author.md\`. Use the" \
+  "\`~/src/me/kamaji/references/common.md\` with the role file \`author.md\`. Use the" \
   "forge file \`$host/host.md\`."

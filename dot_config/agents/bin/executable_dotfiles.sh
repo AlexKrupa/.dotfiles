@@ -17,7 +17,7 @@ is_live() { command -v chezmoi >/dev/null && chezmoi source-path "$dir" >/dev/nu
 case "$cmd" in
   slug)
     is_live || exit 1
-    watchd repo-name "$(chezmoi source-path)"
+    kamaji repo-name "$(chezmoi source-path)"
     ;;
   context)
     is_live || exit 0

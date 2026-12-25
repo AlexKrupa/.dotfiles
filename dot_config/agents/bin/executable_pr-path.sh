@@ -3,9 +3,9 @@
 # Prints the paths of the PR draft for the current branch, one `key: value` per line:
 #   file: <artifacts>/prs/<branch-slug>.md
 #   media: <artifacts>/prs/<branch-slug>
-# <artifacts> is the output of `watchd artifacts-root`, ~/.ai/<repo> by default.
+# <artifacts> is the output of `kamaji artifacts-root`, ~/.ai/<repo> by default.
 # Creates <artifacts>/prs/. Does not create the media dir, because most drafts have no media.
-# Exit codes: 0 ok, 1 no current branch (detached HEAD), or an error of `watchd`.
+# Exit codes: 0 ok, 1 no current branch (detached HEAD), or an error of `kamaji`.
 set -euo pipefail
 
 branch="$(git branch --show-current)"
@@ -15,6 +15,6 @@ branch="$(git branch --show-current)"
 source "$(dirname "$0")/git-lib.sh"
 slug="$(slugify "$branch")"
 
-dir="$(watchd artifacts-root)/prs"
+dir="$(kamaji artifacts-root)/prs"
 mkdir -p "$dir"
 printf 'file: %s/%s.md\nmedia: %s/%s\n' "$dir" "$slug" "$dir" "$slug"

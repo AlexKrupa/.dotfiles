@@ -29,3 +29,6 @@
 .config/agents/integrations/claude-code/start-claude
 .config/agents/integrations/claude-code/start-claude.test.sh
 .config/agents/watchd
+.config/watchd
+.config/agents/watchd-boundary.test.sh
+.config/agents/skills/review-pr/evals/shims/watchd

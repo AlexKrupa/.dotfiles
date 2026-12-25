@@ -22,9 +22,9 @@ all=0
 
 die() { echo "prs.sh: $1" >&2; exit "${2:-1}"; }
 
-repo_slug="$(watchd repo-name)"
+repo_slug="$(kamaji repo-name)"
 [ "$repo_slug" != "_no-repo" ] || die "not in a git repo"
-dir="$(watchd artifacts-root "$repo_slug")/mined"
+dir="$(kamaji artifacts-root "$repo_slug")/mined"
 state="$dir/state-prs.tsv"
 pending="$dir/.state-prs.pending.tsv"
 candidates_file="$dir/.candidates-prs.jsonl"

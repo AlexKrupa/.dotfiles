@@ -7,6 +7,9 @@
     type = "git-repo"
     url = "https://github.com/AlexKrupa/ksrc.git"
 
-["src/me/watchd"]
+# run_once_before_rename-watchd-to-kamaji.sh moves an old clone to this path.
+{{ if not (stat (joinPath .chezmoi.homeDir "src/me/watchd/.git")) -}}
+["src/me/kamaji"]
     type = "git-repo"
-    url = "https://github.com/AlexKrupa/watchd.git"
+    url = "https://github.com/AlexKrupa/kamaji.git"
+{{ end -}}

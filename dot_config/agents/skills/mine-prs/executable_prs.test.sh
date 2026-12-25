@@ -22,7 +22,7 @@ export PATH="$here/evals/shims:$PATH"
 repo="$tmp/notes-app"
 "$here/evals/fixtures/review-history.sh" "$repo"
 cd "$repo"
-mined="$HOME/.ai/$(watchd repo-name)/mined"
+mined="$HOME/.ai/$(kamaji repo-name)/mined"
 cands="$mined/.candidates-prs.jsonl"
 
 out=$("$script" extract)
