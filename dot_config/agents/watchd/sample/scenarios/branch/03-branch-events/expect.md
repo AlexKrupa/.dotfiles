@@ -1,3 +1,0 @@
-- Sidebar: the `feature` workspace shows the status `pipeline-failed,unaddressed`.
-- Notification: "@anna commented" and "pipeline failed" for PR 5.
-- Agent pane: the two event lines as JSON. Then the loop runs `watchd wait` again.

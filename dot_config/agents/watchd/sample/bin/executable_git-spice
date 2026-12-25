@@ -1,9 +1,0 @@
-#!/bin/sh
-# Prints `$MOCK_DIR/spice-<hash of the git common folder>.jsonl`, after the seconds in
-# `$MOCK_DIR/spice-sleep`. As with the real git-spice, all worktrees of a repo get the same output.
-perl -e 'syswrite STDOUT, "@ARGV\n"' -- git-spice "$@" @ "$(pwd -P)" >>"$MOCK_LOG"
-[ -f "$MOCK_DIR/spice-sleep" ] && sleep "$(cat "$MOCK_DIR/spice-sleep")"
-common=$(cd "$(git rev-parse --git-common-dir)" && pwd -P)
-f="$MOCK_DIR/spice-$(printf %s "$common" | shasum | cut -c1-12).jsonl"
-[ -f "$f" ] && cat "$f"
-exit 0
