@@ -59,6 +59,36 @@ The rules of `refine`, `diagnose`, and `probe` for the decisions of the user.
   > 1B: memory only, cleared when the process ends.
   ```
 
+## Continue or split
+
+When a next step can be a new work, propose where to do it, as a decision statement. Do not give the
+user a command to copy.
+
+- Pick "continue" if the step is small or needs the context of this session. Pick "split" if it is
+  separate and the report or the spec is enough to start it.
+- Start the statement with "I continue this work here" or "I split `<the part>` into a new work".
+  The other choice is the alternative.
+- With several parts, write one statement for each part.
+- Examples:
+
+  ```markdown
+  1. **I continue this work here: fix the SIGTERM test.**
+
+  > The fix is small and uses what this session found.\
+  > 1A: split it into a new work, with its own worktree and agent.
+
+  2. **I split the GitHub support into a new work, with its own worktree and agent.**
+
+  > It is large and needs its own design. The report has all the context.\
+  > 2A: continue this work here.
+  ```
+
+- If the user accepts or picks a split, call the `work` skill. If the user accepts or picks
+  "continue", do the step in this session, with no skill call.
+- A question of the user is not an answer. Answer it, then show the statement again.
+- Outside a git repo, a split is not possible. The alternative is a new session: give the `/work`
+  command, for the user to send after `/clear`.
+
 ## Summary
 
 End with one summary in the chat. The summary has the decisions that you made for the user, so that

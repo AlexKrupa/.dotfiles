@@ -31,14 +31,12 @@ Answers a question. The result is a report, not code to keep.
 
 ## From a probe to a change
 
-If the answer leads to code, suggest a new work. Give the user the `/work --split` command. Its task
-text has the report path and the POC commit SHA, as references for the new work. Outside a git repo,
-`--split` does not work: give the `/work` command with no `--split`, for the user to send after
-`/clear` or in a new session.
+If the answer leads to code, end the reply with a decision statement: continue this work or split it.
+Follow "Continue or split" of `~/.config/agents/skills/workflow/interview.md`.
 
-If the user wants to continue on the same branch, the work continues as a `change` from the design
-phase. Decide in the design what happens to the POC commit: keep it, change it, or revert it. Put
-the decision in the summary.
+- Continue: the work continues as a `change` from the design phase. Decide in the design what
+  happens to the POC commit: keep it, change it, or revert it. Put the decision in the summary.
+- Split: the task text of the new work has the report path and the POC commit SHA, as references.
 
 ## Report
 

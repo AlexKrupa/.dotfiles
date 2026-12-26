@@ -19,10 +19,8 @@ size is trivial. A request that is small only after questions gets the full inte
    the purpose first, if the request does not tell it.
 3. If the work is large, suggest how to divide it. The user decides.
    - Parts that build on each other: a stack of branches in this worktree.
-   - A distinct part that can have its own PR and does not need the rest: a separate work. Give the
-     user the `/work --split` command with its task text. Outside a git repo, `--split` does not
-     work: give the `/work` command with no `--split`, for the user to send after `/clear` or in a
-     new session.
+   - A distinct part that can have its own PR and does not need the rest: a new work. Propose it
+     with "Continue or split" of `~/.config/agents/skills/workflow/interview.md`.
 4. Show the summary: goal, approach, decisions, terms, the public APIs that the change adds or
    changes, the tests (what they prove and at which level), what is out of scope, and the size. Ask
    about the test level only if it is not obvious. Wait for the confirmation.

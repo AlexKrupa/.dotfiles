@@ -48,8 +48,9 @@ name as the argument.
 - `pr`: a PR is open. With no skill, I open it: end with the PR draft.
 - `merge`: the work gets into the trunk. If the list of the kind has `pr`, the merge is on the
   forge: do not merge. If the list has no `merge`, merge nothing.
-- The kind can change until a spec or a report exists. After that, only I change it. A question that
-  leads to code starts a new work. If I ask, the same work continues as a `change` from `design`.
+- The kind can change until a spec or a report exists. After that, only I change it. If a
+  question leads to code, propose to continue this work as a `change` from `design`, or to split the
+  code into a new work. I decide.
 - A test that fails during `implement` does not change the kind.
 - After I approve the design or the diagnosis in the conversation, run the spec-to-merge pipeline
   below with no stop, unless I say otherwise.
