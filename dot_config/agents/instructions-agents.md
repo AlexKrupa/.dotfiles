@@ -23,9 +23,10 @@
 
 - Avoid extra builds between steps. Verify low-risk or less important steps, like local reformatting
   or refactoring, superficially.
-- CI is the broad test. Locally, run only the tests of the changed code. Run broad checks at the end
-  only if the change is heavy or touches shared code. After a CI failure, run only the failed tests,
-  not the full suite.
+- Locally, run only the tests of the changed code. The full check:
+  - With CI: CI runs it. Run it locally only for heavy changes or shared code. After a CI failure,
+    run only the failed tests.
+  - No CI: run it once before the merge.
 - If a step does not need my input, continue. Do not stop for a status note. After I approve the
   design, make the in-scope open choices that are easy to undo yourself. List them in the final
   report: the choice, the option taken, the alternatives. Stop and ask only in these cases:
