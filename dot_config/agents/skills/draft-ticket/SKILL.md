@@ -167,15 +167,15 @@ Do these steps when the caller gives the real id of the ticket that you wrote. D
 start.
 
 If the current branch is the trunk, or if the ticket is about other work than the current branch, stop
-here: the ticket has no work yet. Else, save the ticket on the work of the branch. Put the title in single quotes, with each
-`'` replaced by a space:
+here: the ticket has no work yet. Else, save the ticket on the work of the branch. Put the id and the
+title in single quotes, with each `'` in the title replaced by a space:
 
 ```sh
-kamaji ticket <ticket-id> --title '<title>'
+kamaji ticket '<ticket-id>' --title '<title>'
 ```
 
-If the name of the current branch does not have the placeholder id, stop here: the branch keeps its
-name. `kamaji config get ticket.placeholder` in the repo prints the placeholder id, for example
+If the repo has no placeholder id, or the name of the current branch does not have it, stop here: the
+branch keeps its name. `kamaji config get ticket.placeholder` in the repo prints the placeholder id, for example
 `ABC-0`. A branch with it is for example `ABC-0/csv-export`.
 
 Else, put the real id in the branch and its commits:
