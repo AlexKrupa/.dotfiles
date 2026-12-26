@@ -18,7 +18,7 @@
   "done": "",
   "draft": "",
   "changes-requested": "",
-  "pipeline-failed": "",
+  "ci-failed": "",
   "conflict": "",
   "unaddressed": "",
   "new-commits": "",
