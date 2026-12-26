@@ -2,7 +2,7 @@
 # Usage: ticket-id-rename.sh <placeholder> <ticket-id> [<branch>...] [--push] [--title TEXT]
 # Puts the real ticket id in place of the placeholder id on git-spice branches (default: the
 # current branch). The branches are one stack chain, each one directly on top of the next.
-# - Branch names: <placeholder>/<rest> becomes <ticket-id>/<rest>, with git-spice.
+# - Branch names: the id anywhere in the name, for example <placeholder>/<slug>, with git-spice.
 # - Commits: the id in each message, and in each line that the chain adds to its base. Lines from
 #   the base and the author and committer data stay. Branches above the chain get a restack.
 # - Multiplexer: a label with the placeholder id, of a workspace that has a worktree of a branch.
@@ -53,14 +53,14 @@ with_id_on_lines() {
   OLD=$placeholder NEW=$ticket ID_LINES=$1 perl -pe \
     "BEGIN { %n = map { \$_ => 1 } split ' ', \$ENV{ID_LINES} } s/$id_pattern/\$ENV{NEW}/g if \$n{\$.}"
 }
-new_name() { echo "$ticket/${1#"$placeholder"/}"; }
+new_name() { with_id <<<"$1"; }
 
 stack=$(git-spice log short --no-prompt --all --json) || die "git-spice log failed"
 down_of() { jq -r --arg b "$1" 'select(.name == $b) | .down.name // empty' <<<"$stack"; }
 in_set() { local b; for b in "${branches[@]}"; do [[ $b == "$1" ]] && return 0; done; return 1; }
 
 for b in "${branches[@]}"; do
-  [[ $b == "$placeholder"/* ]] || die "$b does not start with $placeholder/"
+  [[ $(new_name "$b") != "$b" ]] || die "$b does not have the id $placeholder"
   ! git show-ref --verify --quiet "refs/heads/$(new_name "$b")" || die "branch $(new_name "$b") exists"
   [[ -n $(down_of "$b") ]] || die "git-spice does not track $b"
 done

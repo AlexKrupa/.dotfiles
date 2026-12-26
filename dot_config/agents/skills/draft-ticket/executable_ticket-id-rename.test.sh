@@ -52,7 +52,7 @@ git -C "$repo" switch -q main
 run AB-0 AB-17; code=$?
 check "current branch without placeholder: exit 1" 1 "$code"
 check "current branch without placeholder: message" \
-  "ticket-id-rename: main does not start with AB-0/" "$(cat "$tmp/err")"
+  "ticket-id-rename: main does not have the id AB-0" "$(cat "$tmp/err")"
 git -C "$repo" switch -q AB-0/feat
 
 echo dirty >>"$repo/f.txt"
@@ -66,6 +66,14 @@ run AB-0 AB-17; code=$?
 check "new name exists: exit 1" 1 "$code"
 check "new name exists: message" "ticket-id-rename: branch AB-17/feat exists" "$(cat "$tmp/err")"
 git -C "$repo" branch -q -D AB-17/feat
+
+new_repo suffix
+branch feat-AB-0 main
+commit f.txt one "AB-0: add f"
+run AB-0 AB-17; code=$?
+check "id at the end of the name: exit 0" 0 "$code"
+check "id at the end of the name: branch renamed" "feat-AB-17,main" "$(branches)"
+check "id at the end of the name: message" "AB-17: add f" "$(messages main..HEAD)"
 
 feat_repo one
 date_before=$(git -C "$repo" log -1 --format=%ad)

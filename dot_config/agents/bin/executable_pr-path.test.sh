@@ -30,6 +30,25 @@ check "media path" "media: $prs/feature-csv-export" "$(sed -n 2p <<<"$out")"
 check "prs dir exists" yes "$([ -d "$prs" ] && echo yes || echo no)"
 check "no media dir" no "$([ -e "$prs/feature-csv-export" ] && echo yes || echo no)"
 
+# Fake kamaji: TICKET is the ticket of the work. With OLD, it has no `ticket` command.
+mkdir -p "$tmp/bin"
+cat >"$tmp/bin/kamaji" <<'EOF'
+#!/usr/bin/env bash
+case $1 in
+  artifacts-root) echo "$HOME/.ai/notes-app" ;;
+  ticket)
+    [ -z "${OLD:-}" ] || { echo "error: unrecognized subcommand 'ticket'" >&2; exit 2; }
+    [ -z "${TICKET:-}" ] || echo "$TICKET" ;;
+esac
+EOF
+chmod +x "$tmp/bin/kamaji"
+run_fake() { (cd "$repo" && env PATH="$tmp/bin:$PATH" "$@" "$script" 2>&1); }
+check "ticket line" "ticket: 123" "$(run_fake TICKET=123 | sed -n 3p)"
+check "no ticket: two lines" 2 "$(run_fake TICKET= | wc -l | tr -d ' ')"
+check "old kamaji: two lines" 2 "$(run_fake OLD=1 | wc -l | tr -d ' ')"
+run_fake OLD=1 >/dev/null
+check "old kamaji: exit 0" 0 "$?"
+
 git -C "$repo" switch -q --detach
 (cd "$repo" && "$script") >/dev/null 2>"$tmp/err"
 check "detached HEAD exits 1" 1 "$?"

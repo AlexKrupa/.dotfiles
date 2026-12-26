@@ -9,6 +9,7 @@ argument-hint: "<topic>"
 allowed-tools:
   - Bash(~/.config/agents/skills/draft-ticket/ticket-path.sh *)
   - Bash(~/.config/agents/skills/draft-ticket/ticket-id-rename.sh *)
+  - Bash(kamaji ticket *)
 ---
 
 # draft-ticket
@@ -109,11 +110,33 @@ Sections that more than one type uses:
 6. Open questions (optional)
 7. References (optional)
 
+## Who writes the draft
+
+- If the session has other work, for example a design or an implementation, a subagent writes the
+  draft. This keeps the draft text out of the conversation.
+- If the ticket is the first task of the session, or if you cannot start subagents, write the draft
+  yourself.
+
+With a subagent, do steps 1 to 4 of the workflow yourself. Then:
+
+1. Write a brief for the subagent. It did not see the conversation, so the brief has all that the
+   ticket needs: the type, the facts, the decisions, the rejected alternatives, the open questions,
+   and the links. Do not write the ticket text in the brief.
+2. Start one subagent with the brief, the path of this file, and this task: "Follow the output rules
+   and the ticket format of this file. Do step 5 of the workflow. Do no research, ask no questions,
+   and start no subagents. Reply with only the title, the path, and the facts that the brief does not
+   have." If the harness lets you choose the model, use a lighter model than the one of this session:
+   the brief has all the facts, and the subagent only writes.
+3. Reply with the title, the open questions, and the path line of step 6. Do not show the file.
+4. For a correction, continue the same subagent. If the harness cannot continue it, start a new one
+   with the path of the file and the correction. If the user edited the file, their text stays.
+
 ## Workflow
 
 1. Find the type from the prompt and the conversation. State it in one line, for example "Type:
    bug". Ask only when the type is not clear.
-2. Collect the context. Do the research yourself, with no subagents. Keep it short, a few reads,
+2. Collect the context. Do the research yourself, with no subagents. If the session has the context
+   already, do not research again. Keep it short, a few reads,
    unless the user asks for deep research.
    - Always: the prompt and the current conversation.
    - Plans, specs, the branch diff, or commits: only when the user points to them, for example "this
@@ -134,23 +157,32 @@ Sections that more than one type uses:
    path="$(~/.config/agents/skills/draft-ticket/ticket-path.sh "<title>")"
    ```
 
-6. Show the full content of the file. The last line of the reply is `` 📄 Ticket draft: `<path>` ``.
+6. Show the full content of the file, unless a subagent wrote it. The last line of the reply is `` 📄 Ticket draft: `<path>` ``.
    When the user asks for changes, edit the same file. Each reply that changes the file ends with
    the `📄 Ticket draft:` line.
 
 ## Real ticket id
 
-Conditions for these steps:
+Do these steps when the caller gives the real id of the ticket that you wrote. Do not ask before you
+start.
 
-- The caller gives the real id of the ticket that you wrote.
-- The name of the current branch starts with the placeholder ticket id and `/`, for example
-  `ABC-0/`. `kamaji config get ticket.placeholder` in the repo prints the placeholder id.
+If the current branch is the trunk, or if the ticket is about other work than the current branch, stop
+here: the ticket has no work yet. Else, save the ticket on the work of the branch. Put the title in single quotes, with each
+`'` replaced by a space:
 
-If the two conditions are true, do these steps. Do not ask before you start.
+```sh
+kamaji ticket <ticket-id> --title '<title>'
+```
+
+If the name of the current branch does not have the placeholder id, stop here: the branch keeps its
+name. `kamaji config get ticket.placeholder` in the repo prints the placeholder id, for example
+`ABC-0`. A branch with it is for example `ABC-0/csv-export`.
+
+Else, put the real id in the branch and its commits:
 
 1. Select the branches. The current branch is always one of them. You can add a branch below it in
-   the git-spice stack (`git-spice log short --json`). If its name also starts with the placeholder
-   id and its commits were a source of the ticket, add it.
+   the git-spice stack (`git-spice log short --json`). If its name also has the placeholder id and
+   its commits were a source of the ticket, add it.
 2. Run the script. It renames the branches, puts the id in the commit messages and in the lines that
    the branches added, and renames the multiplexer workspace and the agent session. Put the ticket
    title in single quotes, with each `'` replaced by a space.
@@ -162,8 +194,9 @@ If the two conditions are true, do these steps. Do not ask before you start.
 3. Exit `2`: the branches are pushed. Each `pushed:` line gives a branch and its upstream. If
    git-spice knows the MR of the branch, the line also gives the MR URL. Look for an open MR in the
    line, or with the forge tool from the project instructions.
-   - If a branch has an open MR, stop and ask the user. After a rename, the MR stays on the old
-     remote branch.
+   - If a branch has an open MR, do not rename: the MR would stay on the old remote branch. The
+     branches and commits keep the placeholder id. Tell the user to put the real id in the title or
+     the description of the MR, and stop.
    - If no branch has an open MR, run the same command again with `--push`.
    - If you cannot find out, ask the user.
 4. Exit `1` or `3`: show the stderr text to the user, word for word, and stop.
