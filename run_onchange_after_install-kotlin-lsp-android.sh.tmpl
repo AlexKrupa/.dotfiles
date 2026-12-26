@@ -7,8 +7,6 @@ set -eu
 {{ if stat (joinPath $repository ".git") -}}
 # The commit of `main` changes the content of this script, so chezmoi runs it again.
 # {{ output "git" "-C" $repository "rev-parse" "main" | trim }}
-{{ else -}}
-# .chezmoiexternal.toml clones the repository after chezmoi renders this script.
 {{ end -}}
 repository="{{ $repository }}"
 commit=$(git -C "$repository" rev-parse main)
