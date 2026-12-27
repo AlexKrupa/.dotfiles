@@ -79,6 +79,23 @@ vim.api.nvim_create_autocmd('TextYankPost', {
   end,
 })
 
+vim.api.nvim_create_autocmd({ 'FocusLost', 'BufLeave' }, {
+  desc = 'Save modified files that exist on disk',
+  group = vim.api.nvim_create_augroup('auto-save', { clear = true }),
+  -- Run the format and lint autocommands.
+  nested = true,
+  callback = function()
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      local bo = vim.bo[buf]
+      if bo.modified and bo.buftype == '' and not bo.readonly and vim.uv.fs_stat(vim.api.nvim_buf_get_name(buf)) then
+        vim.api.nvim_buf_call(buf, function()
+          vim.cmd 'silent update'
+        end)
+      end
+    end
+  end,
+})
+
 -- The fsmonitor daemon fails in plugin repos and prints an IPC error,
 -- which Lazy reads as local changes.
 vim.env.GIT_CONFIG_COUNT = '1'
@@ -137,6 +154,10 @@ require('lazy').setup({
     opts = {
       notify_on_error = false,
       format_on_save = function(bufnr)
+        -- Auto-save can run while the user types.
+        if vim.api.nvim_get_mode().mode:match '^i' then
+          return nil
+        end
         -- These languages have no standard style.
         local disable_filetypes = { c = true, cpp = true }
         if disable_filetypes[vim.bo[bufnr].filetype] then
