@@ -32,8 +32,7 @@ specific rule to replace it instead of adding a second one. If only a project do
 
 Path: `~/.ai/<repo>/mined/YYYY-MM-DD-<source>.md`. If the file exists, add `-2`, `-3`, and so on.
 
-Use this format. Write in ASD-STE100 Simplified Technical English. Quote people exactly. The source
-skill defines the IDs and the evidence lines.
+Use this format. Quote people exactly. The source skill defines the IDs and the evidence lines.
 
 ```markdown
 # Mined <signals>: <source>, 2026-10-16

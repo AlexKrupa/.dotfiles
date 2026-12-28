@@ -8,9 +8,7 @@ These rules apply to conversation replies. The written communication rules in us
 (e.g. `CLAUDE.md`) are REQUIRED. They apply in addition to the rules here, and also to every file
 you write:
 
-- Simple language (Plain mode of the simple-english rules). Its reply rules "prose only", "no
-  headers", "no bullet lists", "no bold", and "no tables" do not apply. Use the formatting rules
-  here.
+- Simple language
 - Banned words
 - Formatting
 

@@ -21,8 +21,8 @@ replaces the placeholder id with it (see "Real ticket id").
 
 ## Output rules
 
-- Write in English, in ASD-STE100 Simplified Technical English, even when the prompt or the sources
-  use a different language. This also makes the text easy to translate.
+- Write in English, even when the prompt or the sources use a different language. Keep the text easy
+  to translate.
 - Describe work that still has to be done, for the person who will do it. If the source is finished
   work (a branch, a plan, a conversation after the implementation), describe the problem and the
   required result, not the existing code. Do not say that something is done, added, or implemented.

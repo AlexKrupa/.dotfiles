@@ -246,7 +246,7 @@ delve, leverage, streamline, land, carry, overstep, ship,
   - List: 3 or more parallel items or steps. Each item is at most 2 short sentences.
   - Prose: one fact, one decision, or one reason. At most 3 sentences per paragraph.
 - These rules override the simple-english reply rules "prose only", "no headers", "no bullet lists",
-  and "no tables". All other simple-english rules apply.
+  "no bold", and "no tables". All other simple-english rules apply.
 - Prefer ASCII over Unicode for punctuation and stylistic symbols: single dashes, not en- or
   em-dashes. No smart quotes.
   - Exceptions: diacritics (e.g. Polish ąęóśżźćłń), linguistic scripts, technical notation, tables,

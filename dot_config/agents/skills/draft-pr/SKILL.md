@@ -236,7 +236,7 @@ Metadata fields, which the wrapper uses to choose labels on its platform:
 
 ### General
 
-- Write in English, in ASD-STE100 Simplified Technical English.
+- Write in English.
 - Use short paragraphs. Write each paragraph or list item on one line, without hard line breaks,
   because forges render a line break in a paragraph as a new line.
 - Use a list for separate, parallel items: links, files, test steps, independent changes. If the
