@@ -18,7 +18,7 @@ These rules apply to replies, documentation, code comments, and any other text.
 
 #### Simple language
 
-Strictly use ASD-STE100 Simplified Technical English.
+Write in plain English, in the spirit of ASD-STE100.
 
 - Write plainly, without stylistic flourishes
 - If a simpler word exists - use it

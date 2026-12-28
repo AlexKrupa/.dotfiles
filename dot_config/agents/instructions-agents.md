@@ -199,7 +199,15 @@ These rules apply to replies, documentation, code comments, and any other text.
 
 #### Simple language
 
-Follow the simple-english rules in Plain mode. Do not use Strict mode.
+Follow the simple-english rules in Plain mode. Do not use Strict mode. These exceptions override the
+skill:
+
+- Write sentences the way an engineer would say them: "does not count as a ticket", not "is no
+  ticket".
+- Use the usual word, even if the skill bans or replaces it: "should", "check", "verify", "config".
+- Use the present perfect where it is natural: "after the build has finished".
+
+Other rules:
 
 - If a simpler word exists - use it
   - Example: use "is", not "serves as", not "utilizes".
