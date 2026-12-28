@@ -63,6 +63,14 @@ local function find_split(tab, buf)
   end
 end
 
+local function needs_split(win, buf)
+  return vim.api.nvim_get_current_win() == win
+    and vim.api.nvim_win_get_buf(win) == buf
+    and not vim.b[buf].preview_closed
+    and can_have_split(win)
+    and not find_split(vim.api.nvim_get_current_tabpage(), buf)
+end
+
 ---@param split PreviewSplit
 local function close(split)
   splits[split.text_win] = nil
@@ -91,6 +99,21 @@ local function open(text_win, kind)
   kind.open(split)
 end
 
+-- Waits for the terminal detection: snacks remembers the result of an earlier check for the whole session.
+---@param kind PreviewKind
+---@param on_unsupported? fun()
+local function open_if_supported(win, buf, kind, on_unsupported)
+  Snacks.image.terminal.detect(function()
+    if not needs_split(win, buf) then
+      return
+    elseif terminal_supports(kind) then
+      open(win, kind)
+    elseif on_unsupported then
+      on_unsupported()
+    end
+  end)
+end
+
 local function update_splits()
   for text_win, split in pairs(splits) do
     local has_text, has_preview = has_text_window(split), has_preview_window(split)
@@ -104,24 +127,16 @@ local function update_splits()
 
   local win = vim.api.nvim_get_current_win()
   local buf = vim.api.nvim_win_get_buf(win)
-  local function needs_split()
-    return vim.api.nvim_get_current_win() == win
-      and vim.api.nvim_win_get_buf(win) == buf
-      and not vim.b[buf].preview_closed
-      and can_have_split(win)
-      and not find_split(vim.api.nvim_get_current_tabpage(), buf)
-  end
-  local kind = needs_split() and kind_of(buf)
-  if not kind then
-    return
-  end
-  kind.detect(buf, function()
-    Snacks.image.terminal.detect(function()
-      if needs_split() and terminal_supports(kind) then
-        open(win, kind)
-      end
+  local kind = needs_split(win, buf) and kind_of(buf)
+  if kind then
+    kind.detect(buf, function()
+      open_if_supported(win, buf, kind)
     end)
-  end)
+  end
+end
+
+local function warn_no_preview()
+  vim.notify('No preview for this window', vim.log.levels.WARN)
 end
 
 local function toggle()
@@ -134,11 +149,11 @@ local function toggle()
     return
   end
   local kind = can_have_split(win) and kind_of(buf)
-  if kind and terminal_supports(kind) then
+  if kind then
     vim.b[buf].preview_closed = nil
-    open(win, kind)
+    open_if_supported(win, buf, kind, warn_no_preview)
   else
-    vim.notify('No preview for this window', vim.log.levels.WARN)
+    warn_no_preview()
   end
 end
 
@@ -193,6 +208,16 @@ vim.api.nvim_create_autocmd('QuitPre', {
       once = true,
       callback = vim.schedule_wrap(update_splits),
     })
+  end,
+})
+
+vim.api.nvim_create_autocmd('VimLeavePre', {
+  desc = 'Free the content of the previews in all tabs',
+  group = group,
+  callback = function()
+    for _, split in pairs(splits) do
+      split.kind.close(split)
+    end
   end,
 })
 

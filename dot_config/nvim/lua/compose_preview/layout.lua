@@ -89,7 +89,6 @@ local function measure(item, size)
   return box
 end
 
--- Puts the boxes side by side, and starts a new row when the next box does not fit.
 local function to_rows(boxes, columns)
   local rows = {}
   local column = 0

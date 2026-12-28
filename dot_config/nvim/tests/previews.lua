@@ -233,6 +233,7 @@ local tests = {
       )
       local nested = 'class Outer {\n  class Inner {\n    @Preview\n    @Composable\n    fun `nested name`() {}\n  }\n}'
       local slot = '@Composable\nfun Slot(icon: @Composable (() -> Unit)? = null) {}\n\n'
+        .. 'fun Named(icon: @androidx.compose.runtime.Composable (() -> Unit)?, other: @UiComposable (() -> Unit)?) {}\n\n'
       local code = '@file:JvmName("Renamed")\npackage com.x\n\n@Preview\n@Composable\nfun Top() {}\n\n'
       command('edit ' .. kotlin('Names.kt', code .. slot .. nested))
       wait_for_idle()
@@ -576,6 +577,45 @@ local tests = {
       command 'diffoff! | only'
       command 'edit'
       expect_no_split()
+    end,
+  },
+  {
+    'opens with the key while snacks still detects the terminal',
+    function()
+      command('edit ' .. kotlin('Plain.kt', 'fun a() {}'))
+      expect_no_split()
+      lua [[
+        vim.env.SNACKS_GHOSTTY = nil
+        Snacks.image.terminal._env = nil
+        Snacks.image.terminal._terminal = { terminal = 'unknown', pending = {} }
+      ]]
+      press '<Space>zp'
+      vim.wait(200)
+      lua [[
+        local terminal = Snacks.image.terminal._terminal
+        local callbacks = terminal.pending
+        terminal.terminal, terminal.pending = 'ghostty', nil
+        for _, callback in ipairs(callbacks) do
+          callback(terminal)
+        end
+      ]]
+      wait_for('split', split)
+    end,
+  },
+  {
+    'leaves no drawable files when Neovim exits',
+    function()
+      local cache = fake .. '/cache'
+      lua('Snacks.image.config.cache = ...', cache)
+      local svg = '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9"/></svg>'
+      command('edit ' .. write(project .. '/a.svg', svg))
+      wait_for('image', function()
+        return #vim.fn.glob(cache .. '/*', false, true) > 0
+      end)
+      command('split ' .. write(project .. '/a.txt', ''))
+      press ':qa<CR>'
+      expect(0, vim.fn.jobwait({ child }, 3000)[1])
+      expect({}, vim.fn.glob(cache .. '/*', false, true))
     end,
   },
   {

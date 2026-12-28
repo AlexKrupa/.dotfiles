@@ -213,7 +213,6 @@ local function go_to_function()
   end
 end
 
--- Whether a change of the file can change a preview.
 local function is_source(file)
   return file:match '%.kt$' ~= nil or file:match '/res/' ~= nil or file:match '/composeResources/' ~= nil
 end
@@ -277,14 +276,6 @@ vim.api.nvim_create_autocmd('BufWritePost', {
         render(preview)
       end
     end
-  end,
-})
-
-vim.api.nvim_create_autocmd('VimLeavePre', {
-  desc = 'Remove the Compose previews from the memory of the terminal',
-  group = group,
-  callback = function()
-    vim.iter(vim.tbl_keys(previews)):each(free_images)
   end,
 })
 

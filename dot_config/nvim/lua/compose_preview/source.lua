@@ -21,7 +21,11 @@ end
 
 local function parse(text)
   -- The grammar fails on `@Composable (() -> Unit)?` and then finds no functions in the rest of the file.
-  local parseable = text:gsub('@Composable(%s*%()', '           %1')
+  -- Kotlin allows no space before the arguments of an annotation, so after a space the `(` starts a type.
+  local function hide(annotation, rest)
+    return (' '):rep(#annotation) .. rest
+  end
+  local parseable = text:gsub('(@Composable)(%()', hide):gsub('(@[%w_.]+)(%s+%()', hide)
   return vim.treesitter.get_string_parser(parseable, 'kotlin'):parse()[1]:root()
 end
 

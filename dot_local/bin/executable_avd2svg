@@ -33,9 +33,6 @@ class DrawableError(Exception):
     pass
 
 
-# --- XML ---
-
-
 def parse_file(file):
     try:
         return ET.parse(file).getroot()
@@ -73,9 +70,6 @@ def add(parent, tag, **attributes):
             for name, value in attributes.items()
         },
     )
-
-
-# --- Resources ---
 
 
 class Resources:
@@ -156,9 +150,6 @@ class Resources:
             return ET.Element("broken")
 
 
-# --- Colors ---
-
-
 def parse_hex_color(value):
     digits = value[1:]
     if len(digits) in (3, 4):
@@ -237,9 +228,7 @@ class Tint:
         return (*(round(self.blend(own, tint, self.color[3])) for own, tint in channels), color[3])
 
 
-# --- Path geometry, only for the features that SVG does not have ---
-
-
+# Only trim paths and sweep gradients need the path geometry, because SVG does not have them.
 def path_commands(data):
     """Yields (command, numbers), with the numbers of one command each time."""
     number_counts = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "T": 2, "A": 7, "Z": 0}
@@ -388,9 +377,6 @@ def trim(element, data):
                 return cut(points, first, length) + cut(points, 0, last)
             return cut(points, first, last)
     return ""
-
-
-# --- Conversion ---
 
 
 class Converter:
