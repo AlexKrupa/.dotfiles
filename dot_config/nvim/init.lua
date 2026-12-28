@@ -184,7 +184,8 @@ require('lazy').setup({
 
   {
     'mfussenegger/nvim-lint',
-    event = { 'BufReadPost', 'BufWritePost', 'InsertLeave' },
+    -- Loads before BufReadPost, so the autocommand below also runs for the first file.
+    event = { 'BufReadPre', 'BufWritePost', 'InsertLeave' },
     config = function()
       local lint = require 'lint'
       -- Requires `brew install markdownlint-cli2`. Without it, linting is silently off.
@@ -194,7 +195,7 @@ require('lazy').setup({
       lint.linters['markdownlint-cli2'].args = {
         '--config',
         vim.fn.stdpath 'config' .. '/markdownlint.jsonc',
-        '--',
+        '-', -- Reads the buffer from stdin.
       }
 
       vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufWritePost', 'InsertLeave' }, {
