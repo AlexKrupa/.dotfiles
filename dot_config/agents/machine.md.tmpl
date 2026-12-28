@@ -6,12 +6,13 @@ Dotfiles managed with chezmoi (`chezmoi managed`).
 
 - Edit live files, then use `chezmoi re-add/add/forget`, not the source repo. These commands
   commit and push automatically.
-- Run one `chezmoi re-add` with all changed paths for each requested change, after the work and
-  before the review. An empty `chezmoi status <changed paths>` replaces the clean working tree. In a
-  plan, the tasks do not run `re-add`. A task review gets `chezmoi diff <task paths>`. After the last
-  task, run one `chezmoi re-add`, then do the finish with `review-me`.
-- Work in the source repo stays on trunk. Do not create a work branch there.
-- A template (`.tmpl` in `chezmoi source-path`) has no live copy for `re-add`. Edit it in the
+- For each requested change, run `chezmoi re-add` once with all changed paths, after the work and
+  before the review. Instead of a clean working tree, check that `chezmoi status <changed paths>`
+  prints nothing. Tasks in a plan do not run `re-add`. To review a task, use
+  `chezmoi diff <task paths>`. After the last task, run `chezmoi re-add` once, then finish with
+  `review-me`.
+- In the source repo, work on trunk. Do not create a work branch there.
+- `re-add` does not work for templates (`.tmpl` in `chezmoi source-path`). Edit a template in the
   source repo, commit and push it with git, then run `chezmoi apply <target>`.
 - kamaji has its own repo, `~/src/me/kamaji`. Edit it there and commit with git, not with chezmoi.
   Then run its `build.sh`. If `integrations/` or `skills/` changed, also run its
@@ -19,10 +20,10 @@ Dotfiles managed with chezmoi (`chezmoi managed`).
 - Update dotfiles automatically when applying confirmed or explicitly requested changes.
 - If a change is not confirmed - ask first.
 {{- else -}}
-Dotfiles managed with chezmoi (`chezmoi managed`) are read-only on this machine, also for me.
+Dotfiles managed with chezmoi (`chezmoi managed`) are read-only on this machine, including for me.
 
 - Do not edit them, the source repo (`chezmoi source-path`), or the clone of kamaji
   (`~/src/me/kamaji`).
 - Do not run `chezmoi add`, `re-add`, `forget`, or `edit`.
-- If a dotfile change is necessary, give me the change to make on my personal computer.
+- If a dotfile needs to change, give me the change to make on my personal computer.
 {{- end }}
