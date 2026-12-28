@@ -1,54 +1,53 @@
 # Interview rules
 
-The rules of `refine`, `diagnose`, and `probe` for the decisions of the user.
+How `refine`, `diagnose`, and `probe` get decisions from the user.
 
-- Facts are your job. Read the code, the docs, and the history, or run a command, before you ask.
-  Look them up yourself, not with a subagent, so that the facts stay in this conversation. Decisions
-  are the user's job.
-- If the user can notice the result of a decision later, raise the decision. Examples: behavior,
-  scope, a public interface, a data format, or something that is costly to undo. Make the other
-  decisions yourself.
+- Finding facts is your job, and making decisions is the user's. Before you ask, read the code, the
+  docs, and the history, or run a command. Do this yourself instead of using a subagent, so that the
+  facts stay in this conversation.
+- Raise a decision if the user could notice its effect later. Examples: behavior, scope, a public
+  interface, a data format, or something that is costly to undo. Make the other decisions yourself.
 - Leave out decisions that keep the current behavior.
-- Present the decisions in rounds. A round is one message with decision statements, in the layout of
+- Present the decisions in rounds. A round is one message with decision statements, laid out as in
   "Decision statements" below.
-  - A round has each open decision whose prerequisites are settled. A decision that depends on an
-    open decision waits for a later round. A hard decision can have a round of its own: then the
-    other decisions wait. After the replies, find the decisions that they open.
-  - Each statement says what you will do and gives a short reason. Pick a default for each decision,
-    also for a decision that is a matter of the user's taste.
-  - Add only the alternatives that are comparable with the statement.
-  - Put the large decisions first, and the decisions that build on them after them.
-- Read the user's reply with these rules:
-  - Each decision before the last number in the reply is accepted, unless the reply changes it.
+  - Include every open decision that does not depend on another open one. Leave dependent decisions
+    for a later round. A hard decision can have a round to itself. After each reply, check whether
+    it raises new decisions.
+  - Each statement says what you will do and gives a short reason. Pick a default for every
+    decision, including matters of taste.
+  - List only alternatives that are realistic compared to the statement.
+  - Put the big decisions first, followed by the ones that build on them.
+- Interpret the user's reply like this:
+  - Every decision up to the last number in the reply is accepted, unless the reply changes it.
   - A number with a letter, for example `3B`, replaces decision 3 with its alternative B.
-  - Free text on a number changes that decision as the text says.
-  - Each decision after the last number in the reply is unread. It comes back in the next round.
-  - `ok` accepts all open decisions of the round. `rest ok` accepts all open decisions that the
+  - Free text after a number changes that decision accordingly.
+  - Decisions after the last number have not been read yet. Bring them back in the next round.
+  - `ok` accepts all open decisions of the round. `rest ok` accepts every open decision that the
     reply does not mention.
   - Examples for a round with decisions 1 to 6: `3B` accepts 1 and 2, replaces 3, and brings back 4
     to 6. `3B 5A` accepts 1, 2, and 4, replaces 3 and 5, and brings back 6. `3B, rest ok` accepts
     all except 3, which it replaces.
-- After each reply, start your message with one line that says how you read the reply: which
-  decisions are accepted, replaced, or still open.
-- A decision that comes back in a later round is updated for the alternatives that the user picked.
-- Make terms exact. If the user uses a vague term, or a term that can mean more than one thing in
-  the code, ask which meaning. If the repo has `GLOSSARY.md`, compare the terms with it. Do not edit
-  it during the interview.
-- Check what the user says about the code against the code. If they do not agree, name the
-  contradiction and ask which one is correct.
-- Challenge the idea: name a simpler solution or a conflict with the code. Make up concrete edge
-  cases that test the limits of each decision, for example "two syncs start at the same time".
+- Start your next message with one line that says how you understood the reply: which decisions are
+  accepted, replaced, or still open.
+- When you bring a decision back, update it to match the alternatives the user has picked.
+- Pin down the terms. If the user uses a vague term, or one that can mean several things in the
+  code, ask what they mean. If the repo has a `GLOSSARY.md`, check the terms against it, but do not
+  edit it during the interview.
+- Check what the user says about the code against the code itself. If the two disagree, point it out
+  and ask which is correct.
+- Challenge the idea: point out simpler solutions and conflicts with the code. Come up with concrete
+  edge cases that test each decision, for example "two syncs start at the same time".
 - Answer the user's questions before you continue. A question is not an approval.
-- Stop when every decision is settled and nothing is assumed silently. If the request already
-  settles everything, present no round and go to the summary.
+- Stop when every decision is settled and there are no unstated assumptions. If the request already
+  settles everything, skip the rounds and go to the summary.
 
 ## Decision statements
 
 - A numbered line with the statement in bold: what you will do.
 - Below it, a blockquote with the reason on the first line and one alternative on each next line.
   End each line except the last with a `\` hard break. No "Why:" label.
-- Alternatives get letters in a fixed order: `3A`, `3B`, `3C`. The statement is the pick, and no
-  alternative is recommended.
+- Alternatives get letters in a fixed order: `3A`, `3B`, `3C`. The statement is your recommendation,
+  so do not mark any alternative as recommended.
 - Example:
 
   ```markdown
@@ -61,14 +60,14 @@ The rules of `refine`, `diagnose`, and `probe` for the decisions of the user.
 
 ## Continue or split
 
-When a next step can be a new work, propose where to do it, as a decision statement. Do not give the
-user a command to copy.
+If the next step could be a separate work, propose where to do it, as a decision statement. Do not
+give the user a command to copy.
 
 - Pick "continue" if the step is small or needs the context of this session. Pick "split" if it is
-  separate and the report or the spec is enough to start it.
+  separate and the report or spec is enough to start from.
 - Start the statement with "I continue this work here" or "I split `<the part>` into a new work".
   The other choice is the alternative.
-- With several parts, write one statement for each part.
+- If there are several parts, write one statement for each.
 - Examples:
 
   ```markdown
@@ -84,15 +83,14 @@ user a command to copy.
   ```
 
 - If the user accepts or picks a split, call the `work` skill. If the user accepts or picks
-  "continue", do the step in this session, with no skill call.
-- A question of the user is not an answer. Answer it, then show the statement again.
-- Outside a git repo, a split is not possible. The alternative is a new session: give the `/work`
-  command, for the user to send after `/clear`.
+  "continue", do the step in this session, without calling a skill.
+- If the user asks a question, that is not a decision. Answer it, then show the statement again.
+- You cannot split outside a git repo. Offer a new session instead: give the user the `/work`
+  command to send after `/clear`.
 
 ## Summary
 
-End with one summary in the chat. The summary has the decisions that you made for the user, so that
-they can correct them. It lists each term that got an exact meaning, and says which terms are new to
-`GLOSSARY.md`. It ends with a request to confirm that you and the user have the same understanding.
-This confirmation is the approval. Do not ask for an approval of each section, or for a second
-approval of the saved file.
+End with one summary in the chat. Include the decisions you made on the user's behalf, so that they
+can correct them. List the terms you defined, and say which ones are new to `GLOSSARY.md`. Finish by
+asking the user to confirm that you understood each other correctly. This confirmation is the
+approval. Do not ask them to approve each section, or to approve the saved file again.

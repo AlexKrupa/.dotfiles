@@ -1,7 +1,7 @@
 # Review file format
 
-The format of the review files that `review-diff`, `review-me`, `review-pr`, and the review watch
-write.
+The format of the review files written by `review-diff`, `review-me`, `review-pr`, and the review
+watch.
 
 ## Example
 
@@ -90,11 +90,11 @@ running. `unwatch` looks only for an author watch.
 
 - Section order: verdict and counts, Context (`review-pr`), Findings, Details, Discussions
   (`review-pr`), High-impact changes, Boundary changes, Structure changes, Review guide, Existing
-  problems, Metadata. Leave out a section with no content, except Findings.
-- Each fact is in one section. Other sections cite only the id.
+  problems, Metadata. Leave out empty sections, except Findings.
+- State each fact in one section only. Other sections refer to it by id.
 - A blank line separates headings, paragraphs, visuals, and list items longer than one line. A
-  paragraph has at most 2 sentences, and the problem of a finding at most 3.
-- The file has no notes such as "checked, is correct", and no small differences from the plan.
+  paragraph has at most 2 sentences. The problem description of a finding can have 3.
+- Leave out notes such as "checked, is correct" and small differences from the plan.
 
 ## Verdict and counts
 
@@ -102,35 +102,35 @@ The first match applies:
 
 - `Rework`: the approach is wrong, so single fixes do not help.
 - `Fix`: a `critical` or `high` finding is open.
-- `Merge`: all other cases, also with open `medium` or `low` findings.
+- `Merge`: all other cases, even with open `medium` or `low` findings.
 
-`Rework` and `Fix` have the ids of the findings that cause them, with no description. `Merge` has no
+After `Rework` and `Fix`, list only the ids of the findings that caused the verdict. `Merge` has no
 ids: `**Verdict:** Merge`.
 
-The counts line has the open findings of each severity that has one, worst first. `Resolved` is the
-number of `fixed` and `skipped` findings. With no open finding, the line is
+The counts line shows the number of open findings per severity, worst first, without the zeros.
+`Resolved` is the number of `fixed` and `skipped` findings. If nothing is open, the line is
 `**Open:** none. **Resolved:** 2.`
 
 ## Findings
 
-One table, sorted by severity, then by ordinal. With no findings, write `No findings.` in place of
-the table.
+One table, sorted by severity, then by number. If there are no findings, write `No findings.`
+instead of the table.
 
-- **Id**: `C` critical, `H` high, `M` medium, or `L` low, and an ordinal for each severity that
-  starts at 1. An id and its severity never change.
+- **Id**: `C` critical, `H` high, `M` medium, or `L` low, followed by a number. Each severity has
+  its own numbering, starting at 1. An id and its severity never change.
 - **Status**: `👀 open`, `✅ fixed`, or `💤 skipped` (the user or the review declined it).
 - **Finding**: a title of at most 10 words.
 - **Where**: the full path and the line.
 
-With stack ranges, add a `Branch` column before `Where`. The branch of a finding is the branch whose
-range has the commit that `git blame` shows for its lines. A finding about missing code takes the
-branch of its plan task, or else the top branch.
+With stack ranges, add a `Branch` column before `Where`. A finding belongs to the branch whose range
+contains the commit that `git blame` shows for its lines. A finding about missing code belongs to
+the branch of its plan task, or to the top branch if there is none.
 
 ## Details
 
-A block for each finding with these statuses, in the order of the table:
+The block of each finding depends on its status. Keep the order of the table:
 
-- `open`: the full block. An open `low` finding with no `**Decide:**` line has no block.
+- `open`: a full block. An open `low` finding without a `**Decide:**` line gets no block.
 - `skipped`: the path and `**Skipped:** <reason>` only.
 - `fixed`: no block.
 
@@ -138,20 +138,20 @@ A full block has, in this order:
 
 1. The heading `### <id> - <title>` and the full path with the line.
 2. The problem as a concrete case: what someone does, and what goes wrong. One paragraph of at most
-   3 short sentences. Leave out side effects that the reader does not need to understand the problem.
+   3 short sentences. Leave out side effects that are not needed to understand the problem.
 3. Optional: one visual, only if it makes the problem or the fix easier to understand. It is a
    simple diff, code snippet (at most 10 lines), or diagram.
 4. `**Fix:**` in 1-2 sentences.
-5. `**Decide:**` with the question, only if the finding needs a choice of the user.
+5. `**Decide:**` with the question, only if the user has to make a choice.
 
 If a finding comes from a project doc or the spec, or is a copy of an existing symbol, cite that
-source with its path. A finding with no block cites it in the title.
+source with its path. If the finding has no block, cite the source in the title.
 
 ## High-impact changes
 
-A numbered list, as in the example. `**Impact:**` tells why the change is hard to undo or how far it
-reaches, with the evidence. It cites the id of a related finding and does not describe it.
-`**Alternative:**` is optional: the design, the cost that it removes, and its `file:line` evidence.
+A numbered list, as in the example. `**Impact:**` explains why the change is hard to undo or how
+much it affects, with the evidence. Refer to related findings by id, without describing them.
+`**Alternative:**` is optional: the other design, the cost it avoids, and its `file:line` evidence.
 
 ## Boundary changes
 
@@ -181,7 +181,7 @@ Moves:
 PaymentMapper.kt: :feature:checkout -> :core:payments (wider)
 ```
 
-Names and scopes only: no versions, no signatures, no finding ids.
+Write names and scopes only, without versions, signatures, or finding ids.
 
 ## Structure changes
 
@@ -189,8 +189,8 @@ One Mermaid block: the type-level diagram.
 
 ## Review guide
 
-A numbered list of the focus files: the path, and the ids of its open findings. No prose. For a
-simple change, the guide is one line: `Simple change - no file needs special focus.`
+A numbered list of the focus files, each with its path and the ids of its open findings. No prose.
+For a simple change, write one line instead: `Simple change - no file needs special focus.`
 
 ## Existing problems
 
@@ -198,13 +198,13 @@ Problems in code that the change did not touch and did not break. They do not af
 the counts.
 
 One list item for each problem, worst first, as in the example: an `E` id, the severity, the path,
-and the problem in a paragraph below. A simplicity problem states its count as evidence: callers,
-implementations, or forwarding methods. A fixed problem gets its status after the severity:
+and the problem in a paragraph below. For a simplicity problem, give a count as evidence: callers,
+implementations, or forwarding methods. For a fixed problem, add the status after the severity:
 `- **E1** critical ✅ fixed - ...`.
 
 ## Metadata
 
-The lines of the example, in that order. The file name has the author and the date.
+The same lines as in the example, in that order. The author and the date are in the file name.
 
 - `Scope`: `branch`, `uncommitted`, `staged`, `branch + uncommitted`, `branch + staged`, or
   `commits <log-range>`.
@@ -213,20 +213,20 @@ The lines of the example, in that order. The file name has the author and the da
 - `Convention docs consulted`: the paths, or `none found`.
 - `Spec`: the path, or `none, no drift check`.
 - `Stack`: only with stack ranges, after `Spec`: `<branch>, <branch> (bottom first)`.
-- `Round <n>`: the reviewed commit and the changes of the round. The first review has the number of
-  findings.
+- `Round <n>`: the reviewed commit and what changed in that round. For the first review, write the
+  number of findings.
 
 ## Next round
 
-A round is one audit that updates the review file. A later round changes the previous file in place:
+A round is one audit that updates the review file. Later rounds edit the existing file in place:
 
-- Keep each finding with its id and severity. A new finding gets the next free ordinal of its
-  severity and goes into its severity group. `E` ids follow the same rule.
+- Keep each finding with its id and severity. A new finding gets the next free number for its
+  severity and goes with the others of that severity. The same applies to `E` ids.
 - A fixed finding: set `✅ fixed` and delete its block.
-- A fix that is not complete: set `👀 open`. The block tells what is left.
+- An incomplete fix: set `👀 open`, and say in the block what is left to do.
 - A `skipped` finding stays `skipped`.
 - Update the verdict, the counts, the guide, and the metadata. Add one `Round` line.
 - Keep High-impact changes, Boundary changes, and Structure changes. If the new code changes one of
   them, update it.
-- If the previous file has a different format, write the full file in this format, with all its
-  findings, ids, and states. Its out-of-scope mentions become existing problems.
+- If the previous file uses a different format, rewrite the whole file in this format. Keep all
+  findings, ids, and statuses. Out-of-scope notes become existing problems.

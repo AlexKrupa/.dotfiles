@@ -4,12 +4,12 @@ The skills are from https://github.com/obra/superpowers, the Claude Code plugin.
 
 | File               | Content                                                                             |
 | ------------------ | ----------------------------------------------------------------------------------- |
-| `rules.md`         | The rules that the agent reads before the entry phase: `workflow.instructions`      |
+| `rules.md`         | The rules the agent reads before the entry phase (`workflow.instructions`)          |
 | `execution.md`     | How the main session hands off the plan, runs the tasks, and ends the execution     |
 | `open-findings.sh` | Prints the open findings of a plan for the review subagent. It uses `workspace.sh`. |
 
-Configuration, in `~/.config/kamaji/config.toml` or in `.kamaji.toml` of a repo. The skills of
-`review` and `pr-draft` are not part of the adapter: write the names of your own skills.
+Put this configuration in `~/.config/kamaji/config.toml`, or in `.kamaji.toml` in a repo. The
+`review` and `pr-draft` skills are not part of the adapter, so use the names of your own skills.
 
 ```toml
 [workflow]
@@ -72,10 +72,10 @@ keep_after_end = true
 folder = "tickets"
 ```
 
-`pr` has no skill, so you open the PR yourself. With a skill, the agent opens it. In a repo with no
-PRs, set the lists in `.kamaji.toml` without `pr-draft` and `pr`: the agent then merges the work
-into the trunk and pushes it.
+`pr` has no skill, so you open the PR yourself. If you set one, the agent opens it. For a repo that
+does not use PRs, leave `pr-draft` and `pr` out of the lists in `.kamaji.toml`. The agent then
+merges the work into the trunk and pushes it.
 
-There is no task counter: Superpowers keeps the progress in a different file. A config file in a
-project merges with the user config for each key. If the user config has a counter for `plan`, turn
-it off in the project file: set `task` and `done_task` to `'^\b$'`, which matches no line.
+There is no task counter, because Superpowers tracks progress in a different file. A project config
+is merged with the user config key by key. If the user config has a counter for `plan`, turn it off
+in the project file: set `task` and `done_task` to `'^\b$'`, which matches no line.

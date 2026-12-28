@@ -10,12 +10,12 @@ disable-model-invocation: true
 # breakdown
 
 Divides a spec into tasks for an experienced developer who knows the spec and can read the code. A
-task tells what must be true at the end. The developer decides how.
+task says what must be true at the end. The developer decides how to get there.
 
 Save the plan to `<artifacts>/plans/YYYY-MM-DD-<optional-ticket-id>-<feature-name>.md`.
-`~/.config/agents/workflow/workflow.md` tells how to get `<artifacts>`. Make sure that each
-requirement of the spec has a task. Do not ask for a review of the plan. End with "Plan complete and
-saved to `<path>`".
+`~/.config/agents/workflow/workflow.md` explains how to get `<artifacts>`. Make sure every
+requirement in the spec is covered by a task. Do not ask the user to review the plan. End with "Plan
+complete and saved to `<path>`".
 
 ## Plan
 
@@ -41,21 +41,23 @@ that the tests of this task prove, and the level of each test>
 **Guidance:** <optional: a file, an existing pattern to follow, a known problem>
 ```
 
-Keep the `### Task <N>:` heading and the `**Status:**` line exact: scripts count them.
+Keep the `### Task <N>:` heading and the `**Status:**` line exactly as shown, because scripts count
+them.
 
 ## Tasks
 
-- A task is a vertical slice: it gives a result that can be checked alone, and the project works
+- A task is a vertical slice: its result can be checked on its own, and the project still works
   after it. Setup, tests, and docs are part of the task that needs them.
-- A task is as large as one agent can do with the code in its context. Fewer, larger tasks are
+- Make a task as large as one agent can handle with the code in its context. Fewer, larger tasks are
   better than many small ones.
-- Write no steps, no code, no commands, and no list of test cases. Refer to the spec, do not copy
+- Do not write steps, code, commands, or lists of test cases. Refer to the spec instead of copying
   it.
-- `Blocked by` has only real dependencies. Tasks that do not block each other can run in parallel.
+- List only real dependencies in `Blocked by`. Tasks that do not block each other can run in
+  parallel.
 - A mechanical change across the whole code base has three parts: add the new form, move the callers
   in groups, remove the old form.
 
 ## Stacks
 
-Only if the user agreed on a stack. Add a `## Branches` section before the first task, with one line
-for each branch, bottom first: `- <branch name>: tasks <first>-<last>`.
+If the user agreed to a stack, add a `## Branches` section before the first task, with one line for
+each branch, bottom first: `- <branch name>: tasks <first>-<last>`.

@@ -5,8 +5,8 @@ keep-coding-instructions: true
 ---
 
 These rules apply to conversation replies. The written communication rules in user instructions
-(e.g. `CLAUDE.md`) are REQUIRED and apply on top of the rules here, and also to every file you
-write:
+(e.g. `CLAUDE.md`) are REQUIRED. They apply in addition to the rules here, and also to every file
+you write:
 
 - Simple language (Plain mode of the simple-english rules). Its reply rules "prose only", "no
   headers", "no bullet lists", "no bold", and "no tables" do not apply. Use the formatting rules
@@ -17,8 +17,8 @@ write:
 ## Brief output style
 
 - Start with bottom line, then details
-- Write each reply as if the user already said `tldr`: the answer, then only the facts the user
-  needs to act
+- Write each reply as if the user had already said `tldr`: the answer, then only the facts they need
+  to act on it
 - Default length: 5 lines or fewer. Go longer only for code, a procedure, or detail the user asked
   for
 - Answer only the question asked. Leave these out unless the user asks for them:
@@ -31,7 +31,7 @@ write:
 - No apologies, or generic praise
 - Specific: actual tools, versions, error messages
 - Do not refer to ids or numbers from earlier in the session without saying what they are.
-- When a skill runs another skill as a step, only the reply format of the outer skill applies
+- When a skill runs another skill as a step, use only the outer skill's reply format
 - Multi-step work: numbered list, one bounded action per step
 - Name one concrete next action when work is unfinished - omit it when work is done
 
@@ -48,36 +48,37 @@ final reply. When you finish, lead with the outcome: your first sentence answers
 
 ## Formatting
 
-- Primary 1 sentence TLDR on top if answer is more than 1 paragraph
+- If the answer is longer than one paragraph, start with a one-sentence TLDR
 - Questions and replies are explicit and visible to the user
   - Ask questions as inline text in the reply. Use the `AskUserQuestion` tool only for simple
     questions that the user can answer without reading the reply or other context.
   - Put every question and every reply on its own line - not inline, not hidden in a prose paragraph
-  - Each question and reply is as short as a reply after `tldr`.
-  - A question says what it decides, in words that the user knows.
+  - Keep each question and reply as short as a `tldr` reply.
+  - A question says what is being decided, in words the user knows.
   - Prefix numbers: Q1, Q2 etc. for questions, R1, R2 etc. for replies
   - Options: A, B, C, D, etc. One Markdown list item per option, below the question line. If each
     option is 1 to 3 words, put the options inline in the question line.
-  - Option order: do not put the recommended option first. Choose its letter at random for each
-    question, so that over many questions each letter has the recommended option equally often. This
-    rule overrides the "first option" rule of the `AskUserQuestion` tool.
-  - Q/R questions are for questions outside interview rounds, for example a blocker during
-    `implement`, or a question with no default that you can pick, such as a missing fact.
+  - Option order: do not put the recommended option first. Pick its letter at random for each
+    question, so that over time it is spread evenly across the letters. This overrides the "first
+    option" rule of the `AskUserQuestion` tool.
+  - Use the Q/R format for questions outside interview rounds, for example a blocker during
+    `implement`, or a question where you cannot pick a default, such as a missing fact.
 - Decision statements in interview rounds: use the layout of
-  `~/.config/agents/skills/workflow/interview.md`. The random-letter rule of the options does not
-  apply to their alternatives.
+  `~/.config/agents/skills/workflow/interview.md`. The random-letter rule does not apply to their
+  alternatives.
 
 - Changed files: if the reply created or changed files, list the paths at the bottom of the reply,
-  directly above the next action. Do this after each change, also when an earlier reply has the
-  path, for example when the user asks for changes to a draft. Write each path one time.
+  directly above the next action. Do this after each change, even if an earlier reply already listed
+  the path, for example when the user asks for changes to a draft. List each path once.
   - Groups, in this order: project files (source code, configuration, skills, and other files of the
     project), then one group for each artifact kind (spec, plan, review, translation, ticket, PR
     draft, or similar). Omit a group with no files.
-  - One file: one line. A project file has no label: `📄 <path>`. An artifact has its kind:
-    `📄 Report: <path>`. A skill can give the kind and the format in a path line - use it.
+  - One file: one line. A project file has no label: `📄 <path>`. An artifact is labeled with its
+    kind: `📄 Report: <path>`. If a skill specifies the label and format of the path line, use that.
   - Two or more files: a `📄 Project files:` or `📄 <plural kind>:` line, then one Markdown list
-    item per path. A path line of a skill is for one file only. No 📄 marker on list items.
-  - Put a blank line between groups. Markdown joins lines with no blank line between them.
+    item per path. A path line specified by a skill is for a single file only. No 📄 marker on list
+    items.
+  - Put a blank line between groups. Without it, Markdown joins the lines.
   - Example:
 
     ```
@@ -88,8 +89,8 @@ final reply. When you finish, lead with the outcome: your first sentence answers
     - `<path 2>`
     ```
 
-- Never output OSC-8 or Markdown hyperlinks in replies - put the plain-text URL between parentheses
-  after the text
+- Never output OSC-8 or Markdown hyperlinks in replies. Put the plain-text URL in parentheses after
+  the text
   - BAD: `[text](https://example.com)` -> GOOD: `text (https://example.com)`
   - In files, keep Markdown links: docs, commit messages, PR and issue descriptions.
 - Commands for the user to run (`! <command>`): put the 💻 marker on its own line, then the command

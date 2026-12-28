@@ -11,29 +11,28 @@ allowed-tools:
 # gitlab
 
 Gets GitLab data with two helper scripts. `fetch-gitlab-mr.sh` gets MRs and their discussions.
-`gitlab-pipeline.sh` gets pipelines, jobs, test reports, and traces. This skill tells only how to
-get the data. The calling skill or the task decides what to do with it.
+`gitlab-pipeline.sh` gets pipelines, jobs, test reports, and traces. This skill only covers how to
+get the data. What to do with it is up to the calling skill or the task.
 
 ## Rules
 
-- Use the scripts, not direct `glab mr view`, `glab api .../discussions`, or `glab mr list` calls.
-  Direct calls give a different JSON format than the scripts.
-- Read-only: no `glab` write subcommands and no API `POST`, `PUT`, or `DELETE`, unless the calling
-  skill permits a write.
-- The working directory is not the skill directory. Run each script by its absolute path. Shell
-  variables do not persist between Bash calls. Start each command that uses `$FMR` or `$GL` with the
-  binding:
+- Use the scripts instead of calling `glab mr view`, `glab api .../discussions`, or `glab mr list`
+  directly. Direct calls return a different JSON format.
+- Read-only: do not use `glab` write subcommands or API `POST`, `PUT`, or `DELETE`, unless the
+  calling skill allows it.
+- Run each script by its absolute path, because the working directory is not the skill directory.
+  Shell variables do not persist between Bash calls, so start each command that uses `$FMR` or `$GL`
+  by setting it:
 
   ```sh
   FMR=~/.config/agents/bin/fetch-gitlab-mr.sh
   GL=~/.config/agents/bin/gitlab-pipeline.sh
   ```
 
-- Values from script output, for example `$iid` or `$clone`, are literal values. Write them into
-  each later command.
-- The script headers have the usage. Do not repeat inline what a script does.
-- `GITLAB_API_TOKEN` is not a prerequisite. If the token exists, the API fallback of the scripts
-  uses it.
+- For the same reason, write values from script output, for example `$iid` or `$clone`, literally
+  into later commands.
+- Usage is described in the script headers. Do not reimplement inline what a script does.
+- `GITLAB_API_TOKEN` is optional. If it is set, the scripts use it for their API fallback.
 
 ## Exit codes
 
@@ -43,8 +42,8 @@ missing tool or auth, `5` network.
 - `3`: more than one open MR for the branch, or more than one clone. The script prints the
   candidates on stderr. Show them and ask the user to select one: an MR by iid, or a clone.
 - `4`: show the printed line to the user and stop.
-- `1`, `2`, and `5`: do what the calling skill tells. With no such rule, stop with one line and do
-  not retry.
+- `1`, `2`, and `5`: do what the calling skill says. If it does not cover this, report the error in
+  one line and stop. Do not retry.
 
 ## Merge requests: `fetch-gitlab-mr.sh`
 
@@ -57,27 +56,27 @@ missing tool or auth, `5` network.
   `description`. If the MR has no head pipeline, for example a draft or a new push,
   `pipeline_status` is `"n/a"`. This is not an error.
 - `"$FMR" locate <project>` - prints the local clone of `project`. If the remote of the current repo
-  matches, it prints the current repo. Else, it prints the one match below `~/src`.
+  matches, it prints the current repo. Otherwise, it prints the one match below `~/src`.
 - `"$FMR" fetch <source> [<target> [project]]` - run it in the clone. It fast-forwards the local
-  `<source>` to the MR tip with no checkout. It keeps unpushed local commits and stops on
-  divergence. With `<target>`, it updates `refs/remotes/<remote>/<target>` and does not write the
-  local `<target>`. If there is more than one remote, it uses the remote whose URL matches
+  `<source>` to the MR tip without checking it out. It keeps unpushed local commits and stops if the
+  branches have diverged. If you pass `<target>`, it updates `refs/remotes/<remote>/<target>` but
+  not the local `<target>`. If there is more than one remote, it uses the remote whose URL matches
   `project`. JSON: `remote`, `source_branch`, `target_branch`, `target_ref` (`<remote>/<target>`).
-- `"$FMR" discussions <iid> [project]` - a JSON array of normalized threads, without the threads
-  that have only system notes. Fields: `id`, `individual_note`, `resolvable`, `resolved`,
+- `"$FMR" discussions <iid> [project]` - a JSON array of normalized threads, without threads that
+  contain only system notes. Fields: `id`, `individual_note`, `resolvable`, `resolved`,
   `note_count`, `authors`, `first_body` (at most 280 characters), `files`.
 - `"$FMR" diff-check <iid> [target]` - compares the files in `<remote>/<target>...HEAD` with the
-  files of the MR. If they are the same, it exits `0`. Else, it exits `1` with the file difference
-  on stderr. Give the resolved `target_branch` to save a `glab mr view` call.
+  files of the MR. If they are the same, it exits `0`. Otherwise, it exits `1` with the file
+  difference on stderr. Pass the resolved `target_branch` to save a `glab mr view` call.
 
 ## Forge-neutral PR data
 
-A calling skill can ask for PR data in forge-neutral terms. A PR is an MR. Get the data with these
-steps, in this order. The calling skill can do its own steps between two steps.
+A calling skill can ask for PR data in forge-neutral terms, where a PR is an MR. Get the data with
+these steps, in this order. The calling skill can do its own steps in between.
 
 1. `"$FMR" preflight`. If the exit code is not `0`, show the line and stop.
 2. `"$FMR" resolve "<input>"` - the PR. If there is more than one open MR for the branch, do not
-   select one: ask the user (exit code `3`). The fields map as follows:
+   pick one yourself. Ask the user (exit code `3`). The fields map as follows:
 
    | PR            | `resolve` field   |
    | ------------- | ----------------- |
@@ -92,17 +91,17 @@ steps, in this order. The calling skill can do its own steps between two steps.
    The title, description, state, labels, and author have the same names.
 
 3. `"$FMR" locate "<project_path>"` - the local clone.
-4. `cd <clone> && "$FMR" fetch "<source_branch>" "<target_branch>" "<project_path>"` - the update of
-   the branches. It gives `remote` and `target_ref`.
+4. `cd <clone> && "$FMR" fetch "<source_branch>" "<target_branch>" "<project_path>"` - the branch
+   update. It returns `remote` and `target_ref`.
 5. `"$FMR" discussions "<iid>" "<project_path>"` - the threads. The script removes the threads that
    have only system notes: label and assignee changes, pipeline status messages, and WIP changes.
    The note count is `note_count`, and the first body is `first_body`.
 6. Optional: `"$FMR" diff-check "<iid>" "<target_branch>"` - the file check. Exit code `1` means
-   that the files are different.
+   that the files differ.
 
 ## Pipelines and jobs: `gitlab-pipeline.sh`
 
-With no `project_path`, the script uses the glab remote of the repo.
+Without a `project_path`, the script uses the repo's glab remote.
 
 ### `"$GL" check`
 
@@ -110,11 +109,11 @@ Runs the checks in fail-fast order: local checks first, network checks last. It 
 each check:
 
 - `git-repo` - fails with "not in a git repo".
-- `glab` / `jq` - if the tool is missing, fails. The script uses `jq` to select JSON fields.
+- `glab` / `jq` - fails if the tool is missing. The script uses `jq` to select JSON fields.
 - `glab-auth` - fails with "glab not authenticated, run `glab auth login`".
-- `GITLAB_API_TOKEN: present|absent` - a note only. If `glab api` cannot get to the project, `trace`
+- `GITLAB_API_TOKEN: present|absent` - only a note. If `glab api` cannot access the project, `trace`
   and `signals` use the token for a `curl` fallback.
-- `worktree: clean|dirty` - a note only.
+- `worktree: clean|dirty` - only a note.
 
 Exit code `4` means that a prerequisite failed.
 
@@ -127,7 +126,7 @@ The input can be:
 - a job URL (`.../-/jobs/<id>`) - the script finds the parent pipeline
 - an MR URL (`.../-/merge_requests/<iid>`) - the script uses `head_pipeline`. If there is no head
   pipeline, it uses the most recent pipeline.
-- a branch name - the same as empty, for the named branch
+- a branch name - the same as empty, but for that branch
 
 The script rejects a bare numeric id because it is ambiguous. Ask the user for the URL.
 
@@ -139,7 +138,7 @@ the branch has no open MR, `mr_iid` is `null`.
 
 Prints an array of
 `{id, name, stage, failure_reason, allow_failure, web_url, started_at, finished_at, duration, verdict, action}`.
-The script sets `verdict` and `action` from `failure_reason`. The table is for reference only. Do
+The script sets `verdict` and `action` from `failure_reason`. The table is only for reference, so do
 not apply it yourself.
 
 | `failure_reason`             | `verdict`         | `action`               |
@@ -158,12 +157,12 @@ not apply it yourself.
 
 Prints only the failed JUnit cases as
 `{name, classname, file, execution_time, system_output, stack_trace}`. `system_output` and
-`stack_trace` each have a limit of 800 characters. Exit code `2` means that the pipeline has no test
+`stack_trace` are cut to 800 characters each. Exit code `2` means that the pipeline has no test
 report.
 
 ### `"$GL" signals <job_id>`
 
-Downloads the trace to `/tmp/gl-trace-<job_id>.log`. If `glab api` cannot get to the project, it
+Downloads the trace to `/tmp/gl-trace-<job_id>.log`. If `glab api` cannot access the project, it
 uses `curl` with `GITLAB_API_TOKEN`. Then it prints these parts of the trace:
 
 - the trace path
@@ -172,7 +171,7 @@ uses `curl` with `GITLAB_API_TOKEN`. Then it prints these parts of the trace:
   exit. The last 60 hot lines.
 - step boundaries: `$ <command>` lines, with ANSI reset codes removed
 
-The full log stays on disk. Only these parts go into the context.
+The full log stays on disk, so only these parts use up context.
 
 To see the lines around hot line N, run `sed -n '<N-15>,<N+5>p' /tmp/gl-trace-<job_id>.log`.
 
@@ -181,7 +180,7 @@ each job.
 
 ### `"$GL" trace <job_id>`
 
-Prints only the trace path, with no parts. If you need the raw file for a different reason, use it.
+Prints only the trace path. Use it if you need the raw file for some other reason.
 
 ### `"$GL" failed-logs <pipeline_id>`
 
@@ -191,5 +190,5 @@ Prints the `failed-jobs` output, then the `signals` of each job with the verdict
 ### Traces
 
 - Never `cat` or `Read` the full trace file. Use `tail`, `grep`, or `sed` to get parts.
-- Never use `glab ci trace` for analysis. It puts the full log into the conversation. If the user
-  wants to watch a running job, `glab ci trace` is permitted.
+- Never use `glab ci trace` for analysis. It puts the whole log into the conversation. You can use
+  it if the user wants to watch a running job.

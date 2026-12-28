@@ -1,6 +1,6 @@
 ---
 name: android-compose-preview
-description: Use after a change to Jetpack Compose UI in a Kotlin file. Renders and examines its @Preview functions with no device and no Android Studio.
+description: Use after a change to Jetpack Compose UI in a Kotlin file. Renders its @Preview functions and checks the result, without a device or Android Studio.
 ---
 
 1. Get the changed Kotlin files: the files that you edited, or `git diff --name-only <parent>`.
@@ -13,6 +13,6 @@ description: Use after a change to Jetpack Compose UI in a Kotlin file. Renders 
    `--fqn` for each name. The `<folder>` path must not contain spaces.
 6. Run `bash <skill folder>/montage.sh <folder>`. It makes one combined image for each source file,
    at the top level of `<folder>`.
-7. Read each combined image. To examine a detail, read the original PNG file in the nested folders.
-   If the UI is wrong, fix the code and render again.
+7. Read each combined image. To check a detail, read the original PNG file in the nested folders. If
+   the UI is wrong, fix the code and render again.
 8. Write the folder path in the reply: `📄 Previews: <folder>`.

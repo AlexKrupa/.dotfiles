@@ -4,11 +4,11 @@ The skills are from https://github.com/mattpocock/skills.
 
 | File           | Content                                                                         |
 | -------------- | ------------------------------------------------------------------------------- |
-| `rules.md`     | The rules that the agent reads before the entry phase: `workflow.instructions`  |
+| `rules.md`     | The rules the agent reads before the entry phase (`workflow.instructions`)      |
 | `execution.md` | How the main session hands off the plan, runs the tasks, and ends the execution |
 
-Configuration, in `~/.config/kamaji/config.toml` or in `.kamaji.toml` of a repo. The skills of
-`review` and `pr-draft` are not part of the adapter: write the names of your own skills.
+Put this configuration in `~/.config/kamaji/config.toml`, or in `.kamaji.toml` in a repo. The
+`review` and `pr-draft` skills are not part of the adapter, so use the names of your own skills.
 
 ```toml
 [workflow]
@@ -73,9 +73,9 @@ keep_after_end = true
 folder = "tickets"
 ```
 
-`pr` has no skill, so you open the PR yourself. With a skill, the agent opens it. In a repo with no
-PRs, set the lists in `.kamaji.toml` without `pr-draft` and `pr`: the agent then merges the work
-into the trunk and pushes it.
+`pr` has no skill, so you open the PR yourself. If you set one, the agent opens it. For a repo that
+does not use PRs, leave `pr-draft` and `pr` out of the lists in `.kamaji.toml`. The agent then
+merges the work into the trunk and pushes it.
 
-The task counter counts the `### Task` headings of the plan and the `**Status:** done` ends of their
-lines. `rules.md` tells `to-tickets` to write both.
+The task counter counts the `### Task` headings in the plan and the lines that end with
+`**Status:** done`. `rules.md` tells `to-tickets` to write both.

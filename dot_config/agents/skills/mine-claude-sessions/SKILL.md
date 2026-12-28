@@ -10,14 +10,13 @@ allowed-tools:
 # mine-claude-sessions
 
 Finds corrections that the user repeated in past Claude Code sessions of the current repo, and
-writes them to a findings file. Then it proposes repo instructions that stop the repeats. It writes
-only the instructions that the user approves.
+writes them to a findings file. Then it proposes repo instructions that would prevent them. It
+writes only the instructions that the user approves.
 
-The findings file does not depend on one agent tool. A later run, the user, or another tool can read
-it.
+The findings file is not tied to one agent tool. A later run, the user, or another tool can read it.
 
-Read `~/.config/agents/references/mining.md` first. It has the limits, the repeat rules, the
-findings format, and the approval steps. This file adds what is special to sessions.
+Read `~/.config/agents/references/mining.md` first. It covers the limits, the repeat rules, the
+findings format, and the approval steps. This file covers what is specific to sessions.
 
 ## 1. Extract the candidates
 
@@ -37,8 +36,8 @@ bash "${CLAUDE_SKILL_DIR}/sessions.sh" extract --exclude "${CLAUDE_SESSION_ID}" 
 The script finds the sessions of the current workspace, in `~/.claude/projects/` and in
 `~/.claude-sandbox/config/projects/`. In a git repo, the workspace is all worktrees of the repo.
 Outside git, `~/.config/agents/bin/ai-workspace.sh` decides which folders belong to it. The script
-skips sessions that an earlier run read, unless they have new lines. It prints the path of the
-candidates file and the counts. If the count of new sessions is 0, tell the user and stop.
+skips sessions that an earlier run already read, unless they have new lines. It prints the path of
+the candidates file and the counts. If there are no new sessions, tell the user and stop.
 
 Each line in the candidates file is one JSON object:
 
@@ -51,20 +50,20 @@ Read the whole file, in parts if it is large.
 
 ## 2. Find and group the corrections
 
-A correction tells the agent that its action or plan was wrong, or how to do the work next time.
-Examples: "no, use X", "do not do Y", "I said Z", "stop", an interrupt, a rejected tool call. To
-understand an interrupt or a rejection, read the next user message of the same session. It often
-gives the reason.
+A correction is a message that says the agent's action or plan was wrong, or how to do the work next
+time. Examples: "no, use X", "do not do Y", "I said Z", "stop", an interrupt, a rejected tool call.
+To understand an interrupt or a rejection, read the next user message in the same session, which
+often explains it.
 
 Ignore:
 
-- tasks, answers to questions of the agent, and approvals
+- tasks, answers to the agent's questions, and approvals
 - corrections of a fact about the current task only ("the file is in `src/`, not `lib/`"), because
-  they do not apply again
+  they will not apply again
 - headless sessions with scripted prompts, for example "Run exactly this with Bash"
 
-Put corrections that ask for the same behavior in one group, also if the words differ. Then apply
-"Repeats" from the reference. A correction is one signal, and a session is one source.
+Put corrections that ask for the same behavior in one group, even if the words differ. Then apply
+"Repeats" from the reference. Each correction is one signal, and each session is one source.
 
 ## 3. Write the findings file
 

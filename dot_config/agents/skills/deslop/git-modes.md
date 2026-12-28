@@ -4,8 +4,8 @@ Use this file in all modes except reply mode. `SKILL.md` has the rule files and 
 
 ## Scope
 
-The base is the point that tells which comments the target added (see the comment pass). The
-working-tree modes are uncommitted, staged, the two branch- modes, and target.
+The base is the commit that you compare against to see which comments the target added (see the
+comment pass). The working-tree modes are uncommitted, staged, the two branch- modes, and target.
 
 The diff modes (branch, uncommitted, staged, and the branch- modes) include:
 
@@ -14,17 +14,17 @@ The diff modes (branch, uncommitted, staged, and the branch- modes) include:
 - Commit subjects and bodies in `<parent>..HEAD` - branch mode only
 
 **Out of scope:** code, identifiers, string literals, tests, generated files, vendored files, PR
-descriptions, and MR descriptions. Also all files outside the mode's target.
+descriptions, and MR descriptions. Files outside the mode's target are also out of scope.
 
-If the user's words name text, that text is in scope, also if it is in the out-of-scope list. In a
-string literal, edit only the text between the quotes. Do not change the code around it. This edit
-obeys the prose-only rule of the loops.
+If the user asks for specific text, that text is in scope, even if it is on the out-of-scope list.
+In a string literal, edit only the text between the quotes, not the code around it. This still
+counts as editing prose only.
 
 ## Judgment call
 
 Apply each fix that keeps all the facts. Ask first only if the fix removes a fact.
 
-Test: does the reader lose data that the adjacent code or doc does not show?
+Test: does the reader lose information that the surrounding code or docs do not show?
 
 | Apply immediately                                   | Ask first                              |
 | --------------------------------------------------- | -------------------------------------- |
@@ -35,79 +35,80 @@ Test: does the reader lose data that the adjacent code or doc does not show?
 
 Do not touch Markdown links in files. The plain-URL rule is for replies only.
 
-Ask with **one** grouped prompt at the end, with one item for each finding.
+Ask with **one** grouped prompt at the end, with one item per finding.
 
-When you update prose, replace obsolete text. Do not keep it and add a correction. The final
-document must read as if it was correct from the start.
+When you update prose, replace obsolete text instead of adding a correction next to it. The final
+document should read as if it had always been correct.
 
-Comments do not use this table. The comment pass, which never asks, applies to them.
+This table does not apply to comments. They go through the comment pass, which never asks.
 
 ## Comments: delete first, then justify
 
-If you examine a comment in place, you will defend it. Delete the comment first. Then restore it
-only if it passes the test below. Do the two passes in this sequence. Never merge them.
+If you judge a comment while it is still in place, you will tend to keep it. Delete it first, then
+restore it only if it passes the test below. Do the two passes in this order and never merge them.
 
-An added comment does not exist at the mode's base (see "Modes" in `SKILL.md`). An old comment does.
+An added comment is one that does not exist at the mode's base (see "Modes" in `SKILL.md`). An old
+comment is one that does.
 
-**Pass 1 - delete all of them.** In the target, delete each added comment and docstring. Use no
-judgment. Make no exceptions. Do not read them first. Do not change the code lines. Stage nothing.
-The deletions stay in the working tree. Pass 2 reads them there.
+**Pass 1 - delete all of them.** In the target, delete each added comment and docstring. Do not
+evaluate them or read them first, and do not make exceptions. Do not change code lines. Do not stage
+anything: pass 2 reads the deletions from the working tree.
 
 Pass 1 does not delete old comments:
 
 - If the diff changed an old comment, pass 2 examines only the changed lines, with the same
   questions. Delete each changed line that fails question 1. Keep the unchanged lines.
 - In target mode, pass 2 also examines each old comment in the target that the diff did not change.
-  In file mode, pass 2 examines all comments in the target. Ask the same questions about the full
-  comment where it is, with no deletion first. If it fails question 1, delete it. If it passes
-  question 1 and obeys the rule files, do not change it.
+  In file mode, pass 2 examines all comments in the target. Ask the same questions about the whole
+  comment, without deleting it first. If it fails question 1, delete it. If it passes question 1 and
+  follows the rule files, leave it unchanged.
 
-**Pass 2 - one comment at a time.** Show each deleted comment with the adjacent code. In branch and
-path mode, run `git diff -U8 -- <file>...`. In the working-tree modes, run
+**Pass 2 - one comment at a time.** Look at each deleted comment together with the surrounding code.
+In branch and path mode, run `git diff -U8 -- <file>...`. In the working-tree modes, run
 `git diff --no-index -U8 <copy> <file>` for each file, with the copies from step 3 of the
 working-tree loop. Process them in diff order, one comment per step. For each comment, answer these
-questions in sequence. Stop at the first question that gives a decision.
+questions in order. Stop at the first one that settles it.
 
 1. **Is it redundant?** Does it look unrelated to the code at that location? Can a reader infer it
-   from that code? If either answer is yes, the comment **stays deleted**. This is the default
-   result.
-2. **Does it fit in one simple sentence?** If the comment is already one simple sentence that obeys
-   the rule files, restore it unchanged. If it fits in one sentence but is longer, write the point
-   again in one line. Do not write the original with fewer words.
-3. **If not:** cut the comment, then write it again as the rule files tell. Give the why, not the
-   what. Include no history, no filler, and no banned words.
+   from that code? If either answer is yes, the comment **stays deleted**. This is the default.
+2. **Does it fit in one simple sentence?** If the comment is already one simple sentence that
+   follows the rule files, restore it unchanged. If it is longer but would fit in one sentence,
+   state the point in a new one-line comment instead of trimming the original.
+3. **If not:** shorten the comment and rewrite it according to the rule files. Explain why, not
+   what. Leave out history, filler, and banned words.
 
-Never run question 2 or question 3 on a comment that failed question 1.
+Never ask question 2 or 3 about a comment that failed question 1.
 
 Restore or write a comment with a file edit. Never use git to restore it.
 
-A comment passes question 1 only for data that the code cannot show:
+A comment passes question 1 only if it says something the code cannot show:
 
-- a why
+- a reason
 - a constraint that is not visible at this line
-- a workaround with its cause
+- a workaround and its cause
 - a contract that callers use
 - a link to an issue or a spec
 
-"It explains what the function does" is not a sufficient reason. The function shows that.
+"It explains what the function does" is not a good enough reason, because the function already shows
+that.
 
-Docstrings that the repo makes necessary (public API, a doc linter) do not use question 1. Start
-them at question 2 and reduce them to one line.
+Skip question 1 for docstrings that the repo requires (public API, a doc linter). Start at question
+2 and reduce them to one line.
 
-Expected result: you delete most comments. Almost all kept comments are one sentence. If you kept
-most comments, pass 2 defended them instead of judging them. Do pass 2 again.
+Expect to delete most comments, and to keep almost all of the rest as one sentence. If you kept most
+of them, you were too lenient. Do pass 2 again.
 
-Never prompt the user about a comment. Deletion is the default. The user sees each deletion in the
-diff of the backup ref against the branch, or in `git diff` in the working-tree modes.
+Never ask the user about a comment. Deletion is the default. The user can see each deletion in the
+diff between the backup ref and the branch, or in `git diff` in the working-tree modes.
 
 ## Branch and path loop
 
-0. **Precondition:** `git status --porcelain` must give no output. If it gives output, show the
-   dirty paths and tell the user to commit or stash. Do not stash automatically.
+0. **Precondition:** `git status --porcelain` must print nothing. If it does not, show the dirty
+   paths and tell the user to commit or stash them. Do not stash automatically.
 1. Read the rule files and this file (see `SKILL.md`).
-2. Find the base. Also do this step with path args - step 7 needs `<parent>`. Path args change only
-   the targets. If the arguments have `parent <ref>`, `<parent>` is `<ref>`. Skip the script. Else
-   run:
+2. Find the base. Do this even with path args, because step 7 needs `<parent>`. Path args only
+   change the targets. If the arguments have `parent <ref>`, `<parent>` is `<ref>`, and you can skip
+   the script. Otherwise, run:
 
    ```
    ~/.config/agents/bin/git-diff-context.sh --parent-only
@@ -118,8 +119,7 @@ diff of the backup ref against the branch, or in `git diff` in the working-tree 
 3. Collect the targets. Use `git diff --name-only <parent>...HEAD`, filtered to the files that hold
    prose. Use `git log --format='%H %s%n%b' <parent>..HEAD` for the messages.
 4. Edit the prose in place. Edit prose only. If you change one code line, you went too far.
-5. Run the comment pass on the code files in scope. Delete all touched comments, then justify each
-   comment again. Do both passes, in sequence.
+5. Run the comment pass on the code files in scope. Do both passes, in order.
 6. For each message that needs a rewrite, write the full new message (subject, empty line, body) to
    a temp file. Then run:
 
@@ -127,19 +127,19 @@ diff of the backup ref against the branch, or in `git diff` in the working-tree 
    <skill folder>/git-reword-fixup.sh <parent> <sha> <message-file>
    ```
 
-   The script builds the `amend!` commit. It stops on an out-of-range sha, a duplicate subject, or a
-   dirty index. Do not write `amend!` commits manually.
+   The script creates the `amend!` commit. It stops if the sha is out of range, the subject is a
+   duplicate, or the index is dirty. Do not create `amend!` commits by hand.
 
-7. Absorb the file edits. Give only the files that you edited in this pass:
+7. Absorb the file edits. Pass only the files you edited in this pass:
 
    ```
    ~/.config/agents/bin/git-absorb-fixes.sh <parent> <file>...
    ```
 
-   Commit its `needs-message` files as the `git-fixup` skill tells.
+   Commit its `needs-message` files as described in the `git-fixup` skill.
 
 8. If the repo lints prose, run the linter on the touched files. Examples: markdownlint, vale, a
-   formatter with a comment width. If the repo has no linter, tell the user. Do not invent a
+   formatter with a comment width. If the repo has no linter, tell the user. Do not make up a
    command.
 9. If steps 6 and 7 made commits, squash them. Do not ask first:
 
@@ -147,7 +147,7 @@ diff of the backup ref against the branch, or in `git diff` in the working-tree 
    ~/.config/agents/bin/git-squash-fixups.sh <parent>
    ```
 
-   If it exits non-zero, do as the `git-fixup` skill tells.
+   If it exits non-zero, follow the `git-fixup` skill.
 
 ## Working-tree loop
 
@@ -170,10 +170,9 @@ tree can be dirty. The user's changes stay where they are, in the working tree o
    target mode, if the helper stops because the branch has no diff, use `HEAD` as the base.
 
 3. Collect the targets. In the diff modes, use the `diff-command` with `--name-only`, plus the
-   untracked files, filtered to the files that hold prose. In target mode, find the text that the
-   user's words name. If the words match no text, or more text than the user can mean, ask before
-   you edit. Then copy each target file to a temp dir. Pass 2 of the comment pass diffs against
-   these copies.
+   untracked files, filtered to the files that hold prose. In target mode, find the text the user is
+   referring to. If you find none, or more than they could have meant, ask before you edit. Then
+   copy each target file to a temp dir. Pass 2 of the comment pass diffs against these copies.
 4. Edit the prose in place. Edit prose only. If you change one code line, you went too far.
 5. Run the comment pass on the code files in scope. In target mode, `git diff <base> -- <file>`
    shows the added comments. An untracked file has only added comments.
@@ -182,28 +181,29 @@ tree can be dirty. The user's changes stay where they are, in the working tree o
 
 ## File loop
 
-Use this loop in file mode. Use no git command and no helper script.
+Use this loop in file mode. Do not use git commands or helper scripts.
 
 1. Read the rule files and this file (see `SKILL.md`).
-2. Collect the targets: the files at the path args, or the text that the user's words name. A
-   directory arg includes the files in it that hold prose. If the words match no text, or more text
-   than the user can mean, ask before you edit.
-3. Edit the prose in place. Edit prose only. If you change one code line, you went too far.
-4. Run the comment pass on the code files in scope. All comments are old.
-5. If the files are in a project that lints prose, run the linter on the touched files, as in step 8
+2. Collect the targets: the files at the path args, or the text the user is referring to. A
+   directory arg includes the files in it that hold prose. If you find none, or more than they could
+   have meant, ask before you edit. 3. Edit the prose in place. Edit prose only. If you change one
+   code line, you went too far.
+3. Run the comment pass on the code files in scope. All comments are old.
+4. If the files are in a project that lints prose, run the linter on the touched files, as in step 8
    of the branch and path loop.
 
 ## Summary (git modes)
 
-Print only these lines, in this sequence. Skip the lines that do not apply to the mode. Then print
-the grouped prompt, if there are deferred items. Do not add an intro line, quoted comments, or other
-lists. The fixups or `git diff` show each edit.
+Print only these lines, in this order. Skip lines that do not apply to the mode. If there are
+deferred items, print the grouped prompt after them. Do not add an intro line, quoted comments, or
+other lists. The fixups or `git diff` show each edit.
 
 - Files changed: count and one line for each
-- Comments: N deleted, N kept as one sentence, N kept longer. Write all three counts, also a 0.
+- Comments: N deleted, N kept as one sentence, N kept longer. Write all three counts, even if one
+  is 0.
 - Old comments (target and file mode): N deleted, N rewritten, N unchanged
 - Commit messages reworded (branch mode): count and `<sha-short> <old subject>` -> `<new subject>`
-- Deferred (the fix would remove data): count and one line for each
+- Deferred (the fix would remove information): count and one line for each
 - Squashed (branch and path mode): N fixups, N `amend!` commits, N new commits, and the backup ref
 - Linter: the command and its result, or `none in repo`. In file mode with no project, skip this
   line.
@@ -212,9 +212,9 @@ lists. The fixups or `git diff` show each edit.
 ## Mistakes - stop
 
 - You judge comments in place instead of deleting them first. Pass 1 has no exceptions.
-- You restore a comment because deletion feels risky. This is not a sufficient reason.
+- You restore a comment only because deleting it feels risky.
 - You restore a comment with `git checkout` or `git restore`. Use a file edit.
-- You make an edit outside prose: a renamed symbol, a changed condition, moved code.
-- You delete a fact to make a sentence shorter. Make the sentence shorter instead.
+- You edit something other than prose: a renamed symbol, a changed condition, moved code.
+- You drop a fact to shorten a sentence. Shorten the wording instead.
 - You edit files outside the mode's target.
 - In branch and path mode, you absorb edits or reword messages without the three helper scripts.

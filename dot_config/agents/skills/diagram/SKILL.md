@@ -5,14 +5,14 @@ description: Use when the user asks for a diagram of code, a change, a branch, o
 
 # Diagram
 
-For a chart of numbers, use only the section "Data charts".
+For charts of numbers, only the "Data charts" section applies.
 
 ## Level
 
 - If the dependencies between build units change, draw units.
 - If the relationships between types change, draw types.
 - If the order of calls matters, draw the interaction.
-- A change only inside function bodies gets no diagram.
+- If only function bodies change, do not draw a diagram.
 
 ## Type
 
@@ -32,8 +32,8 @@ a `classDiagram`, where the labels overlap.
 
 ## Edge labels
 
-The label is the relationship kind in the words of the source. Examples: `api`, `implementation`,
-`devDependencies`, `calls`, `implements`, `emits`.
+The label is the kind of relationship, using the terms from the source. Examples: `api`,
+`implementation`, `devDependencies`, `calls`, `implements`, `emits`.
 
 ## Change marks
 
@@ -72,7 +72,7 @@ edges from 0 in this order: one `linkStyle` line for the added edges, one for th
 
 ## Output
 
-One sentence that tells what the diagram shows, then the fenced `mermaid` block.
+One sentence that says what the diagram shows, then the fenced `mermaid` block.
 
 ## Example
 
@@ -100,18 +100,19 @@ flowchart LR
 | 2 to 5 parts of one whole                         | `pie showData`                                                 |
 | Before and after                                  | a table, or one `bar` of the difference                        |
 
-- Always write the y range. For bars, include 0: `y-axis "Build time (s)" 0 --> 70`. The automatic
-  range cuts the bars and exaggerates the differences.
-- Never use two `bar` series in one chart. Mermaid draws them on top of each other and hides values.
+- Always set the y range. For bars, include 0: `y-axis "Build time (s)" 0 --> 70`. The automatic
+  range cuts off the bars and exaggerates the differences.
+- Never use two `bar` series in one chart, because Mermaid draws them on top of each other and some
+  values are hidden.
 - If a chart has two or more lines, name each one: `line "p95" [150, 160]`.
 - Calculate each number in the title and the text from the data.
-- No config frontmatter (`---`) in a terminal reply or a local note: the terminal does not draw a
-  chart that has it.
+- Do not add config frontmatter (`---`) in a terminal reply or a local note, because the terminal
+  cannot draw charts that have it.
 
-|                                           | Terminal reply                                                                | Markdown file      |
-| ----------------------------------------- | ----------------------------------------------------------------------------- | ------------------ |
-| Finding, for example "p95 doubled in 2.3" | in the sentence above the chart                                               | in the chart title |
-| Chart title                               | short, with the unit: long titles are cut, and the y-axis title does not show | the finding        |
+|                                           | Terminal reply                                                                          | Markdown file      |
+| ----------------------------------------- | --------------------------------------------------------------------------------------- | ------------------ |
+| Finding, for example "p95 doubled in 2.3" | in the sentence above the chart                                                         | in the chart title |
+| Chart title                               | short, with the unit, because long titles are cut off and the y-axis title is not shown | the finding        |
 
 If an `xychart-beta` goes in a repo file or a PR description, start the block with these colors. The
 default first color is almost invisible on white:

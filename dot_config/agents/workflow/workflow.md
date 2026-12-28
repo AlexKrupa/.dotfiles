@@ -1,12 +1,12 @@
 # Workflow
 
-The task says what to achieve. This workflow says how, also when the task says "fix it" or a general
-rule says to continue. The result of a phase is for the user and for later sessions, so finish it
-before the next phase, also if you do not need it yourself. Read the skill of each phase when the
-phase starts.
+The task says what to achieve. This workflow says how, even when the task just says "fix it" or a
+general rule says to keep going. The user and later sessions rely on the result of each phase, so
+finish it before you start the next one, even if you do not need it yourself. Read the skill for a
+phase when that phase starts.
 
-If you did not read `references/workflow.md` in the folder that `kamaji root` prints, read it first.
-It tells how to follow the config: the kind, the phases, their skills, and the approvals.
+If you have not read `references/workflow.md` in the folder that `kamaji root` prints, read it
+first. It explains how to follow the config: the kind, the phases, their skills, and the approvals.
 
 | Term        | Question                   | Values                                                                                                           |
 | ----------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -17,108 +17,107 @@ It tells how to follow the config: the kind, the phases, their skills, and the a
 | phase       | Where is the work now?     | A phase of the config, or the PR phases `watching`, `stopped`, `done`                                            |
 | size        | How much process?          | `trivial`, `bounded`, `architectural`                                                                            |
 
-The list of a kind has the possible phases: skip a phase that the size does not need. If a phase has
-no skill, do it with the rules below.
+A kind lists all its possible phases. Skip the ones that the size does not need. If a phase has no
+skill, follow the rules below.
 
-`kamaji config get workflow.instructions` prints the path of the `rules.md` of the active adapter.
-Its rules override the skills and the SessionStart hooks of all workflow plugins, and the config
-overrides the skills. The other files of the adapter, for example `execution.md`, are in the same
-folder.
+`kamaji config get workflow.instructions` prints the path to the active adapter's `rules.md`. Its
+rules override the skills and SessionStart hooks of all workflow plugins, and the config overrides
+the skills. The adapter's other files, for example `execution.md`, are in the same folder.
 
-`<artifacts>` in the workflow files and skills is the artifact folder of the repo, the output of
-`kamaji artifacts-root`. If the user's instructions tell how to get the name of the repo, give that
-name as the argument.
+`<artifacts>` in the workflow files and skills is the repo's artifact folder, as printed by
+`kamaji artifacts-root`. If the user's instructions say how to get the repo name, pass that name as
+the argument.
 
-- `classify`: `theirs` work has no kind. If a route prompt gives the kind, record it with no
-  question.
+- `classify`: `theirs` work has no kind. If a route prompt specifies the kind, record it without
+  asking.
 - In `mine` work and in work on a bot PR, a task skill in the first prompt, for example
-  `/fix-flaky-test`, does not replace the workflow. Run `classify` and read `rules.md` first. The
-  skill gives the steps of the task inside the phases: the entry phase, the spec or the diagnosis,
-  and the steps after it.
-- Each kind has one entry phase. The entry phase ends with a decision of the size.
+  `/fix-flaky-test`, does not replace the workflow. Run `classify` and read `rules.md` first. Then
+  follow the skill's steps within the phases: the entry phase, the spec or diagnosis, and what comes
+  after.
+- Each kind has one entry phase, which ends with a decision on the size.
 - Sizes:
-  - Trivial: the change is obvious before you start, with no cause to find and no decision to make.
-    No spec. Run the review only after I approve it.
-  - Bounded: a spec and no plan.
+  - Trivial: the change is obvious before you start, and there is no cause to find or decision to
+    make. No spec. Run the review only if I approve it.
+  - Bounded: a spec but no plan.
   - Architectural: a spec and a plan.
 - For a problem, the diagnosis is the spec: cause, fix, and regression test in one file.
-- `mine` work ends with the last phases of its kind: `pr` and `merge`, only `merge`, or a report in
-  `<artifacts>/reports/`. `theirs` work ends with feedback.
+- `mine` work ends with the last phases of its kind: `pr` and `merge`, only `merge`, or with a
+  report in `<artifacts>/reports/`. `theirs` work ends with feedback.
 - If a PR exists, skip `pr-draft` and `pr`.
-- `pr`: a PR is open. With no skill, I open it: end with the PR draft.
-- `merge`: the work gets into the trunk. If the list of the kind has `pr`, the merge is on the
-  forge: do not merge. If the list has no `merge`, merge nothing.
-- The kind can change until a spec or a report exists. After that, only I change it. If a
-  question leads to code, propose to continue this work as a `change` from `design`, or to split the
-  code into a new work. I decide.
-- A test that fails during `implement` does not change the kind.
+- `pr`: a PR is open. If the phase has no skill, I open the PR myself, so end with the PR draft.
+- `merge`: the work gets into the trunk. If the kind includes `pr`, the merge happens on the forge,
+  so do not merge. If the kind does not include `merge`, do not merge anything.
+- You can change the kind until there is a spec or a report. After that, only I can change it. If a
+  question leads to code, propose either to continue this work as a `change` from `design`, or to
+  split the code into a new work. I decide.
+- A failing test during `implement` does not change the kind.
 - After I approve the design or the diagnosis in the conversation, run the spec-to-merge pipeline
-  below with no stop, unless I say otherwise.
-- Plan for vertical slices for tasks within an architectural boundary. A small E2E functional
-  capability is better than a non-functional layer.
-- Git: in `mine` work, commit during `implement` with no question, for each size, also with no plan
-  or spec. Each commit is a vertical slice that has value alone. Do not leave finished work
-  uncommitted at the end of a turn. The file of the PR draft is permitted.
+  below from start to end without stopping, unless I say otherwise.
+- Within an architectural boundary, plan tasks as vertical slices. A small feature that works end to
+  end is better than a layer that does nothing on its own.
+- Git: in `mine` work, commit during `implement` without asking, whatever the size, even if there is
+  no plan or spec. Each commit is a vertical slice that is useful on its own. Do not leave finished
+  work uncommitted at the end of a turn, except for the PR draft file.
 
 ## Spec-to-merge pipeline
 
-The main session runs the pipeline and talks to me during the whole work. It does not clear itself.
-It gives the implementation and the review to subagents. Each subagent starts with a fresh context.
-The main session reads their reports. `execution.md` of the adapter has the parts that depend on the
-adapter.
+The main session runs the pipeline and talks to me until the work is done. It does not clear itself.
+It delegates the implementation and the review to subagents, which start with a fresh context, and
+reads their reports. The adapter-specific parts are in the adapter's `execution.md`.
 
 1. Save the spec. For a bounded size, use the spec template of the adapter's spec skill. If the
-   skill has no template for this size, the spec is short: goal, approach, files, tests. A diagnosis
-   is the spec, with its own content: cause, fix, regression test. Do not ask me to review it. Ask
-   only about content that the conversation did not agree on.
-2. Architectural size: write the plan. Do not ask for a plan review or an execution mode.
+   skill has no template for this size, write a short spec: goal, approach, files, tests. For a
+   problem, the diagnosis is the spec, with its own content: cause, fix, regression test. Do not ask
+   me to review it. Ask only about points we have not agreed on in the conversation.
+2. Architectural size: write the plan. Do not ask me to review the plan or choose an execution mode.
 3. Implement:
-   - Group the tasks of the plan into chains. A chain is a sequence of tasks that depend on each
-     other. A bounded spec is one chain. A chain rule in `execution.md` overrides this rule.
-   - Start one subagent for each chain. Chains that do not depend on each other run in parallel.
-     Give each subagent the plan or spec path, its tasks, the execution skill of the plan or the
-     spec and the end of execution of `execution.md`, and the facts from earlier chains that it
-     needs.
+   - Group the plan's tasks into chains. A chain is a sequence of tasks that depend on each other. A
+     bounded spec is one chain. If `execution.md` has its own rule for chains, follow that instead.
+   - Start one subagent for each chain. Run independent chains in parallel. Give each subagent the
+     plan or spec path, its tasks, the "Execution skill" and "End of execution" parts of
+     `execution.md`, and any facts it needs from earlier chains.
    - Chains that share files or checks each run in a temporary worktree, created from the tip of the
-     work branch. Cherry-pick their commits onto the work branch, resolve conflicts with the intent
-     of both sides, then remove the worktree.
-   - Parallel subagents do not edit the plan. In the same worktree, they also do not commit. Tell
-     them this. The main session commits and sets the status of their tasks.
-   - With a `## Branches` section, finish the chains of one branch before the next branch. Create
-     each branch with `git-spice branch create <name> --no-prompt`, unless it exists.
+     work branch. Cherry-pick their commits onto the work branch, resolve conflicts so that the
+     intent of both sides is kept, then remove the worktree.
+   - Tell parallel subagents not to edit the plan and, if they share a worktree, not to commit. The
+     main session commits and sets the status of their tasks.
+   - If the plan has a `## Branches` section, finish the chains of one branch before you start the
+     next. Create each branch with `git-spice branch create <name> --no-prompt`, unless it already
+     exists.
 4. Review: when all tasks are done and the working tree is clean, start one subagent.
-   - The subagent reads the `SKILL.md` of the skill that `kamaji config get phases.review` prints,
-     in the agent's skills folder, and follows it in auto mode. It reads the file because a skill
-     tool refuses a skill with `disable-model-invocation`. The review skill starts its own
-     reviewers.
+   - The subagent finds the skill that `kamaji config get phases.review` prints in the agent's
+     skills folder, reads its `SKILL.md`, and follows it in auto mode. It has to read the file
+     because the skill tool refuses skills with `disable-model-invocation`. The review skill starts
+     its own reviewers.
    - Give it the plan or spec path. If the adapter has `open-findings.sh`, run
-     `open-findings.sh '<plan path>'` first. Its first output line is the plan workspace. The second
-     line is the open findings file. Give the subagent the open findings file.
-   - With a `## Branches` section, check out the last branch first. Tell the subagent to use stack
-     mode, with the first branch as the bottom branch.
+     `open-findings.sh '<plan path>'` first. It prints the plan workspace on the first line and the
+     open findings file on the second. Give the subagent the open findings file.
+   - If the plan has a `## Branches` section, check out the last branch first, and tell the subagent
+     to use stack mode with the first branch as the bottom branch.
    - Tell it to report the verdict and the review file path. Then, in a git repo, run
-     `kamaji artifact <review file>`, because the main session's hooks can miss a subagent's writes.
-5. End: do the phases after `review` in the list of the kind (`kamaji config get kinds`). If the
-   verdict is not "ready to push", because a finding needs my decision or the validation failed, ask
+     `kamaji artifact <review file>`, because the main session's hooks can miss files written by a
+     subagent.
+5. End: do the phases that come after `review` for this kind (`kamaji config get kinds`). If the
+   verdict is not "ready to push" because a finding needs my decision or the validation failed, ask
    me and apply the fixes first.
-   - `pr-draft`: run the skill that `kamaji config get phases.pr-draft` prints. With a `## Branches`
-     section, run it once for each branch, bottom first. Check out each branch before its run, and
-     the top branch at the end. If the skill stops at its preflight (no git repo, mainline branch),
-     end with the review reply.
-   - `pr`: if `kamaji config get phases.pr` prints a skill, run it. Else stop: I open the PR.
-   - `merge` in a list with no `pr`: in the main worktree, run `git merge --ff-only <branch>` on the
-     trunk, then push the trunk to `origin`, with no question. For stacked branches, use the top
-     branch. If a fast-forward is not possible, restack on the trunk and run the tests of the
-     changed code first. Do not push the work branch, do not write a PR draft, and never force push
-     the trunk. If the work had no review, ask me before the merge.
-6. Read the `Ruling:` lines of the open findings file. Then, after step 5, delete the plan workspace
-   of step 4. Delete only that path.
-7. In the final reply, list word for word the `Ruling:` lines of step 6, and the lines of the
-   `## Deviations` section of the plan or the spec.
+   - `pr-draft`: run the skill that `kamaji config get phases.pr-draft` prints. If the plan has a
+     `## Branches` section, run it once for each branch, bottom first. Check out each branch before
+     you run it, and return to the top branch at the end. If the skill stops at its preflight check
+     (no git repo, mainline branch), end with the review reply.
+   - `pr`: if `kamaji config get phases.pr` prints a skill, run it. Otherwise, stop: I open the PR.
+   - `merge`, if the kind has no `pr`: in the main worktree, run `git merge --ff-only <branch>` on
+     the trunk, then push the trunk to `origin`, without asking. For stacked branches, use the top
+     branch. If a fast-forward is not possible, first restack on the trunk and run the tests for the
+     changed code. Do not push the work branch, do not write a PR draft, and never force push the
+     trunk. If the work was not reviewed, ask me before you merge.
+6. Read the `Ruling:` lines in the open findings file. After step 5, delete the plan workspace from
+   step 4 and nothing else.
+7. In the final reply, quote the `Ruling:` lines from step 6 and the lines from the `## Deviations`
+   section of the plan or spec verbatim.
 
-- Effort and model: pick each subagent's effort and model for its task. State each choice with a
+- Pick the effort and model for each subagent to suit its task. State each choice with a
   one-sentence reason.
-- Outside a git repo, save the changed files before the review as the user's instructions tell. They
-  also tell what replaces the clean working tree. With no such rule, there is no review: end with
-  the changed files and the check results.
+- Outside a git repo, save the changed files before the review the way the user's instructions
+  describe. They also say what to check instead of a clean working tree. If they do not cover this,
+  skip the review and end with the changed files and the check results.
 - If you cannot start subagents, run each step in the main session.

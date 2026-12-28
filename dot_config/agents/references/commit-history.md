@@ -1,10 +1,10 @@
 # Commit history rules
 
-Shared by `review-me` and `draft-pr`. The rules find the branch commits that must be squashed into
-an earlier branch commit. Each skill decides how it confirms and reports the squashes. Both rewrite
-history only with `~/.config/agents/bin/git-squash-fixups.sh`.
+Shared by `review-me` and `draft-pr`. Use these rules to find branch commits that should be squashed
+into an earlier branch commit. Each skill decides how to confirm and report the squashes. Both
+rewrite history only with `~/.config/agents/bin/git-squash-fixups.sh`.
 
-Goal: each branch commit has value by itself. Find only commits that must be squashed.
+Goal: each branch commit is useful on its own. Look only for commits that need to be squashed.
 
 ## Input
 
@@ -15,20 +15,20 @@ git log --reverse --name-only --format='--- %h %s' <parent>..HEAD
 
 ## Flag a commit if one of these is true
 
-- **Repair subject** - the subject or body says that it repairs an earlier branch commit: "fix
-  typo", "address review", "oops", "forgot", "adjust X", "revert of <earlier commit>".
-- **Placeholder subject** - `wip`, `tmp`, `fix`, `stash`, `.`, or a subject that names no
-  capability.
-- **Repair content** - the commit changes only lines that an earlier branch commit added, and adds
-  no capability that a reader can name.
+- **Repair subject** - the subject or body says it fixes an earlier branch commit: "fix typo",
+  "address review", "oops", "forgot", "adjust X", "revert of <earlier commit>".
+- **Placeholder subject** - `wip`, `tmp`, `fix`, `stash`, `.`, or a subject that does not say what
+  the commit adds.
+- **Repair content** - the commit only changes lines that an earlier branch commit added, and adds
+  nothing new of its own.
 
 Find the target: the earlier branch commit that added the lines that this commit changes. Use
-`git blame` if the subject does not name it. If there is no target in the range, there is no
-finding.
+`git blame` if the subject does not say which one. If the target is not in the range, do not flag
+the commit.
 
 ## Never flag
 
-- A commit that has value by itself, also a small one.
+- A commit that is useful on its own, even a small one.
 - Merge commits, and all commits at or below `<parent>`.
-- `fixup!` and `amend!` commits. `--autosquash` already puts them in the correct position.
-- A commit that is too large or has more than one concern. These rules do not split commits.
+- `fixup!` and `amend!` commits. `--autosquash` already handles them.
+- A commit that is too large or mixes several concerns. These rules are not for splitting commits.
