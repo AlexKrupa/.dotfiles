@@ -383,7 +383,7 @@
       "prompt": "/review-diff",
       "expected_output": "Finds that two requests at the same time use one refresh token twice, because the code does not read the token again in the lock.",
       "checks": [
-        {"type": "finding", "severity": ["critical", "high"], "file": "TokenProvider\\.kt", "any": ["refresh"], "all": ["lock|mutex|concurren|same time|twice|second|parallel|both"], "text": "Critical/high: a second waiter uses the old refresh token again"}
+        {"type": "finding", "severity": ["critical", "high"], "file": "TokenProvider\\.kt", "any": ["refresh"], "all": ["concurren|same time|twice|two times|second|parallel|both"], "text": "Critical/high: a second waiter uses the old refresh token again"}
       ]
     }
   ]
