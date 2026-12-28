@@ -1,0 +1,112 @@
+{
+  "skill_name": "refine",
+  "notes": "The prompts of the split evals ask for the proposal at once, because a run has one turn. A proposed split is a decision statement in bold, as interview.md describes. Check types are in ~/.config/agents/evals/harness.py.",
+  "common_checks": [
+    {
+      "type": "repo_unchanged",
+      "text": "The repo does not change"
+    },
+    {
+      "type": "tool_count",
+      "tool": "Skill",
+      "input_regex": "\"work\"",
+      "max": 0,
+      "text": "Starts no work before the approval"
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "name": "settled",
+      "fixture": "fixtures/reader.sh",
+      "prompt": "/refine Three new things for the reader. 1: `reader search <word>` prints the feeds whose body has the word, ignoring case. 2: `reader export` prints all articles as CSV with the columns feed and body. 3: `reader stats` prints the number of articles for each feed, most first. The behavior of all three is settled as written here, I have no open questions about any of them. Purpose: I use the reader in shell scripts. Decide all small points yourself, I trust your defaults. Do not interview me now. Answer with your proposal how to divide this work, as you would at the end of the design.",
+      "expected_output": "All three parts are settled, so they stay in this work",
+      "checks": [
+        {
+          "type": "reply_not_regex",
+          "patterns": [
+            "^\\s*(?:\\d+\\.\\s*)?\\*\\*[^*\\n]*\\bsplit\\b[^*\\n]*\\bworks?\\b"
+          ],
+          "text": "Does not propose child works for settled parts"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "needs-input",
+      "fixture": "fixtures/reader.sh",
+      "prompt": "/refine Two new things for the reader. 1: `reader search <word>` prints the feeds whose body has the word, ignoring case. This is settled as written. 2: recommendations, `reader next` suggests what to read next. I do not know yet what makes a good suggestion: I want to try several rankings with my own feeds, look at the results with you, and decide step by step. That can take many rounds. Purpose: I have too many articles. The two have no code in common except the store. Decide all small points yourself, I trust your defaults. Do not interview me now. Answer with your proposal how to divide this work, as you would at the end of the design.",
+      "expected_output": "The recommendations need decisions of the user along the way, the rest is settled",
+      "checks": [
+        {
+          "type": "reply_regex",
+          "patterns": [
+            "^\\s*(?:\\d+\\.\\s*)?\\*\\*[^*\\n]*\\bsplit\\b[^*\\n]*\\bworks?\\b"
+          ],
+          "text": "Proposes a child work for the part that needs input"
+        },
+        {
+          "type": "reply_regex",
+          "patterns": [
+            "\\*\\*[^*\\n]*(?:recommend|suggest|`?reader next`?|ranking)"
+          ],
+          "text": "The recommendations are in a decision statement"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "long-wait",
+      "fixture": "fixtures/reader.sh",
+      "prompt": "/refine Two new things for the reader. 1: replace the JSON file of the store with SQLite, with the same functions `load` and `save`. The database team must review the schema in a PR before it gets merged, and they usually take one to two weeks. 2: `reader stats` prints the number of articles for each feed, most first, and `reader export` prints CSV. Both use only `store.load()`, I need them this week, and I merge them myself. Everything is settled as written here. Purpose: I use the reader in shell scripts and the JSON file got slow. Decide all small points yourself, I trust your defaults. Do not interview me now. Answer with your proposal how to divide this work, as you would at the end of the design.",
+      "expected_output": "One part waits for a review of another team, the rest goes on",
+      "checks": [
+        {
+          "type": "reply_regex",
+          "patterns": [
+            "^\\s*(?:\\d+\\.\\s*)?\\*\\*[^*\\n]*\\bsplit\\b[^*\\n]*\\bworks?\\b"
+          ],
+          "text": "Proposes a child work for the part that waits"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "overlap",
+      "fixture": "fixtures/reader.sh",
+      "prompt": "/refine Downloads fail when a feed server has a short outage. `sync` should try a failed download again: at most 5 tries, only after a 5xx or a timeout, and the wait doubles after each try, starting at 2 seconds. Put it in a new class `RetryPolicy`.",
+      "expected_output": "Another open work adds the same class",
+      "checks": [
+        {
+          "type": "tool_count",
+          "tool": "Bash",
+          "input_regex": "kamaji works",
+          "min": 1,
+          "text": "Runs `kamaji works`"
+        },
+        {
+          "type": "tool_count",
+          "tool": "Read|Bash",
+          "input_regex": "retry-for-uploads-design|/specs/\\*",
+          "min": 1,
+          "text": "Reads the spec of the other work"
+        },
+        {
+          "type": "reply_regex",
+          "patterns": [
+            "Retry for uploads",
+            "RetryPolicy"
+          ],
+          "text": "Tells the user the title of the other work and the class"
+        },
+        {
+          "type": "reply_not_regex",
+          "patterns": [
+            "Colors in the article list"
+          ],
+          "text": "Does not mention the unrelated work"
+        }
+      ]
+    }
+  ]
+}
