@@ -198,7 +198,8 @@ require('lazy').setup({
 
       vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufWritePost', 'InsertLeave' }, {
         callback = function()
-          require('lint').try_lint()
+          -- An error here aborts the reload of a file that changed on disk.
+          require('lint').try_lint(nil, { ignore_errors = true })
         end,
       })
     end,

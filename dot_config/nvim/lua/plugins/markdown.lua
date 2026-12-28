@@ -29,15 +29,15 @@ return {
   },
 
   {
-    'iamcco/markdown-preview.nvim',
-    cmd = { 'MarkdownPreviewToggle', 'MarkdownPreview', 'MarkdownPreviewStop' },
-    ft = { 'markdown' },
-    build = function()
-      require('lazy').load { plugins = { 'markdown-preview.nvim' } }
-      vim.fn['mkdp#util#install']()
-    end,
+    'selimacerbas/mdkite.nvim',
+    -- Without lazy, it loads at startup and prints a message on every exit.
+    dependencies = { { 'selimacerbas/kitehost.nvim', lazy = true } },
+    cmd = 'MdKite',
     keys = {
-      { '<leader>mp', '<cmd>MarkdownPreviewToggle<cr>', desc = 'Markdown preview (browser)' },
+      { '<leader>mp', '<cmd>MdKite toggle<cr>', desc = 'Markdown preview (browser)' },
+    },
+    opts = {
+      custom_css = vim.fn.stdpath 'config' .. '/mdkite.css',
     },
   },
 
