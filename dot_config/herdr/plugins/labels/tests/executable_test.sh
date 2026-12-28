@@ -27,7 +27,7 @@ fg=$(jq -c 'to_entries | map(.value.result.process_info as $i
   | from_entries' process-info.json)
 
 # A glyph table of ASCII letters, so a check reads as text.
-glyphs='{"child":"L","mine":"M","theirs":"R","hub":"H","problem":"P","spec":"s","watching":"w","done":"d","stopped":"x",
+glyphs='{"child":"L ","mine":"M","theirs":"R","hub":"H","problem":"P","spec":"s","watching":"w","done":"d","stopped":"x",
   "ci-failed":"F","unaddressed":"C","stack":"S","conflict":"X"}'
 
 # run <state-json> [jq-filter-to-mutate-the-fixture] -> policy output as {rename, state}
