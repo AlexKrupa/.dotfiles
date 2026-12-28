@@ -1,8 +1,10 @@
-// Both status lines, ANSI-styled; null before the first refresh.
-export type StatusText = string | null
+import type { Facts } from '../hooks/format'
+
+// What the status line is drawn from; null before the first refresh.
+export type StatusFacts = Facts | null
 
 declare module 'claude-code' {
   interface PluginState {
-    statusline: { text: StatusText }
+    statusline: { facts: StatusFacts }
   }
 }

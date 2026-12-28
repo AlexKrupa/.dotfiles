@@ -1,13 +1,13 @@
 import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, Register, SessionRateLimit } from 'claude-code'
 
-import type { StatusText } from '../types'
-import { agentRow, statusLine, type Facts } from './format'
+import type { StatusFacts } from '../types'
+import { agentRow, cacheSegment, statusLine, type Facts } from './format'
 
-const text = atom({ plugin: 'statusline', key: 'text' } as const, null as StatusText)
+const statusFacts = atom({ plugin: 'statusline', key: 'facts' } as const, null as StatusFacts)
 
 const REFRESH_MS = 5000
-const AGENT_ROW_REFRESH_MS = 1000
+const TICK_MS = 1000
 const TRANSCRIPT_CHUNK_BYTES = 4 * 1024 * 1024
 
 type Transcript = {
@@ -31,8 +31,10 @@ const seen: {
   effort?: string | number
   transcript?: Transcript
   reportedTitle?: string | null
-  columns?: number
-} = { reportedTitle: null }
+  cache: string
+  // The time of the last tick. The cache and agent timers draw from it, to change together.
+  nowMs: number
+} = { reportedTitle: null, cache: '', nowMs: Date.now() }
 
 // Reads only the bytes appended since the last call: a transcript grows to many MB.
 async function readTranscript($: EngineInterface, state: Transcript): Promise<void> {
@@ -115,7 +117,6 @@ async function refresh($: EngineInterface): Promise<void> {
   const limit = (kind: string): SessionRateLimit | undefined =>
     usage.rateLimits.find(l => l.kind === kind)
   const facts: Facts = {
-    nowMs: Date.now(),
     cwd,
     home,
     git,
@@ -129,16 +130,19 @@ async function refresh($: EngineInterface): Promise<void> {
     sevenDay: limit('seven_day'),
     cacheStampMs: transcript.cacheStampMs,
     cacheTtlSeconds: transcript.cacheTtlSeconds,
-    columns: seen.columns,
   }
-  await update($, text, () => statusLine(facts))
+  await update($, statusFacts, () => facts)
 }
 
 // The engine redraws agent rows only every 5 seconds, which makes the elapsed time jump.
-async function redrawActiveAgentRows($: EngineInterface): Promise<void> {
-  const agents = await $.agent.list()
-  const isActive = agents.some(a => a.hasRow && (a.status === 'running' || a.status === 'waiting'))
-  if (isActive) $.ui.invalidate('ui.render')
+async function tick($: EngineInterface): Promise<void> {
+  seen.nowMs = await $.clock.now()
+  const [facts, agents] = await Promise.all([read($, statusFacts), $.agent.list()])
+  const cache = facts === null ? '' : cacheSegment(facts, seen.nowMs)
+  const isCacheChanged = cache !== seen.cache
+  seen.cache = cache
+  const isAgentActive = agents.some(a => a.hasRow && (a.status === 'running' || a.status === 'waiting'))
+  if (isCacheChanged || isAgentActive) $.ui.invalidate('ui.render')
 }
 
 export const register: Register = on => {
@@ -146,7 +150,7 @@ export const register: Register = on => {
     const result = await next(e)
     void refresh($).catch(() => {})
     $.clock.every(REFRESH_MS, () => void refresh($).catch(() => {}))
-    $.clock.every(AGENT_ROW_REFRESH_MS, () => void redrawActiveAgentRows($).catch(() => {}))
+    $.clock.every(TICK_MS, () => void tick($).catch(() => {}))
     return result
   })
 
@@ -166,15 +170,15 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'StatusLine' }, async ($, e, next) => {
-    seen.columns = e.viewport?.columns
-    const line = await read($, text)
-    if (line === null) return next(e)
-    return next({ ...e, props: { ...e.props, text: line } })
+    const facts = await read($, statusFacts)
+    if (facts === null) return next(e)
+    const text = statusLine({ ...facts, columns: e.viewport?.columns }, seen.nowMs)
+    return next({ ...e, props: { ...e.props, text } })
   })
 
   on('ui.render', { component: 'AgentRow' }, ($, e, next) => {
     const agent: AgentInfo = e.props
-    const body = agentRow(agent, seen.effort, Date.now())
+    const body = agentRow(agent, seen.effort, seen.nowMs)
     return next({ ...e, props: { ...e.props, body } })
   })
 }

@@ -30,7 +30,6 @@ const SEP = `${C_DIM}·${C_RESET}`
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 export type Facts = {
-  nowMs: number
   cwd: string
   home?: string
   git?: { branch: string; isDirty: boolean }
@@ -117,15 +116,15 @@ function usageWindow(label: string, limit: SessionRateLimit | undefined, withWee
   return `${segment} → ${formatTime(resetsMs, withWeekday)}`
 }
 
-function cacheSegment(facts: Facts): string {
+export function cacheSegment(facts: Facts, nowMs: number): string {
   if (facts.cacheStampMs === undefined) return ''
   const ttlSeconds = facts.cacheTtlSeconds ?? CACHE_TTL_DEFAULT_SECONDS
-  const leftSeconds = Math.max(0, Math.floor((facts.cacheStampMs - facts.nowMs) / 1000) + ttlSeconds)
+  const leftSeconds = Math.max(0, Math.floor((facts.cacheStampMs - nowMs) / 1000) + ttlSeconds)
   const left = leftSeconds >= 60 ? `${Math.floor(leftSeconds / 60)}m` : leftSeconds > 0 ? `${leftSeconds}s` : CACHE_EXPIRED
   return `${CACHE_ICON} ${paint(cacheColor(leftSeconds), left)}`
 }
 
-export function statusLine(facts: Facts): string {
+export function statusLine(facts: Facts, nowMs: number): string {
   const top = [paint(C_PATH, shortenPath(facts.cwd, facts.home))]
   if (facts.git) top.push(paint(C_GIT, `${facts.git.branch}${facts.git.isDirty ? '*' : ''}`))
   if (facts.title) top.push(facts.title)
@@ -139,7 +138,7 @@ export function statusLine(facts: Facts): string {
   const segments: Record<(typeof SEGMENT_ORDER)[number], string> = {
     model: facts.model ? modelSegment(facts.model, facts.effort) : '',
     ctx: `${paint(pctColor(percent), `${percent ?? '?'}%`)} ${formatTokens(facts.contextWindow)}`,
-    cache: cacheSegment(facts),
+    cache: cacheSegment(facts, nowMs),
     usage: isWide ? usage : '',
   }
   const bottom = SEGMENT_ORDER.map(key => segments[key]).filter(segment => segment !== '')
