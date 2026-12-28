@@ -366,5 +366,6 @@ end, { desc = 'Organize imports' })
 require 'claude'
 
 require 'drawable_preview'
+require 'compose_preview'
 
 vim.keymap.set('i', '<S-CR>', '<CR>', { desc = 'Shift+Enter acts as Enter' })
