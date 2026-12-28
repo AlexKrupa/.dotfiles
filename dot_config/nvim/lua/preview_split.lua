@@ -161,11 +161,13 @@ function M.set_lines(split, lines)
 end
 
 -- `vim.system`, but a missing program is a failed run and not a Lua error.
+---@return vim.SystemObj? process Nil if the program is missing
 function M.run(command, options, on_exit)
-  local ok, err = pcall(vim.system, command, options, vim.schedule_wrap(on_exit))
-  if not ok then
-    on_exit { code = 1, stdout = '', stderr = err }
+  local ok, process = pcall(vim.system, command, options, vim.schedule_wrap(on_exit))
+  if ok then
+    return process
   end
+  on_exit { code = 1, stdout = '', stderr = process }
 end
 
 local group = vim.api.nvim_create_augroup('preview-split', { clear = true })

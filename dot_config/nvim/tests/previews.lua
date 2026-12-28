@@ -188,9 +188,12 @@ local tests = {
       expect('right', state.position)
       expect({ 'First', '', '', '', 'Second', 'Dark        Light', '', '' }, state.lines)
       expect(3, image_count())
-      expect({ { 1, 0 }, { 2, 0 }, { 6, 0 }, { 6, 12 }, { 7, 0 }, { 7, 12 } }, vim.tbl_map(function(image)
-        return { image.row, image.column }
-      end, state.images))
+      expect(
+        { { 1, 0 }, { 2, 0 }, { 6, 0 }, { 6, 12 }, { 7, 0 }, { 7, 12 } },
+        vim.tbl_map(function(image)
+          return { image.row, image.column }
+        end, state.images)
+      )
       expect('Buttons.kt', lua "return vim.fn.expand '%:t'")
     end,
   },
@@ -221,10 +224,13 @@ local tests = {
   {
     'finds functions by their JVM name',
     function()
-      control('previews.json', vim.json.encode {
-        { methodFqn = 'com.x.Renamed.Top', suffix = '' },
-        { methodFqn = 'com.x.Outer$Inner.nested name', suffix = '' },
-      })
+      control(
+        'previews.json',
+        vim.json.encode {
+          { methodFqn = 'com.x.Renamed.Top', suffix = '' },
+          { methodFqn = 'com.x.Outer$Inner.nested name', suffix = '' },
+        }
+      )
       local nested = 'class Outer {\n  class Inner {\n    @Preview\n    @Composable\n    fun `nested name`() {}\n  }\n}'
       local slot = '@Composable\nfun Slot(icon: @Composable (() -> Unit)? = null) {}\n\n'
       local code = '@file:JvmName("Renamed")\npackage com.x\n\n@Preview\n@Composable\nfun Top() {}\n\n'
@@ -237,12 +243,15 @@ local tests = {
     'uses names from the list for labels',
     function()
       local fqn = 'com.x.ButtonsKt.First'
-      control('previews.json', vim.json.encode {
-        { methodFqn = fqn, name = 'phone', suffix = '_phone_c38bbb50_1c800803' },
-        { methodFqn = fqn, name = 'phone_in_landscape', suffix = '_phone_in_landscape_2c0a6663' },
-        { methodFqn = fqn, name = 'deadbeef', suffix = '_deadbeef_383618d3' },
-        { methodFqn = fqn, name = 'a/b', suffix = '_1dcaab72' },
-      })
+      control(
+        'previews.json',
+        vim.json.encode {
+          { methodFqn = fqn, name = 'phone', suffix = '_phone_c38bbb50_1c800803' },
+          { methodFqn = fqn, name = 'phone_in_landscape', suffix = '_phone_in_landscape_2c0a6663' },
+          { methodFqn = fqn, name = 'deadbeef', suffix = '_deadbeef_383618d3' },
+          { methodFqn = fqn, name = 'a/b', suffix = '_1dcaab72' },
+        }
+      )
       command('edit ' .. kotlin('Buttons.kt', BUTTONS))
       wait_for_idle()
       expect('phone       phone_in_landscape  deadbeef    a/b', split().lines[2])
@@ -257,9 +266,12 @@ local tests = {
       wait_for('second render', function()
         return #calls 'render' == 2
       end)
-      expect({ ':app', ':app@demoDebug', ':app@demoDebug' }, vim.tbl_map(function(call)
-        return call.reference
-      end, calls 'list'))
+      expect(
+        { ':app', ':app@demoDebug', ':app@demoDebug' },
+        vim.tbl_map(function(call)
+          return call.reference
+        end, calls 'list')
+      )
       expect(project, calls('list')[1].cwd)
     end,
   },
@@ -267,7 +279,7 @@ local tests = {
     'renders once more after saves during a build, and keeps the old images',
     function()
       open_buttons()
-      control('hold', '')
+      control('hold', 'all')
       command 'write'
       wait_for('build starts', function()
         return #calls 'list' == 2
@@ -304,7 +316,7 @@ local tests = {
     'shows compile errors above the old images until the next good build',
     function()
       open_buttons()
-      control('error', 'e: file:///a/b/Button.kt:314:12 Syntax error: Expecting \')\'.\nw: other\n* What went wrong:\nExecution failed')
+      control('error', "e: file:///a/b/Button.kt:314:12 Syntax error: Expecting ')'.\nw: other\n* What went wrong:\nExecution failed")
       command 'write'
       wait_for('error', function()
         return split().lines[1]:match 'Button'
@@ -322,7 +334,7 @@ local tests = {
   {
     'shows the reason of a failure with no compile errors',
     function()
-      control('error', "FAILURE: Build failed\n\n* What went wrong:\nNo module\n> Not found\n\n* Try:\n> Run")
+      control('error', 'FAILURE: Build failed\n\n* What went wrong:\nNo module\n> Not found\n\n* Try:\n> Run')
       command('edit ' .. kotlin('Buttons.kt', BUTTONS))
       wait_for_idle()
       expect({ 'No module', '> Not found', '' }, split().lines)
@@ -339,6 +351,77 @@ local tests = {
       wait_for_idle()
       expect({ 'Second', 'Dark                         Light', 'IllegalStateException: Boom', '' }, vim.list_slice(split().lines, 5))
       expect(2, image_count())
+    end,
+  },
+  {
+    'shows an issue with no stack trace, and still renders later',
+    function()
+      local previews = vim.deepcopy(BUTTON_PREVIEWS)
+      previews[1].issue, previews[1].no_stack = 'Boom', true
+      control('previews.json', vim.json.encode(previews))
+      command('edit ' .. kotlin('Buttons.kt', BUTTONS))
+      wait_for_idle()
+      expect('Boom', split().lines[7])
+      control('previews.json', vim.json.encode(BUTTON_PREVIEWS))
+      command 'write'
+      wait_for('all images', function()
+        return image_count() == 3
+      end)
+    end,
+  },
+  {
+    'keeps the errors in view after a resize',
+    function()
+      open_buttons()
+      cursor_in_code(13)
+      wait_for('scroll', function()
+        return split().top == 5
+      end)
+      control('error', 'e: file:///a/b/Button.kt:314:12 Syntax error')
+      command 'write'
+      wait_for('error', function()
+        return split().lines[1]:match 'Button' and split().top == 1
+      end)
+      lua('vim.api.nvim_win_set_width(..., 60)', split().win)
+      vim.wait(300)
+      expect(1, split().top)
+    end,
+  },
+  {
+    'leaves no images and no files when Neovim exits',
+    function()
+      open_buttons()
+      wait_for('images in the terminal', function()
+        return lua 'return vim.tbl_count(_G.shown)' == 3
+      end)
+      control('hold', 'render')
+      command 'write'
+      wait_for('render starts', function()
+        return #calls 'render' == 2
+      end)
+      lua(
+        [[
+        local file = ...
+        vim.api.nvim_create_autocmd('VimLeave', {
+          callback = function()
+            vim.fn.writefile({ tostring(vim.tbl_count(_G.shown)) }, file)
+          end,
+        })
+      ]],
+        fake .. '/shown'
+      )
+      command('split ' .. write(project .. '/a.txt', ''))
+      press ':qa<CR>'
+      expect(0, vim.fn.jobwait({ child }, 3000)[1])
+      expect({ '0' }, vim.fn.readfile(fake .. '/shown'))
+      control 'hold'
+      vim.wait(500)
+      for _, call in ipairs(calls 'render') do
+        local output = vim.iter(call.arguments):find(function(argument)
+          return vim.startswith(argument, '--output=')
+        end)
+        expect(0, vim.fn.isdirectory((output:gsub('^--output=', ''))))
+      end
     end,
   },
   {
@@ -503,10 +586,14 @@ local tests = {
       local svg = '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9"/></svg>'
       command('edit ' .. write(project .. '/a.svg', svg))
       local function has_image()
-        return split() and lua([[
+        return split()
+          and lua(
+            [[
           local buf = vim.api.nvim_win_get_buf(...)
           return #vim.api.nvim_buf_get_extmarks(buf, Snacks.image.placement.ns, 0, -1, {}) > 0
-        ]], split().win)
+        ]],
+            split().win
+          )
       end
       wait_for('image', has_image)
       lua "vim.api.nvim_buf_set_lines(0, 0, -1, false, { '<svg' })"

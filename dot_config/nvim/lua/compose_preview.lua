@@ -143,7 +143,9 @@ local function redraw(preview, change)
     end
   end
   scroll_to_row(preview, 0)
-  scroll_to_function(preview, preview.cursor_fqn)
+  if #preview.errors == 0 then
+    scroll_to_function(preview, preview.cursor_fqn)
+  end
 end
 
 ---@param preview ComposePreview
@@ -275,6 +277,14 @@ vim.api.nvim_create_autocmd('BufWritePost', {
         render(preview)
       end
     end
+  end,
+})
+
+vim.api.nvim_create_autocmd('VimLeavePre', {
+  desc = 'Remove the Compose previews from the memory of the terminal',
+  group = group,
+  callback = function()
+    vim.iter(vim.tbl_keys(previews)):each(free_images)
   end,
 })
 

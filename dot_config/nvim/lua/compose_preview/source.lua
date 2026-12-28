@@ -144,16 +144,33 @@ local function find_multipreviews(classes)
   return multipreviews
 end
 
+---@return table<string, table<string, true>> the annotations of each annotation class in the file
+local function read_annotation_classes(file)
+  local classes = {}
+  local text = vim.fn.filereadable(file) == 1 and table.concat(vim.fn.readfile(file), '\n') or ''
+  for _, modifier in ipairs(find_nodes(parse(text), text, ANNOTATION_CLASSES)) do
+    local modifiers = modifier:parent()
+    local identifier = children_of_type(modifiers:parent(), 'type_identifier')[1]
+    if identifier then
+      classes[vim.treesitter.get_node_text(identifier, text)] = annotation_names(modifiers, text)
+    end
+  end
+  return classes
+end
+
+-- A large repo has over 1000 such files, and the search runs each time a composable file gets the focus.
+local class_cache = {} ---@type table<string, { time: string, classes: table<string, table<string, true>> }>
+
 local function annotation_classes(files)
   local classes = {}
   for _, file in ipairs(files) do
-    local text = vim.fn.filereadable(file) == 1 and table.concat(vim.fn.readfile(file), '\n') or ''
-    for _, modifier in ipairs(find_nodes(parse(text), text, ANNOTATION_CLASSES)) do
-      local modifiers = modifier:parent()
-      local identifier = children_of_type(modifiers:parent(), 'type_identifier')[1]
-      if identifier then
-        classes[vim.treesitter.get_node_text(identifier, text)] = annotation_names(modifiers, text)
-      end
+    local stat = vim.uv.fs_stat(file)
+    local time = stat and ('%d.%d'):format(stat.mtime.sec, stat.mtime.nsec) or ''
+    if not class_cache[file] or class_cache[file].time ~= time then
+      class_cache[file] = { time = time, classes = read_annotation_classes(file) }
+    end
+    for name, annotations in pairs(class_cache[file].classes) do
+      classes[name] = annotations
     end
   end
   return classes

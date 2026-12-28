@@ -27,15 +27,15 @@ local M = {}
 local queue = {} ---@type ComposeRequest[]
 local current ---@type ComposeRequest?
 local cancelled = false
+local process ---@type vim.SystemObj? The command that runs
 local variants = {} ---@type table<string, string> keyed by the module folder
 
 ---@return ComposeProject?
 function M.find_project(file)
   local root = vim.fs.root(file, { 'settings.gradle.kts', 'settings.gradle' })
-  local module_folder = root
-    and vim.fs.root(file, function(name)
-      return name:match '%.gradle$' ~= nil or name:match '%.gradle%.kts$' ~= nil
-    end)
+  local module_folder = root and vim.fs.root(file, function(name)
+    return name:match '%.gradle$' ~= nil or name:match '%.gradle%.kts$' ~= nil
+  end)
   if not module_folder then
     return nil
   end
@@ -73,7 +73,8 @@ local function run_android(request, subcommand, arguments, on_success, on_failur
   local key = project.root .. project.module
   local reference = project.module .. (variants[key] and '@' .. variants[key] or '')
   local command = vim.list_extend({ 'android', 'preview', subcommand, reference, '--format=json' }, arguments)
-  require('preview_split').run(command, { cwd = project.root, text = true }, function(result)
+  process = require('preview_split').run(command, { cwd = project.root, text = true }, function(result)
+    process = nil
     local is_json, output = pcall(vim.json.decode, result.stdout, { luanil = { object = true, array = true } })
     output = is_json and type(output) == 'table' and output or {}
     -- With a broken preview, the command fails but still prints the results.
@@ -110,6 +111,9 @@ local function issue_of(result)
     if issue.severity == 'ERROR' then
       -- The message has no exception name, and without it some messages are not clear.
       local exception = (issue.stackTrace or ''):match '^[%w_.$]*%.([%w_$]+)'
+      if not exception then
+        return issue.message or 'The preview failed with no message'
+      end
       return table.concat({ exception, issue.message }, ': ')
     end
   end
@@ -232,5 +236,15 @@ function M.cancel(request)
   end, queue)
   cancelled = cancelled or current == request
 end
+
+vim.api.nvim_create_autocmd('VimLeavePre', {
+  desc = 'Stop the build, which writes images after Neovim deletes its temporary folder',
+  group = vim.api.nvim_create_augroup('compose-preview-renderer', { clear = true }),
+  callback = function()
+    if process then
+      process:kill 'sigterm'
+    end
+  end,
+})
 
 return M

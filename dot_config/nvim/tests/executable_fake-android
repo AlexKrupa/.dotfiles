@@ -16,10 +16,11 @@ def read(name):
 
 _, _, subcommand, reference, *arguments = sys.argv
 with open(os.path.join(folder, "log"), "a") as log:
-    log.write(json.dumps({"subcommand": subcommand, "reference": reference, "cwd": os.getcwd()}) + "\n")
+    call = {"subcommand": subcommand, "reference": reference, "cwd": os.getcwd(), "arguments": arguments}
+    log.write(json.dumps(call) + "\n")
 
 deadline = time.time() + 10
-while read("hold") is not None and time.time() < deadline:
+while (read("hold") or "").strip() in ("all", subcommand) and time.time() < deadline:
     time.sleep(0.02)
 
 variants = read("variants")
@@ -45,7 +46,7 @@ for index, preview in enumerate(p for p in previews if p["methodFqn"] in fqns):
         file.write(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR" + struct.pack(">II", *preview.get("size", [90, 36])))
     result = {"previewId": preview["methodFqn"] + preview["suffix"], "methodFqn": preview["methodFqn"], "imagePath": image}
     if "issue" in preview:
-        stack = f"java.lang.IllegalStateException: {preview['issue']}\n\tat a.b"
+        stack = "" if preview.get("no_stack") else f"java.lang.IllegalStateException: {preview['issue']}\n\tat a.b"
         severity = preview.get("severity", "ERROR")
         result["issues"] = [{"type": "RENDER", "severity": severity, "message": preview["issue"], "stackTrace": stack}]
     results.append(result)
