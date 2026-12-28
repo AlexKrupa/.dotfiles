@@ -7,6 +7,7 @@ import { agentRow, statusLine, type Facts } from './format'
 const text = atom({ plugin: 'statusline', key: 'text' } as const, null as StatusText)
 
 const REFRESH_MS = 5000
+const AGENT_ROW_REFRESH_MS = 1000
 const TRANSCRIPT_CHUNK_BYTES = 4 * 1024 * 1024
 
 type Transcript = {
@@ -133,11 +134,19 @@ async function refresh($: EngineInterface): Promise<void> {
   await update($, text, () => statusLine(facts))
 }
 
+// The engine redraws agent rows only every 5 seconds, which makes the elapsed time jump.
+async function redrawActiveAgentRows($: EngineInterface): Promise<void> {
+  const agents = await $.agent.list()
+  const isActive = agents.some(a => a.hasRow && (a.status === 'running' || a.status === 'waiting'))
+  if (isActive) $.ui.invalidate('ui.render')
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const result = await next(e)
     void refresh($).catch(() => {})
     $.clock.every(REFRESH_MS, () => void refresh($).catch(() => {}))
+    $.clock.every(AGENT_ROW_REFRESH_MS, () => void redrawActiveAgentRows($).catch(() => {}))
     return result
   })
 
