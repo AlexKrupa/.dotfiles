@@ -27,7 +27,7 @@ fg=$(jq -c 'to_entries | map(.value.result.process_info as $i
   | from_entries' process-info.json)
 
 # A glyph table of ASCII letters, so a check reads as text.
-glyphs='{"mine":"M","theirs":"R","hub":"H","problem":"P","spec":"s","watching":"w","done":"d","stopped":"x",
+glyphs='{"child":"L","mine":"M","theirs":"R","hub":"H","problem":"P","spec":"s","watching":"w","done":"d","stopped":"x",
   "ci-failed":"F","unaddressed":"C","stack":"S","conflict":"X"}'
 
 # run <state-json> [jq-filter-to-mutate-the-fixture] -> policy output as {rename, state}
@@ -185,6 +185,8 @@ check "glyphs: stack first with no role" "S" "$(work '{"watch_stack": "1"}')"
 check "glyphs: ownership, phase, status, stack, kind" "M s F S P" \
   "$(work '{"watch_role": "mine", "watch_stack": "1", "watch_kind": "problem", "watch_phase": "spec",
     "watch_status": "ci-failed,unaddressed"}')"
+check "glyphs: a child work starts with its corner" "L M s" \
+  "$(work '{"watch_role": "mine", "watch_child": "1", "watch_phase": "spec"}')"
 check "glyphs: a change has no kind glyph" "M s" \
   "$(work '{"watch_role": "mine", "watch_kind": "change", "watch_phase": "spec"}')"
 check "glyphs: local conflict with no status" "M X" \

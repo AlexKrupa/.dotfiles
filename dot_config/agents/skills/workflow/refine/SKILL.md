@@ -16,12 +16,24 @@ skip step 2. If you need to ask questions to find out that a request is small, d
 interview.
 
 1. Read the code, docs, and earlier specs that the idea touches.
+   - If the summary of a split names a shared spec, read it first. Its decisions are settled: do not
+     ask the user about them again.
+   - Run `kamaji works`. If another work sounds related, read its files. Tell the user about an
+     overlap in behavior or code, for example two works that add the same class.
 2. Interview the user as described in `~/.config/agents/skills/workflow/interview.md`. If the
    request does not state its purpose, ask about that first.
 3. If the work is large, suggest how to divide it. The user decides.
    - Parts that build on each other: a stack of branches in this worktree.
-   - A separate part that can have its own PR and does not need the rest: a new work. Propose it as
-     described in "Continue or split" in `~/.config/agents/skills/workflow/interview.md`.
+   - A part becomes a child work, with its own agent, if one of these is true. The first is the main
+     reason:
+     - It still needs input or decisions from the user.
+     - It waits for a long time, for example for a PR review, while the rest goes on.
+     - The whole is too big for one session to keep track of.
+   - All other parts stay in this work, and subagents implement them. If it is not clear, choose
+     this.
+   - If several parts need the same thing, make it a part that goes first.
+   - Propose the full split once, with the parts and their order, as described in "Continue or
+     split" in `~/.config/agents/skills/workflow/interview.md`.
 4. Show the summary: goal, approach, decisions, terms, the public APIs that the change adds or
    changes, the tests (what they prove and at which level), what is out of scope, and the size. Ask
    about the test level only if it is not obvious. Wait for confirmation.
@@ -65,6 +77,11 @@ with complex logic, for example an algorithm>
 
 <the areas or files that change>
 
+## Child works
+
+<only for a split: each part, what it waits for, the decisions that affect more than one part, and
+the cases that need several parts>
+
 ## Out of scope
 
 <only if a reader could expect it>
@@ -75,5 +92,6 @@ with complex logic, for example an algorithm>
   thing from it.
 - Use snippets for public APIs, data formats, and schemas. Do not write step-by-step implementation
   instructions.
+- With child works, this is the shared spec. Leave the details of a part to the spec of its work.
 - Match the level of detail to the work: a few lines per section for a small change, subsections for
   a large one.

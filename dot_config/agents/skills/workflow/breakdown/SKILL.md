@@ -52,6 +52,7 @@ them.
   better than many small ones.
 - Do not write steps, code, commands, or lists of test cases. Refer to the spec instead of copying
   it.
+- If several tasks need the same new code, it is its own task, and the others are blocked by it.
 - List only real dependencies in `Blocked by`. Tasks that do not block each other can run in
   parallel.
 - A mechanical change across the whole code base has three parts: add the new form, move the callers

@@ -67,7 +67,8 @@ give the user a command to copy.
   separate and the report or spec is enough to start from.
 - Start the statement with "I continue this work here" or "I split `<the part>` into a new work".
   The other choice is the alternative.
-- If there are several parts, write one statement for each.
+- For the split of one design into child works, write one statement with all parts and their order.
+  For parts that have nothing to do with each other, write one statement for each.
 - Examples:
 
   ```markdown

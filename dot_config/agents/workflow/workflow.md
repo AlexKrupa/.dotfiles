@@ -43,6 +43,8 @@ the argument.
 - For a problem, the diagnosis is the spec: cause, fix, and regression test in one file.
 - `mine` work ends with the last phases of its kind: `pr` and `merge`, only `merge`, or with a
   report in `<artifacts>/reports/`. `theirs` work ends with feedback.
+- If a work ends with nothing to merge, for example a report, run `kamaji done "<result>"` after I
+  accept the result.
 - If a PR exists, skip `pr-draft` and `pr`.
 - `pr`: a PR is open. If the phase has no skill, I open the PR myself, so end with the PR draft.
 - `merge`: the work gets into the trunk. If the kind includes `pr`, the merge happens on the forge,
@@ -58,6 +60,26 @@ the argument.
 - Git: in `mine` work, commit during `implement` without asking, whatever the size, even if there is
   no plan or spec. Each commit is a vertical slice that is useful on its own. Do not leave finished
   work uncommitted at the end of a turn, except for the PR draft file.
+
+## Child works
+
+If I approved a split into child works, the spec of the parent work is the shared spec. The session
+of the parent coordinates. `references/works.md` in the kamaji folder explains the commands and the
+lines about other works.
+
+- Parent, after the spec is saved: start each part that waits for nothing with the `work` skill, as
+  a split. The summary has the path of the shared spec and the name of the part. Start a later part
+  when the parts that it waits for are done. Do not ask me again.
+- Child: run the full workflow, with its own spec. If a shared decision does not work, tell the
+  parent with `kamaji message parent` and continue with what does not depend on it.
+- Only the parent changes the shared spec. If a change needs my decision, it asks me. Then it tells
+  the children with `kamaji message children`.
+- A child that needs a part of another child can do its design first, and wait for the end of that
+  part with `kamaji after`.
+- Final check: when the last child is done, the parent goes through the cases of the shared spec that
+  need several parts, and tries them on the combined result. It fixes a small problem itself, and
+  proposes a new child for a large one. If the parts have nothing to do with each other, skip this
+  check. Then report the result to me.
 
 ## Spec-to-merge pipeline
 
