@@ -221,7 +221,9 @@ Do not report a problem that a formatter or a linter fixes, for example an unuse
 If the same mistake is in several places, write one finding, and name the other places in its block.
 A `low` finding has no block: write one finding for each place.
 
-- **Correctness** - off-by-one, wrong conditions, null/undefined, wrong operator (`<` vs `<=`).
+- **Correctness** - for each changed line, ask which input, state, timing, or platform makes it
+  wrong. Read the full enclosing function. Look for wrong or inverted conditions, off-by-one,
+  null/undefined, a missing `await`, a wrong variable after copy-paste, and swallowed errors.
 - **Concurrency & data races** - shared mutable state without sync, lock ordering / deadlock,
   check-then-act atomicity, missing memory visibility, blocking call inside an async/coroutine
   context, unbounded parallelism. Always checked. If the diff touches core concurrency code (lock
@@ -232,7 +234,8 @@ A `low` finding has no block: write one finding for each place.
   use util X"). (2) The branch changes behavior a doc describes without updating that doc. (3) The
   branch adds a pattern or public API the docs say must be documented, but no doc was added. Cite
   the doc source in the finding, for example `violates docs/testing.md:L20`. If the helper found no
-  docs, skip this item. Never invent a convention the docs do not state.
+  docs, skip this item. For (1) and (3), write the finding only if you can quote the exact rule and
+  the line that breaks it.
 - **Spec alignment** - if the caller gave no spec, skip this item. Large drift is a finding: a spec
   requirement is missing or behaves differently, or the branch adds behavior or scope that the spec
   does not have. Cite the spec section. Small drift from the plan is not a finding: other names,
