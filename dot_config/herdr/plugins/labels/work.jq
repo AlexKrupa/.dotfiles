@@ -12,8 +12,9 @@ def work_phase: .watch_phase // "";
 def work_status: .watch_status // "" | split(",") | map(select(. != ""));
 
 # The glyphs that each work row has come first, so they stay in the same columns. In a child work, a
-# corner below its parent replaces the role `mine`, which nearly all child works have. The first status value wins over a local conflict. The space after a
-# glyph lets the terminal draw it 2 cells wide.
+# corner below its parent replaces the role `mine`, which nearly all child works have. The first
+# status value wins over a local conflict. The space after a glyph lets the terminal draw it 2 cells
+# wide.
 def work_glyphs($glyphs):
   work_status[:1] as $status
   | (.watch_role // "") as $role
