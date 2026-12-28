@@ -185,8 +185,10 @@ check "glyphs: stack first with no role" "S" "$(work '{"watch_stack": "1"}')"
 check "glyphs: ownership, phase, status, stack, kind" "M s F S P" \
   "$(work '{"watch_role": "mine", "watch_stack": "1", "watch_kind": "problem", "watch_phase": "spec",
     "watch_status": "ci-failed,unaddressed"}')"
-check "glyphs: a child work starts with its corner" "L M s" \
+check "glyphs: the corner of a child replaces the role mine" "L s" \
   "$(work '{"watch_role": "mine", "watch_child": "1", "watch_phase": "spec"}')"
+check "glyphs: a child with another role shows both" "L R s" \
+  "$(work '{"watch_role": "theirs", "watch_child": "1", "watch_phase": "spec"}')"
 check "glyphs: a change has no kind glyph" "M s" \
   "$(work '{"watch_role": "mine", "watch_kind": "change", "watch_phase": "spec"}')"
 check "glyphs: local conflict with no status" "M X" \
