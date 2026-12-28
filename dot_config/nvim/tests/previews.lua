@@ -314,6 +314,23 @@ local tests = {
     end,
   },
   {
+    'renders after another program changes an open file, and not when a file opens',
+    function()
+      open_buttons()
+      local before = #calls 'list'
+      local theme = kotlin('Theme.kt', 'fun a() {}')
+      command('split ' .. theme)
+      vim.wait(300)
+      expect(before, #calls 'list')
+      write(theme, 'fun changed() {}')
+      command 'checktime'
+      wait_for('render', function()
+        return #calls 'list' == before + 1
+      end)
+      expect({ 'fun changed() {}' }, lua 'return vim.api.nvim_buf_get_lines(0, 0, -1, false)')
+    end,
+  },
+  {
     'shows compile errors above the old images until the next good build',
     function()
       open_buttons()

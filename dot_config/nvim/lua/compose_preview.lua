@@ -266,7 +266,7 @@ preview_split.register {
 
 local group = vim.api.nvim_create_augroup('compose-preview', { clear = true })
 
-vim.api.nvim_create_autocmd('BufWritePost', {
+vim.api.nvim_create_autocmd({ 'BufWritePost', 'FileChangedShellPost' }, {
   desc = 'Render the Compose previews of the same Gradle project',
   group = group,
   callback = function(event)
