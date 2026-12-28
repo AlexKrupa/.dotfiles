@@ -1,7 +1,8 @@
 import { expect, test } from 'claude-code/testing'
 import type { AgentInfo } from 'claude-code'
 
-import { agentRow, statusLine, type Facts } from '../hooks/format'
+import { agentRow, statusLine } from '../hooks/format'
+import type { Facts } from '../types'
 
 const plain = (styled: string) => styled.replace(/\x1b\[[0-9;]*m/g, '')
 
@@ -17,8 +18,8 @@ const facts: Facts = {
   effort: 'medium',
   contextPercent: 31.7,
   contextWindow: 1_000_000,
-  fiveHour: { kind: 'five_hour', percentUsed: 12.4 },
-  sevenDay: { kind: 'seven_day', percentUsed: 40 },
+  fiveHour: { percentUsed: 12.4 },
+  sevenDay: { percentUsed: 40 },
   cacheStampMs: Date.parse('2026-11-28T11:50:00Z'),
   cacheTtlSeconds: 3600,
 }

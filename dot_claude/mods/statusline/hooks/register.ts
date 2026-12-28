@@ -1,8 +1,8 @@
 import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, Register, SessionRateLimit } from 'claude-code'
 
-import type { StatusFacts } from '../types'
-import { agentRow, cacheSegment, statusLine, type Facts } from './format'
+import type { Facts, StatusFacts } from '../types'
+import { agentRow, cacheSegment, statusLine } from './format'
 
 const statusFacts = atom({ plugin: 'statusline', key: 'facts' } as const, null as StatusFacts)
 

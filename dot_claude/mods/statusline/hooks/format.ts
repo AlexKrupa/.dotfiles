@@ -1,4 +1,6 @@
-import type { AgentInfo, SessionRateLimit } from 'claude-code'
+import type { AgentInfo } from 'claude-code'
+
+import type { Facts, RateLimit } from '../types'
 
 // Line 2 segment order. Reorder or drop keys.
 const SEGMENT_ORDER = ['model', 'ctx', 'cache', 'usage'] as const
@@ -28,23 +30,6 @@ const C_RESET = '\x1b[0m'
 
 const SEP = `${C_DIM}·${C_RESET}`
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-
-export type Facts = {
-  cwd: string
-  home?: string
-  git?: { branch: string; isDirty: boolean }
-  title?: string
-  sessionId: string
-  model?: string
-  effort?: string | number
-  contextPercent?: number
-  contextWindow: number
-  fiveHour?: SessionRateLimit
-  sevenDay?: SessionRateLimit
-  cacheStampMs?: number
-  cacheTtlSeconds?: number
-  columns?: number
-}
 
 const paint = (color: string, value: string) => `${color}${value}${C_RESET}`
 
@@ -107,7 +92,7 @@ function formatTime(epochMs: number, withWeekday: boolean): string {
   return withWeekday ? `${WEEKDAYS[date.getDay()]} ${clock}` : clock
 }
 
-function usageWindow(label: string, limit: SessionRateLimit | undefined, withWeekday: boolean): string {
+function usageWindow(label: string, limit: RateLimit | undefined, withWeekday: boolean): string {
   if (limit === undefined) return ''
   const percent = Math.round(limit.percentUsed)
   const segment = `${label}:${paint(utilColor(percent), `${percent}%`)}`

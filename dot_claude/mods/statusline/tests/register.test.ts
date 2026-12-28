@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { AgentInfo, AgentStatus, On } from 'claude-code'
 
-import type { Facts } from '../hooks/format'
+import type { Facts } from '../types'
 
 const START_MS = Date.parse('2026-11-28T12:00:00Z')
 
