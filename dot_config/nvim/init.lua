@@ -187,6 +187,7 @@ require('lazy').setup({
     event = { 'BufReadPost', 'BufWritePost', 'InsertLeave' },
     config = function()
       local lint = require 'lint'
+      -- Requires `brew install markdownlint-cli2`. Without it, linting is silently off.
       lint.linters_by_ft = { markdown = { 'markdownlint-cli2' } }
 
       -- One config file in this repo, so the rules apply in every project.
