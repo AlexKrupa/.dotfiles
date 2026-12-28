@@ -77,19 +77,8 @@ metadata block. Use an absolute path (skill cwd is the user's repo):
     ~/.config/agents/bin/git-diff-context.sh --uncommitted | --staged [--with-branch [parent-override]]
     ~/.config/agents/bin/git-diff-context.sh --rev <rev | A..B>
 
-Before any diff, it runs cheap guards in fail-fast order: repo, branch name, parent detection, empty
-diff, `git status`, diffstat, commit log, author shortlog. It aborts with exit 1 and a stderr
-message in three cases: no repo, an empty diff scope, or an unresolved parent. Then relay that
-message and stop.
-
-Parent detection (`branch` and the `branch-*` scopes, no override arg): the immediate stack parent
-is the git-spice base of the current branch. If git-spice does not track it, the parent is the
-nearest local branch that is a strict ancestor of HEAD. If that branch is mainline
-(`main`/`master`/`develop` or a remote default branch), the script anchors on its remote-tracking
-ref from the last fetch, for example `origin/main`, with no fetch. Thus a stale local mainline adds
-no commits of other people to the diff. With no remote-tracking ref, it uses the local mainline ref.
-An intermediate stack parent stays anchored on its local tip, because its split point is your local
-tip.
+If it exits 1 (no repo, an empty diff scope, or an unresolved parent), relay its stderr message and
+stop.
 
 Output keys: `scope` (`branch` | `uncommitted` | `staged` | `branch-uncommitted` | `branch-staged` |
 `rev`), `branch` (the current branch), `tip` (the branch, or the end of a `rev` range), `parent`,
@@ -229,6 +218,9 @@ a normal finding.
 
 Do not report a problem that a formatter or a linter fixes, for example an unused import.
 
+If the same mistake is in several places, write one finding, and name the other places in its block.
+A `low` finding has no block: write one finding for each place.
+
 - **Correctness** - off-by-one, wrong conditions, null/undefined, wrong operator (`<` vs `<=`).
 - **Concurrency & data races** - shared mutable state without sync, lock ordering / deadlock,
   check-then-act atomicity, missing memory visibility, blocking call inside an async/coroutine
@@ -273,7 +265,8 @@ Do not report a problem that a formatter or a linter fixes, for example an unuse
   - a new shared or public utility with one caller, which belongs private to that caller
   - a shallow type or layer whose methods only forward to one collaborator and add no behavior
 
-  If the simpler form is clearly better, flag it. Do not flag a preference.
+  If the simpler form is clearly better, flag it. Simpler must be clearer, not just fewer lines. Do
+  not flag a preference.
 
   _Adjacent scope._ These criteria also apply one hop out from the diff. In scope: (1) the whole
   body of every file in the diffstat, not only the changed hunks. (2) Direct callees - the functions
@@ -353,60 +346,18 @@ sure, write no line. A better design is not a defect and never a finding.
 
 In re-review mode, keep the items. If a modified file changes an item, change that item.
 
-## Boundary changes
+## Boundary changes and structure changes
 
-List the changes to the boundaries between build units. A build unit is what the build tool calls a
-module, package, crate, or workspace member. Source directories are not build units. The section has
-three groups: dependencies, visibility, and moves. Omit an empty group.
+If the diff changes one of these, read
+`~/.config/agents/skills/review-diff/references/boundary-changes.md` and write its sections:
 
-### Dependencies
+- a build manifest, or shared build logic
+- the visibility of a declaration
+- the build unit (module, package, crate, or workspace member) of a file
+- a relationship between types: added, removed, or changed
 
-1. Find the build units and their manifests, for example `settings.gradle.kts` and
-   `build.gradle.kts`, `package.json` workspaces, `Cargo.toml`, `go.mod`, `pyproject.toml`, or
-   `pom.xml`.
-2. Compare the manifests at the parent and at the tip (`git show <parent>:<path>`). Also compare
-   shared build logic that adds a dependency to many units, for example a convention plugin or a
-   shared build script. Each unit that uses that logic gets the dependency.
-3. Draw one edge for each added or removed dependency, and one node for each added or removed unit.
-   The edge label is the dependency scope of the manifest, for example `api` or `devDependencies`.
-   If the diff adds an external library to a unit or removes it from a unit, draw an edge for it. A
-   version change is not a dependency change.
-
-Dependencies come from the manifests, not from imports. When the imports do not agree with a
-manifest (an unused or a missing dependency), list the manifest dependency and write a finding.
-
-- An edge from A to B means that A depends on B.
-- Use the unit names from the manifests.
-- When shared build logic gives the same dependency to many units, draw one edge for each unit. The
-  label names the logic: `+ implementation (shop.feature plugin)`.
-
-### Visibility
-
-Write one line for each declaration that exists at the parent and at the tip and changes its
-visibility, also to make it visible to tests, for example `private` to `internal`. Use the words of
-the language: a modifier (`internal`, `pub(crate)`), a Go name that changes case, or an entry in the
-npm `exports` field. A new declaration is not a visibility change. Test code is not in the list.
-
-If more code can use the declaration, add `(wider)`. If less code can use it, add `(narrower)`.
-
-### Moves
-
-Find the files that move to a different build unit with
-`git diff -M --name-status <parent>...<tip>`. A move inside one unit is not in the list.
-
-If more units depend on the new unit than on the old unit, add `(wider)`. If fewer units depend on
-it, add `(narrower)`. If the direction is not clear, add no tag.
-
-In re-review mode, keep the section. If a modified file is a manifest, shared build logic, or a file
-with a line in the section, draw the diagram and write the text block again.
-
-## Structure changes
-
-If the diff adds, removes, or changes relationships between types, draw one type-level diagram with
-the `diagram` skill. A change only inside function bodies gets no section.
-
-In re-review mode, if a modified file has a type in the diagram, draw the diagram again. Else, keep
-it.
+Else, leave out both sections. In re-review mode, keep the sections of the previous review file, and
+read the file only if a modified file has one of these changes or is in one of the sections.
 
 ## Review guide
 
@@ -430,24 +381,12 @@ re-implement repo / author / branch resolution inline.
 
 Use the `log-range` and `report-prefix` values. If `report-prefix` is empty, omit the prefix.
 
-The helper does these steps:
-
-- It finds the main-repo name with `--git-common-dir`, which is the same for each worktree.
-- It slugifies names, with diacritic transliteration: `Józef Mąka` -> `jozef-maka`.
-- It flattens `/` to `-` in the branch name.
-- It finds the majority author. If the range has no commits, the author is the current git user.
-- It adds a leading `<date>` prefix: today, ISO.
-- It runs `mkdir -p` on the parent.
-
 It prints the absolute path on stdout. A cross-day re-run gets a new dated file. A same-day re-run
 gets the same path and overwrites the file.
 
 Optional second arg `prefix` -> `<date>-<prefix>-<branch>-<author>.md` (the prefix is slugified
 too). Callers like `review-pr` pass `pr-<number>` this way. Omit it for the plain
 `<date>-<branch>-<author>.md` form.
-
-Do **not** substitute `git rev-parse --show-toplevel` - that returns the worktree root and breaks
-the main-repo grouping convention.
 
 ## Final reply
 
@@ -498,28 +437,3 @@ Existing problems: `E1` critical, `E2` low
 - **No PR/issue interaction:** no `gh pr`, no `glab mr`, no comments.
 - **Tests, builds, and linters already ran.** Do not run them again.
 - Only filesystem write allowed: review file and its parent dir under `~/.ai/<repo>/reviews/`.
-
-## Red flags - stop and reconsider
-
-- Running a diff other than the emitted `diff-command`.
-- A finding for code that the change did not touch and did not break. That is an existing problem.
-- A `critical` or `high` finding because of its type, for example a missing test or a duplicate
-  helper, and not because of its effect.
-- Reading past one hop, or widening to the module on a branch that only edits function bodies.
-- A finding whose only claim is that an intended change is hard to undo or affects many places. That
-  is a high-impact item.
-- A high-impact item without its evidence, or one for a local, compatible, or easy-to-undo change.
-- An `**Alternative:**` line without repo evidence, one that is only a preference, or one on an item
-  only to fill the line.
-- Writing a finding without verifying its `file:line` and claim against the actual diff. Unverified
-  findings are fabrications - drop them.
-- Dispatching review agents for a diff of 20 files or fewer, or in re-review mode. Audit it
-  yourself.
-- A re-review that drops a finding of the previous review file, or changes its id or severity.
-- Letting a review agent write the review file, or dispatch its own agents.
-- Copying a returned finding into the review file without verifying it against the diff.
-- Touching any file other than the review file.
-- A Boundary changes line for an import, a version change, a new declaration, test code, or a move
-  inside one build unit.
-- Recommending an inline/simplification that loses clarity or reuse - simpler must be clearer, not
-  just fewer lines.

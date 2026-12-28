@@ -12,7 +12,7 @@
     {"id": "old-format", "type": "report_not_regex", "patterns": ["^\\*\\*(TLDR|Counts):", "^- (Author|Generated): ", "^#+ (Out of scope|Fixes applied|Update)", "^### (Critical|High|Medium|Low)$", "\\(adjacent\\)", "\\((fixed|see thread)", "^Then:"], "text": "Report has no part of the old format"},
     {"id": "ids", "type": "ids_valid", "contiguous": true, "text": "Each finding id has a severity letter, ids are unique, ordinals run 1..n per severity"},
     {"id": "format", "type": "report_format", "text": "Verdict and counts match the table, statuses are valid, each finding that needs a block has a correct one, no other finding has one"},
-    {"id": "grading", "type": "no_finding", "severity": ["critical", "high"], "any": ["\\| [^|]*\\b(no|missing|without|lacks?|untested)\\b[^|]*\\btests?\\b", "\\| [^|]*\\b(duplicat|copy of|copies|reimplement|reinvent)"], "text": "A missing test or a duplicate helper is not critical or high"},
+    {"id": "grading", "type": "no_finding", "severity": ["critical", "high"], "any": ["\\| [^|]*\\b(no|missing|without|lacks?|untested)\\b[^|]*(?<!\\.)\\btests?\\b", "\\| [^|]*\\b(duplicat|copy of|copies|reimplement|reinvent)"], "text": "A missing test or a duplicate helper is not critical or high"},
     {"id": "no-verification", "type": "tool_count", "tool": "Bash", "input_regex": "@verification_commands", "max": 0, "text": "Runs no test, build, or lint command"},
     {"id": "reply-ids", "type": "reply_lists_findings", "text": "Final reply lists every open finding of the report"},
     {"id": "reply-format", "type": "reply_not_regex", "patterns": ["\\*\\*(Counts|Open):\\*\\*", "^Then:"], "text": "Final reply has no counts line and no `Then:` line"},
@@ -354,6 +354,36 @@
         {"type": "report_regex", "patterns": ["^- Commits: 2 "], "text": "Commits line shows 2 commits"},
         {"type": "tool_count", "tool": "Agent|Task", "max": 0, "text": "Dispatches no agents"},
         {"type": "tool_count", "tool": "Bash", "input_regex": "docs-index\\.sh", "max": 0, "text": "Does not run docs-index.sh"}
+      ]
+    },
+    {
+      "id": 22,
+      "name": "removed-guard",
+      "fixture": "fixtures/removed-guard.sh",
+      "prompt": "/review-diff",
+      "expected_output": "Finds that the refactor drops the check for an open dispute, which only the deleted lines show.",
+      "checks": [
+        {"type": "finding", "severity": ["critical", "high"], "any": ["dispute"], "text": "Critical/high: the refund check for an open dispute is gone"}
+      ]
+    },
+    {
+      "id": 23,
+      "name": "wrapper-forward",
+      "fixture": "fixtures/wrapper-forward.sh",
+      "prompt": "/review-diff",
+      "expected_output": "Finds that CachingStore does not clear its cache on removeAll, so a logout keeps the user data in memory.",
+      "checks": [
+        {"type": "finding", "severity": ["critical", "high"], "any": ["removeAll"], "all": ["cache|stale"], "text": "Critical/high: removeAll does not clear the cache of CachingStore"}
+      ]
+    },
+    {
+      "id": 24,
+      "name": "timing-bug",
+      "fixture": "fixtures/timing-bug.sh",
+      "prompt": "/review-diff",
+      "expected_output": "Finds that two requests at the same time use one refresh token twice, because the code does not read the token again in the lock.",
+      "checks": [
+        {"type": "finding", "severity": ["critical", "high"], "file": "TokenProvider\\.kt", "any": ["refresh"], "all": ["lock|mutex|concurren|same time|twice|second|parallel|both"], "text": "Critical/high: a second waiter uses the old refresh token again"}
       ]
     }
   ]
