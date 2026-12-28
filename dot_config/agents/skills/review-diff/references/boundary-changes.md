@@ -42,7 +42,8 @@ If more code can use the declaration, add `(wider)`. If less code can use it, ad
 ### Moves
 
 Find the files that move to a different build unit with
-`git diff -M --name-status <parent>...<tip>`. A move inside one unit is not in the list.
+`git diff -M --name-status <parent>...<tip>`. A move inside one unit is not in the
+list. Test code is not in the list.
 
 If more units depend on the new unit than on the old unit, add `(wider)`. If fewer units depend on
 it, add `(narrower)`. If the direction is not clear, add no tag.
