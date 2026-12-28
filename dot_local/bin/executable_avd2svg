@@ -1,0 +1,592 @@
+#!/usr/bin/env python3
+"""Prints an Android vector drawable as SVG.
+
+Usage: avd2svg <file.xml>
+
+For an <animated-vector>, prints its still image. Theme colors and unknown colors are gray.
+Needs Python 3.9 or later, and only the standard library.
+"""
+
+import math
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+from itertools import count
+from pathlib import Path
+
+ANDROID = "{http://schemas.android.com/apk/res/android}"
+AAPT_ATTR = "{http://schemas.android.com/aapt}attr"
+NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
+TRANSPARENT = (0, 0, 0, 0.0)
+UNKNOWN_COLOR = (128, 128, 128, 1.0)
+FRAMEWORK_COLORS = {
+    "black": (0, 0, 0, 1.0),
+    "white": (255, 255, 255, 1.0),
+    "transparent": TRANSPARENT,
+}
+CURVE_STEPS = 64
+SWEEP_STEPS = 180
+
+
+class DrawableError(Exception):
+    pass
+
+
+# --- XML ---
+
+
+def parse_file(file):
+    try:
+        return ET.parse(file).getroot()
+    except (OSError, ET.ParseError, ValueError, LookupError) as error:
+        raise DrawableError(error) from error
+
+
+def attribute(element, name, default=""):
+    return element.get(ANDROID + name, default)
+
+
+def inline_element(element, name):
+    """Returns the element inside <aapt:attr name="android:name">, if there is one."""
+    for child in element.findall(AAPT_ATTR):
+        if child.get("name") == f"android:{name}":
+            return next(iter(child), None)
+    return None
+
+
+def number(element, name, default=0.0):
+    match = re.match(rf"\s*({NUMBER})", attribute(element, name))
+    value = float(match.group(1)) if match else default
+    return value if math.isfinite(value) else default
+
+
+def format_number(value):
+    return f"{value:.6f}".rstrip("0").rstrip(".")
+
+
+def add(parent, tag, **attributes):
+    return ET.SubElement(
+        parent,
+        tag,
+        {
+            name.replace("_", "-"): value if isinstance(value, str) else format_number(value)
+            for name, value in attributes.items()
+        },
+    )
+
+
+# --- Resources ---
+
+
+class Resources:
+    """Finds the resources that a drawable file refers to, the nearest first."""
+
+    def __init__(self, file):
+        self.own_folder = next((folder for folder in file.parents if folder.name == "res"), None)
+        self.search_roots = (
+            self.find_module(file),
+            next((folder for folder in file.parents if (folder / ".git").exists()), None),
+        )
+        self.found_folders = {}
+        self.colors = {}
+
+    def find_module(self, file):
+        # <module>/src/<source set>/res
+        if self.own_folder and self.own_folder.parent.parent.name == "src":
+            return self.own_folder.parent.parent.parent
+        for folder in file.parents:
+            if (folder / "build.gradle.kts").exists() or (folder / "build.gradle").exists():
+                return folder
+        return None
+
+    def folders(self):
+        """Yields `res` folders. It searches the repo only if the caller needs more folders."""
+        if self.own_folder:
+            yield self.own_folder
+        for root in filter(None, self.search_roots):
+            if root not in self.found_folders:
+                self.found_folders[root] = self.search(root)
+            yield from self.found_folders[root]
+
+    @staticmethod
+    def search(root):
+        found = []
+        for folder, children, _ in os.walk(root):
+            if "res" in children:
+                found.append(Path(folder, "res"))
+            children[:] = [
+                name
+                for name in children
+                if name not in ("build", "node_modules", "res") and not name.startswith(".")
+            ]
+        return sorted(found, key=lambda folder: (folder.parent.name != "main", folder))
+
+    def find_drawable(self, name):
+        for folder in self.folders():
+            # `drawable` sorts before `drawable-<qualifier>`.
+            for file in sorted(folder.glob(f"drawable*/{name}.xml")):
+                return file
+        return None
+
+    def find_color(self, name):
+        """Returns the text or the XML element that defines the color."""
+        for folder in self.folders():
+            color = self.colors_in(folder).get(name)
+            if color is not None:
+                return color
+        return None
+
+    def colors_in(self, folder):
+        if folder not in self.colors:
+            colors = {}
+            for file in sorted(folder.glob("values/*.xml")):
+                for item in self.parse_or_skip(file):
+                    if item.tag == "color" or (item.tag == "item" and item.get("type") == "color"):
+                        colors[item.get("name")] = item.text or ""
+            for file in folder.glob("color/*.xml"):
+                colors[file.stem] = self.parse_or_skip(file)
+            self.colors[folder] = colors
+        return self.colors[folder]
+
+    @staticmethod
+    def parse_or_skip(file):
+        try:
+            return parse_file(file)
+        except DrawableError:
+            return ET.Element("broken")
+
+
+# --- Colors ---
+
+
+def parse_hex_color(value):
+    digits = value[1:]
+    if len(digits) in (3, 4):
+        digits = "".join(digit * 2 for digit in digits)
+    if not re.fullmatch(r"(?:[0-9a-fA-F]{2}){3,4}", digits):
+        return UNKNOWN_COLOR
+    alpha, red, green, blue = bytes.fromhex(digits.rjust(8, "f"))
+    return (red, green, blue, alpha / 255)
+
+
+def default_item(selector):
+    def has_state(item):
+        return any(name.rpartition("}")[2].startswith("state_") for name in item.keys())
+
+    items = selector.findall("item")
+    stateless = [item for item in items if not has_state(item)]
+    return (stateless[-1:] or items[:1] or [None])[0]
+
+
+def resolve_color(value, resources, seen=()):
+    """Returns (red, green, blue, alpha), or a <gradient> element."""
+    if isinstance(value, ET.Element):
+        if value.tag == "gradient":
+            return value
+        item = default_item(value)
+        if item is None:
+            return UNKNOWN_COLOR
+        color = resolve_color(attribute(item, "color"), resources, seen)
+        if isinstance(color, ET.Element):
+            return color
+        return (*color[:3], color[3] * number(item, "alpha", 1.0))
+
+    value = (value or "").strip()
+    if value == "@null":
+        return TRANSPARENT
+    if value.startswith("#"):
+        return parse_hex_color(value)
+    reference = re.fullmatch(r"@\*?(?:([\w.]+):)?color/([\w.]+)", value)
+    if not reference or value in seen:
+        return UNKNOWN_COLOR
+    package, name = reference.groups()
+    if package == "android":
+        return FRAMEWORK_COLORS.get(name, UNKNOWN_COLOR)
+    return resolve_color(resources.find_color(name), resources, (*seen, value))
+
+
+def resolve_solid_color(value, resources):
+    color = resolve_color(value, resources)
+    return UNKNOWN_COLOR if isinstance(color, ET.Element) else color
+
+
+class Tint:
+    """Applies the tint of a <vector>. `src_over` does not color the empty background."""
+
+    MODES = {
+        "src_in": lambda color, tint, alpha: tint,
+        "multiply": lambda color, tint, alpha: color * tint / 255,
+        "src_over": lambda color, tint, alpha: color + (tint - color) * alpha,
+        "src_atop": lambda color, tint, alpha: color + (tint - color) * alpha,
+        "screen": lambda color, tint, alpha: color + tint * alpha * (1 - color / 255),
+        "add": lambda color, tint, alpha: min(255, color + tint * alpha),
+    }
+
+    def __init__(self, vector, resources):
+        value = attribute(vector, "tint", "@null")
+        self.color = None if value == "@null" else resolve_solid_color(value, resources)
+        mode = attribute(vector, "tintMode")
+        mode = mode if mode in self.MODES else "src_in"
+        self.blend = self.MODES[mode]
+        self.opacity = self.color[3] if self.color and mode in ("src_in", "multiply") else 1.0
+
+    def apply(self, color):
+        if not self.color:
+            return color
+        channels = zip(color[:3], self.color[:3])
+        return (*(round(self.blend(own, tint, self.color[3])) for own, tint in channels), color[3])
+
+
+# --- Path geometry, only for the features that SVG does not have ---
+
+
+def path_commands(data):
+    """Yields (command, numbers), with the numbers of one command each time."""
+    number_counts = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "T": 2, "A": 7, "Z": 0}
+    number_pattern = re.compile(rf"[\s,]*({NUMBER})")
+    flag_pattern = re.compile(r"[\s,]*([01])")
+    for command, arguments in re.findall(r"([MLHVCSQTAZmlhvcsqtaz])([^MLHVCSQTAZmlhvcsqtaz]*)", data):
+        number_count = number_counts[command.upper()]
+        if number_count == 0:
+            yield command, []
+            continue
+        position = 0
+        while True:
+            numbers = []
+            while len(numbers) < number_count:
+                is_flag = command in "Aa" and len(numbers) in (3, 4)
+                match = (flag_pattern if is_flag else number_pattern).match(arguments, position)
+                if not match:
+                    break
+                numbers.append(float(match.group(1)))
+                position = match.end()
+            if len(numbers) < number_count:
+                break
+            yield command, numbers
+            command = {"M": "L", "m": "l"}.get(command, command)
+
+
+def bezier_points(controls):
+    """Returns points on the curve, without its first point."""
+    points = []
+    for step in range(1, CURVE_STEPS + 1):
+        t = step / CURVE_STEPS
+        current = controls
+        while len(current) > 1:
+            current = [
+                (x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)
+                for (x1, y1), (x2, y2) in zip(current, current[1:])
+            ]
+        points.append(current[0])
+    return points
+
+
+def arc_points(start, numbers, end):
+    """Returns points on the arc, without its first point.
+
+    The formulas are in the SVG 1.1 specification, appendix F.6.
+    """
+    radius_x, radius_y, rotation, is_large, is_sweep = numbers[:5]
+    radius_x, radius_y = abs(radius_x), abs(radius_y)
+    if radius_x == 0 or radius_y == 0 or start == end:
+        return [end]
+    cos, sin = math.cos(math.radians(rotation)), math.sin(math.radians(rotation))
+    half_x, half_y = (start[0] - end[0]) / 2, (start[1] - end[1]) / 2
+    x = (cos * half_x + sin * half_y) / radius_x
+    y = (cos * half_y - sin * half_x) / radius_y
+    distance = math.hypot(x, y)
+    if distance > 1:
+        radius_x, radius_y, x, y = radius_x * distance, radius_y * distance, x / distance, y / distance
+        distance = 1
+    offset = math.sqrt(1 / distance**2 - 1) * (-1 if is_large == is_sweep else 1)
+    center_x, center_y = offset * y, -offset * x
+    first_angle = math.atan2(y - center_y, x - center_x)
+    sweep = math.atan2(-y - center_y, -x - center_x) - first_angle
+    if is_sweep and sweep < 0:
+        sweep += 2 * math.pi
+    if not is_sweep and sweep > 0:
+        sweep -= 2 * math.pi
+    points = []
+    for step in range(1, CURVE_STEPS):
+        angle = first_angle + sweep * step / CURVE_STEPS
+        circle_x = radius_x * (center_x + math.cos(angle))
+        circle_y = radius_y * (center_y + math.sin(angle))
+        points.append(
+            (
+                cos * circle_x - sin * circle_y + (start[0] + end[0]) / 2,
+                sin * circle_x + cos * circle_y + (start[1] + end[1]) / 2,
+            )
+        )
+    return [*points, end]
+
+
+def flatten(data):
+    """Returns the contours of the path as lists of points."""
+    contours = [[(0.0, 0.0)]]
+    control = None
+    previous = ""
+    for command, numbers in path_commands(data):
+        kind = command.upper()
+        contour = contours[-1]
+        start = contour[-1]
+        origin = start if command.islower() else (0.0, 0.0)
+        if kind == "H":
+            points = [(origin[0] + numbers[0], start[1])]
+        elif kind == "V":
+            points = [(start[0], origin[1] + numbers[0])]
+        else:
+            pairs = numbers[5:] if kind == "A" else numbers
+            points = [(origin[0] + x, origin[1] + y) for x, y in zip(pairs[::2], pairs[1::2])]
+
+        if kind in "ST":
+            is_smooth = previous in ("CS" if kind == "S" else "QT") and previous
+            mirrored = (2 * start[0] - control[0], 2 * start[1] - control[1]) if is_smooth else start
+            points = [mirrored, *points]
+        if kind in "CSQT":
+            control = points[-2]
+        previous = kind
+
+        if kind == "M":
+            contours.append(points)
+        elif kind == "Z":
+            contour.append(contour[0])
+            contours.append([contour[0]])
+        elif kind == "A":
+            contour.extend(arc_points(start, numbers, points[0]))
+        elif kind in "CSQT":
+            contour.extend(bezier_points([start, *points]))
+        else:
+            contour.extend(points)
+    return [contour for contour in contours if len(contour) > 1]
+
+
+def cut(points, first, last):
+    """Returns the path data of the part between two distances from the start of the line."""
+    part = []
+    position = 0.0
+    for (x1, y1), (x2, y2) in zip(points, points[1:]):
+        length = math.hypot(x2 - x1, y2 - y1)
+        from_distance, to_distance = max(first, position), min(last, position + length)
+        if from_distance < to_distance:
+            for distance in (to_distance,) if part else (from_distance, to_distance):
+                t = (distance - position) / length
+                part.append((x1 + (x2 - x1) * t, y1 + (y2 - y1) * t))
+        position += length
+    return "M" + "L".join(f"{format_number(x)},{format_number(y)}" for x, y in part) if part else ""
+
+
+def trim(element, data):
+    """Applies the trim path as Android does: it draws only the first contour of the path."""
+    start, end = number(element, "trimPathStart"), number(element, "trimPathEnd", 1.0)
+    offset = number(element, "trimPathOffset")
+    if start == 0 and end == 1:
+        return data
+    for points in flatten(data):
+        length = sum(math.dist(*pair) for pair in zip(points, points[1:]))
+        if length > 0:
+            first, last = (math.fmod(value + offset, 1) * length for value in (start, end))
+            if first > last:
+                return cut(points, first, length) + cut(points, 0, last)
+            return cut(points, first, last)
+    return ""
+
+
+# --- Conversion ---
+
+
+class Converter:
+    def __init__(self, vector, resources):
+        self.vector = vector
+        self.resources = resources
+        self.tint = Tint(vector, resources)
+        self.ids = count(1)
+
+    def convert(self):
+        viewport_width = number(self.vector, "viewportWidth")
+        viewport_height = number(self.vector, "viewportHeight")
+        if viewport_width <= 0 or viewport_height <= 0:
+            raise DrawableError("the vector has no viewport size")
+        width, height = number(self.vector, "width"), number(self.vector, "height")
+        if width <= 0 or height <= 0:
+            width, height = viewport_width, viewport_height
+
+        svg = ET.Element("svg", xmlns="http://www.w3.org/2000/svg")
+        svg.set("width", format_number(width))
+        svg.set("height", format_number(height))
+        svg.set("viewBox", f"0 0 {format_number(viewport_width)} {format_number(viewport_height)}")
+        # Android stretches the viewport to the size of the drawable.
+        svg.set("preserveAspectRatio", "none")
+        opacity = number(self.vector, "alpha", 1.0) * self.tint.opacity
+        self.add_children(add(svg, "g", opacity=opacity), self.vector)
+        return svg
+
+    def add_children(self, parent, source):
+        for element in source:
+            if element.tag == "group":
+                self.add_children(add(parent, "g", transform=self.transform(element)), element)
+            elif element.tag == "path":
+                self.add_path(parent, element)
+            elif element.tag == "clip-path":
+                # A clip path applies only to the elements after it.
+                name = f"clip{next(self.ids)}"
+                rule = self.fill_rule(element)
+                clip = add(parent, "clipPath", id=name)
+                add(clip, "path", d=attribute(element, "pathData"), clip_rule=rule)
+                parent = add(parent, "g", clip_path=f"url(#{name})")
+
+    @staticmethod
+    def fill_rule(element):
+        return "evenodd" if attribute(element, "fillType") == "evenOdd" else "nonzero"
+
+    @staticmethod
+    def transform(group):
+        pivot_x, pivot_y = number(group, "pivotX"), number(group, "pivotY")
+        operations = (
+            ("translate", number(group, "translateX") + pivot_x, number(group, "translateY") + pivot_y),
+            ("rotate", number(group, "rotation")),
+            ("scale", number(group, "scaleX", 1.0), number(group, "scaleY", 1.0)),
+            ("translate", -pivot_x, -pivot_y),
+        )
+        return " ".join(f"{name}({' '.join(map(format_number, values))})" for name, *values in operations)
+
+    def add_path(self, parent, element):
+        data = trim(element, attribute(element, "pathData"))
+        if not data:
+            return
+        stroke_width = number(element, "strokeWidth")
+        miter_limit = number(element, "strokeMiterLimit", 4.0)
+        margin = stroke_width * max(1.0, miter_limit)
+        fill, fill_alpha = self.paint(parent, element, "fillColor", data, 0)
+        stroke, stroke_alpha = self.paint(parent, element, "strokeColor", data, margin)
+        path = add(parent, "path", d=data, fill=fill)
+        if fill != "none":
+            path.set("fill-opacity", format_number(fill_alpha * number(element, "fillAlpha", 1.0)))
+            path.set("fill-rule", self.fill_rule(element))
+        if stroke != "none":
+            path.set("stroke", stroke)
+            path.set("stroke-opacity", format_number(stroke_alpha * number(element, "strokeAlpha", 1.0)))
+            path.set("stroke-width", format_number(stroke_width))
+            path.set("stroke-linecap", attribute(element, "strokeLineCap", "butt"))
+            path.set("stroke-linejoin", attribute(element, "strokeLineJoin", "miter"))
+            path.set("stroke-miterlimit", format_number(miter_limit))
+
+    def paint(self, parent, element, name, data, margin):
+        """Returns the SVG paint and its alpha."""
+        value = inline_element(element, name)
+        if value is None:
+            value = attribute(element, name, "@null")
+        color = resolve_color(value, self.resources)
+        if isinstance(color, ET.Element):
+            return self.add_gradient(parent, color, data, margin), 1.0
+        if color[3] == 0:
+            return "none", 0.0
+        return self.hex_color(color), color[3]
+
+    def hex_color(self, color):
+        return "#{:02x}{:02x}{:02x}".format(*self.tint.apply(color)[:3])
+
+    def gradient_stops(self, gradient):
+        items = gradient.findall("item")
+        if items:
+            stops = [(number(item, "offset"), attribute(item, "color")) for item in items]
+        else:
+            stops = [
+                (offset, attribute(gradient, name, "@null"))
+                for offset, name in ((0.0, "startColor"), (0.5, "centerColor"), (1.0, "endColor"))
+                if name != "centerColor" or attribute(gradient, name)
+            ]
+        return [(offset, resolve_solid_color(color, self.resources)) for offset, color in stops]
+
+    def add_gradient(self, parent, gradient, data, margin):
+        stops = self.gradient_stops(gradient)
+        name = f"gradient{next(self.ids)}"
+        kind = attribute(gradient, "type", "linear")
+        if kind == "sweep":
+            self.add_sweep(parent, name, gradient, stops, data, margin)
+            return f"url(#{name})"
+
+        spread = {"repeat": "repeat", "mirror": "reflect"}.get(attribute(gradient, "tileMode"), "pad")
+        shared = {"id": name, "gradientUnits": "userSpaceOnUse", "spreadMethod": spread}
+        if kind == "radial":
+            center = {"cx": number(gradient, "centerX"), "cy": number(gradient, "centerY")}
+            radius = number(gradient, "gradientRadius")
+            node = add(parent, "radialGradient", **shared, **center, r=radius)
+        else:
+            start = {"x1": number(gradient, "startX"), "y1": number(gradient, "startY")}
+            end = {"x2": number(gradient, "endX"), "y2": number(gradient, "endY")}
+            node = add(parent, "linearGradient", **shared, **start, **end)
+        for offset, color in stops:
+            add(node, "stop", offset=offset, stop_color=self.hex_color(color), stop_opacity=color[3])
+        return f"url(#{name})"
+
+    def add_sweep(self, parent, name, gradient, stops, data, margin):
+        """SVG has no sweep gradient, so this draws one as thin triangles around the center."""
+        points = [point for contour in flatten(data) for point in contour] or [(0.0, 0.0)]
+        left, top = (min(axis) - margin for axis in zip(*points))
+        right, bottom = (max(axis) + margin for axis in zip(*points))
+        center_x, center_y = number(gradient, "centerX"), number(gradient, "centerY")
+        corners = ((x, y) for x in (left, right) for y in (top, bottom))
+        step = 2 * math.pi / SWEEP_STEPS
+        radius = max(math.dist((center_x, center_y), corner) for corner in corners) / math.cos(step / 2)
+
+        box = {"x": left, "y": top, "width": right - left, "height": bottom - top}
+        pattern = add(parent, "pattern", id=name, patternUnits="userSpaceOnUse", **box)
+        # Smooth edges leave thin lines between the triangles.
+        wheel = add(pattern, "g", shape_rendering="crispEdges")
+        for index in range(SWEEP_STEPS):
+            color = color_at((index + 0.5) / SWEEP_STEPS, stops)
+            edge = " ".join(
+                f"L{format_number(center_x + radius * math.cos(angle))},"
+                f"{format_number(center_y + radius * math.sin(angle))}"
+                for angle in (index * step, (index + 1) * step)
+            )
+            data = f"M{format_number(center_x)},{format_number(center_y)} {edge}Z"
+            add(wheel, "path", d=data, fill=self.hex_color(color), fill_opacity=color[3])
+
+
+def color_at(position, stops):
+    if position <= stops[0][0]:
+        return stops[0][1]
+    for (offset, color), (next_offset, next_color) in zip(stops, stops[1:]):
+        if position <= next_offset:
+            t = (position - offset) / (next_offset - offset)
+            red, green, blue, alpha = (a + (b - a) * t for a, b in zip(color, next_color))
+            return (round(red), round(green), round(blue), alpha)
+    return stops[-1][1]
+
+
+def find_vector(file):
+    """Returns the <vector> element for the file, and the file that contains it."""
+    root = parse_file(file)
+    seen = {file}
+    while root.tag == "animated-vector":
+        inline = inline_element(root, "drawable")
+        if inline is not None:
+            root = inline
+            continue
+        value = attribute(root, "drawable")
+        reference = re.fullmatch(r"@drawable/([\w.]+)", value)
+        file = Resources(file).find_drawable(reference.group(1)) if reference else None
+        if not file or file in seen:
+            raise DrawableError(f"the animated vector has no usable drawable: '{value}'")
+        seen.add(file)
+        root = parse_file(file)
+    if root.tag != "vector":
+        raise DrawableError(f"<{root.tag}> is not a vector drawable")
+    return root, file
+
+
+def main(arguments):
+    if len(arguments) != 1:
+        sys.exit("Usage: avd2svg <file.xml>")
+    try:
+        vector, file = find_vector(Path(arguments[0]).resolve())
+        svg = Converter(vector, Resources(file)).convert()
+    except DrawableError as error:
+        sys.exit(f"avd2svg: {arguments[0]}: {error}")
+    sys.stdout.buffer.write(ET.tostring(svg) + b"\n")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

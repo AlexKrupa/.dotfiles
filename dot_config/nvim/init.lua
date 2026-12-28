@@ -365,4 +365,6 @@ end, { desc = 'Organize imports' })
 -- `@` file mentions in claude-prompt-*.md buffers.
 require 'claude'
 
+require 'drawable_preview'
+
 vim.keymap.set('i', '<S-CR>', '<CR>', { desc = 'Shift+Enter acts as Enter' })

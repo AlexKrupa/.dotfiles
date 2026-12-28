@@ -46,3 +46,7 @@ group = "git"
 url = "*/"
 run = "git"
 
+[[plugin.prepend_previewers]]
+url = "*.xml"
+mime = "text/*"
+run = "avd"
