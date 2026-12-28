@@ -48,7 +48,6 @@ def attribute(element, name, default=""):
 
 
 def inline_element(element, name):
-    """Returns the element inside <aapt:attr name="android:name">, if there is one."""
     for child in element.findall(AAPT_ATTR):
         if child.get("name") == f"android:{name}":
             return next(iter(child), None)
@@ -322,7 +321,6 @@ def arc_points(start, numbers, end):
 
 
 def flatten(data):
-    """Returns the contours of the path as lists of points."""
     contours = [[(0.0, 0.0)]]
     control = None
     previous = ""

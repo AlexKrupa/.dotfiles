@@ -53,7 +53,8 @@ function M:peek(job)
 	local start, path, cache = os.clock(), tostring(job.file.path), ya.file_cache { file = job.file, skip = 0 }
 	local root = root_element(path)
 	local is_vector = root == "vector" or root == "animated-vector"
-	if not is_vector or not cache or not (fs.cha(cache) or convert(path, cache)) then
+	-- An image from an earlier peek can have old colors, because they come from other files.
+	if not is_vector or not cache or not convert(path, cache) then
 		set_image(nil)
 		return require("code"):peek(job)
 	end

@@ -249,6 +249,12 @@ class Avd2SvgTest(unittest.TestCase):
             with self.subTest(data):
                 self.assertEqual(self.trimmed_line(half, data), "#####.....")
 
+    def test_trims_first_contour_and_hides_the_others(self):
+        contours = "M3,5M0,5h5M5,5h5"
+
+        self.assertEqual(self.trimmed_line('android:trimPathEnd="1"', contours), "##########")
+        self.assertEqual(self.trimmed_line('android:trimPathEnd="0.6"', contours), "###.......")
+
     # Groups
 
     def test_transforms_group_around_pivot(self):
