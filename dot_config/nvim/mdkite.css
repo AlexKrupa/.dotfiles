@@ -1,0 +1,20 @@
+/* Text is 900px wide. Wider tables, code, and diagrams grow up to the page width. */
+#content {
+  max-width: min(1800px, 96vw);
+}
+
+#content > * {
+  max-width: 900px;
+  margin-inline: auto !important;
+}
+
+#content > :is(table, .code-wrap, .mermaid-block) {
+  width: fit-content;
+  min-width: min(900px, 100%);
+  max-width: 100%;
+}
+
+#content > table {
+  display: block;
+  overflow-x: auto;
+}
