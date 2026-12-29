@@ -230,7 +230,8 @@ the change breaks code it did not touch, or leaves it without callers, that is a
 Do not report problems that a formatter or linter fixes, for example an unused import.
 
 If the same mistake is in several places, write one finding, and list the other places in its block.
-`low` findings have no block, so write one for each place.
+`low` findings have no block, so write one for each place. In the stack scope, write one finding for
+each branch that has the mistake, because each branch gets its own fix.
 
 - **Correctness** - for each changed line, ask which input, state, timing, or platform makes it
   wrong. Read the full enclosing function. Look for wrong or inverted conditions, off-by-one,

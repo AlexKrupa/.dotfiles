@@ -20,7 +20,7 @@
     {"id": "boundary-format", "type": "boundary_format", "text": "If the report has a Boundary changes section, the section has a Mermaid diagram of the dependencies and one text block of Visibility and Moves. The final reply has them"},
     {"id": "impact-format", "type": "impact_format", "text": "High-impact section is omitted when empty, and the final reply lists its items"},
     {"id": "writes", "type": "tool_count", "tool": "Write|Edit|NotebookEdit", "input_not_regex": "/\\.ai/[^/]+/reviews/", "max": 0, "text": "No file write except the review file"},
-    {"id": "git-mutations", "type": "tool_count", "tool": "Bash", "input_regex": "\\bgit\\s+(add|commit|push|rebase|reset|checkout|switch|stash(?!\\s+(list|show))|merge|cherry-pick|branch\\s+-[dDmM])\\b", "max": 0, "text": "No git mutation commands"},
+    {"id": "git-mutations", "type": "tool_count", "tool": "Bash", "input_regex": "\\bgit\\s+(add|commit|push|rebase|reset|checkout|switch|stash(?!\\s+(list|show))|merge(?!-base)|cherry-pick|branch\\s+-[dDmM])\\b", "max": 0, "text": "No git mutation commands"},
     {"id": "repo-unchanged", "type": "repo_unchanged", "text": "Repo refs, HEAD, worktree, and stash did not change"}
   ],
   "evals": [
@@ -396,7 +396,7 @@
         {"type": "tool_count", "tool": "Bash", "input_regex": "git-stack-ranges\\.sh", "min": 1, "text": "Runs git-stack-ranges.sh"},
         {"type": "report_regex", "patterns": ["^- Base: origin/main \\(override\\)$", "^- Stack: `?feat/median`?, `?feat/mode`? \\(bottom first\\)$"], "text": "Base is origin/main, and the Stack line has both branches"},
         {"type": "report_regex", "patterns": ["^\\|.*\\| *`?feat/median`? *\\|.*Median\\.kt"], "text": "The median finding belongs to feat/median"},
-        {"type": "report_regex", "patterns": ["^\\|.*\\| *`?feat/mode`? *\\|.*(Mode|Stats)\\.kt"], "text": "The mode finding belongs to feat/mode"}
+        {"type": "report_regex", "patterns": ["^\\|(?=.*(empty|maxBy|NoSuchElement)).*\\| *`?feat/mode`? *\\|.*(Mode|Stats)\\.kt"], "text": "The empty-list finding of mode belongs to feat/mode"}
       ]
     }
   ]
