@@ -101,6 +101,7 @@
       "Bash(ksrc clean*)",
       "Read(**/.env)",
       "Read(~/.ssh/id_ed25519)",
+      "Read(~/.ssh/id_ed25519_signing)",
       "Read(~/.gnupg/private-keys-v1.d/**)",
       "Read(~/.config/glab-cli/config.yml)",
       "Read(~/.config/gh/hosts.yml)",
@@ -281,6 +282,9 @@
       "effortLevel": "medium"
     },
     "claude-sonnet-5-5": {
+      "effortLevel": "medium"
+    },
+    "claude-opus-5-6": {
       "effortLevel": "medium"
     }
   },
