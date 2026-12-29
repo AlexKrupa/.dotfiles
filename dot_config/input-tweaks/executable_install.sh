@@ -21,6 +21,6 @@ fi
 
 mkdir -p "$(dirname "$agent")"
 sed -e "s|@BINARY@|$binary|" -e "s|@LABEL@|$label|g" launch-agent.plist > "$agent"
-launchctl bootout "$domain/$label" 2>/dev/null || true
+launchctl bootout --wait "$domain/$label" 2>/dev/null || true
 launchctl bootstrap "$domain" "$agent"
 echo "Started $label. Log: /tmp/$label.log"
