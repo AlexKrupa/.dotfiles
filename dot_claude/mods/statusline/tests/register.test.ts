@@ -5,7 +5,8 @@ import type { Facts } from '../types'
 
 const START_MS = Date.parse('2026-11-28T12:00:00Z')
 
-const agent = (status: AgentStatus) => ({ id: 'a1', hasRow: true, status }) as AgentInfo
+const agent = (status: AgentStatus, elapsedSeconds = 0) =>
+  ({ id: 'a1', hasRow: true, status, startTime: START_MS - elapsedSeconds * 1000 }) as AgentInfo
 
 const factsWithCacheLeft = (seconds: number): Facts => ({
   cwd: '/tmp',
@@ -29,16 +30,38 @@ function fakeSession(on: On, agents: AgentInfo[], facts: Facts | null) {
 
 const start = { cwd: '/tmp', surface: 'terminal', isInteractive: true } as const
 
-for (const [status, redrawCount] of [['running', 3], ['waiting', 3], ['idle', 0], ['completed', 0]] as const) {
-  test(`redraws ${redrawCount} times in 3 seconds while an agent is ${status}`, async ($, on) => {
+for (const status of ['running', 'waiting'] as const) {
+  test(`redraws every second in the first minute of an agent that is ${status}`, async ($, on) => {
     const session = fakeSession(on, [agent(status)], null)
     await $.session.start(start)
 
     await session.clock.advance(3000)
 
-    expect(session.redrawCount).toBe(redrawCount)
+    expect(session.redrawCount).toBe(3)
   })
 }
+
+for (const status of ['idle', 'completed'] as const) {
+  test(`does not redraw for an agent that is ${status}`, async ($, on) => {
+    const session = fakeSession(on, [agent(status)], null)
+    await $.session.start(start)
+
+    await session.clock.advance(3000)
+
+    expect(session.redrawCount).toBe(0)
+  })
+}
+
+test('redraws once a minute after the first minute of an agent', async ($, on) => {
+  const session = fakeSession(on, [agent('running', 90)], null)
+  await $.session.start(start)
+  await session.clock.advance(1000)
+  session.redrawCount = 0
+
+  await session.clock.advance(60_000)
+
+  expect(session.redrawCount).toBe(1)
+})
 
 test('redraws every second in the last minute of the cache, and once when it expires', async ($, on) => {
   const session = fakeSession(on, [], factsWithCacheLeft(5))

@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, Register, SessionRateLimit } from 'claude-code'
 
 import type { Facts, StatusFacts } from '../types'
-import { agentRow, cacheSegment, statusLine } from './format'
+import { agentRow, cacheSegment, formatElapsed, statusLine } from './format'
 
 const statusFacts = atom({ plugin: 'statusline', key: 'facts' } as const, null as StatusFacts)
 
@@ -31,10 +31,11 @@ const seen: {
   effort?: string | number
   transcript?: Transcript
   reportedTitle?: string | null
-  cache: string
+  // The text of all timers at the last redraw.
+  timers: string
   // The time of the last tick. The cache and agent timers draw from it, to change together.
   nowMs: number
-} = { reportedTitle: null, cache: '', nowMs: Date.now() }
+} = { reportedTitle: null, timers: '', nowMs: Date.now() }
 
 // Reads only the bytes appended since the last call: a transcript grows to many MB.
 async function readTranscript($: EngineInterface, state: Transcript): Promise<void> {
@@ -136,13 +137,17 @@ async function refresh($: EngineInterface): Promise<void> {
 
 // The engine redraws agent rows only every 5 seconds, which makes the elapsed time jump.
 async function tick($: EngineInterface): Promise<void> {
-  seen.nowMs = await $.clock.now()
+  const nowMs = await $.clock.now()
+  seen.nowMs = nowMs
   const [facts, agents] = await Promise.all([read($, statusFacts), $.agent.list()])
-  const cache = facts === null ? '' : cacheSegment(facts, seen.nowMs)
-  const isCacheChanged = cache !== seen.cache
-  seen.cache = cache
-  const isAgentActive = agents.some(a => a.hasRow && (a.status === 'running' || a.status === 'waiting'))
-  if (isCacheChanged || isAgentActive) $.ui.invalidate('ui.render')
+  const cache = facts === null ? '' : cacheSegment(facts, nowMs)
+  const elapsed = agents
+    .filter(a => a.hasRow && (a.status === 'running' || a.status === 'waiting'))
+    .map(a => formatElapsed(a.startTime, nowMs))
+  const timers = [cache, ...elapsed].join()
+  if (timers === seen.timers) return
+  seen.timers = timers
+  $.ui.invalidate('ui.render')
 }
 
 export const register: Register = on => {

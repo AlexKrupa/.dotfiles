@@ -46,5 +46,5 @@ test('agent row draws the description, type, model, effort, context and elapsed 
     contextWindowSize: 200_000,
     startTime: nowMs - 75_000,
   } as AgentInfo
-  expect(plain(agentRow(agent, 'high', nowMs))).toBe('● Explore the code [Explore] · Sonnet 5.5 H · 25% · 1m 15s')
+  expect(plain(agentRow(agent, 'high', nowMs))).toBe('● Explore the code [Explore] · Sonnet 5.5 H · 25% · 1m')
 })

@@ -146,11 +146,11 @@ function statusDot(agent: AgentInfo): string {
   }
 }
 
-// Elapsed since the start: "Xm Ys" or "Ys"
-function formatElapsed(startMs: number, nowMs: number): string {
+// Seconds in the first minute, then whole minutes, so that long-running rows stay still.
+export function formatElapsed(startMs: number, nowMs: number): string {
   const seconds = Math.max(0, Math.floor((nowMs - startMs) / 1000))
   const minutes = Math.floor(seconds / 60)
-  return minutes > 0 ? `${minutes}m ${seconds % 60}s` : `${seconds}s`
+  return minutes > 0 ? `${minutes}m` : `${seconds}s`
 }
 
 // <dot> <description> [<type>] · <model> <effort> · <context> · <elapsed>
