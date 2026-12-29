@@ -1,2 +1,10 @@
 #!/bin/bash
+# The tray stops sudo with SIGKILL, which sudo cannot forward, so the root kanata keeps running and
+# holds the keyboard. A second kanata then aborts.
+sudo -n /usr/bin/pkill -x kanata
+for _ in $(seq 20); do
+    pgrep -x kanata > /dev/null || break
+    sleep 0.1
+done
+
 exec sudo /usr/local/kanata/kanata "$@"

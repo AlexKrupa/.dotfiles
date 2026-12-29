@@ -25,8 +25,9 @@ ln -sf "$SCRIPT_DIR/com.kanata-tray-macos.plist" "$HOME/Library/LaunchAgents/com
 
 # 4. Set up passwordless sudo for kanata. kanata needs root to open the socket of the Karabiner
 #    driver. The Homebrew prefix belongs to the user, so a sudoers rule for the Homebrew binary
-#    gives root to every process of the user. The rule allows only a root-owned copy, with the
-#    exact arguments of the kanata-tray.toml presets.
+#    gives root to every process of the user. The first rule allows only a root-owned copy, with
+#    the exact arguments of the kanata-tray.toml presets. The second rule lets kanata-sudo stop a
+#    leftover kanata.
 KANATA_BIN="$(command -v kanata || true)"
 if [ -z "$KANATA_BIN" ]; then
     echo "error: kanata not found on PATH. Install it first (e.g. brew install kanata)." >&2
@@ -41,7 +42,8 @@ sudo install -o root -g wheel -m 0755 "$(realpath "$KANATA_BIN")" "$KANATA_ROOT_
 # sudo skips files in sudoers.d that have a dot in the name, so the new file is inactive until the
 # check passes. Root writes it, so no user process can change it between the check and the move.
 SUDOERS_FILE="/etc/sudoers.d/kanata"
-SUDOERS_RULES="$USER ALL=(root) NOPASSWD: $KANATA_ROOT_BIN -c $SCRIPT_DIR/kanata.kbd --port 5829"
+SUDOERS_RULES="$USER ALL=(root) NOPASSWD: $KANATA_ROOT_BIN -c $SCRIPT_DIR/kanata.kbd --port 5829
+$USER ALL=(root) NOPASSWD: /usr/bin/pkill -x kanata"
 printf '%s\n' "$SUDOERS_RULES" | sudo tee "$SUDOERS_FILE.new" > /dev/null
 sudo chmod 0440 "$SUDOERS_FILE.new"
 sudo visudo -cqf "$SUDOERS_FILE.new"
