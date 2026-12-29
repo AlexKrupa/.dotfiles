@@ -18,12 +18,12 @@ Privacy & Security > Device Control and Data Access, then run `./install.sh` aga
 
 ## Click detection
 
-Two paths count the fingers of a click. `clickSource` in `main.swift` selects the path that decides.
+A click becomes a middle click when the trackpad has exactly 3 contacts at mouse down.
+`RawTouches.swift` reads the contacts from the private `MultitouchSupport` framework. It counts all
+contacts, also hovering or lifting fingers and palms.
 
-| Path             | Source                                                    | Counts                                                   |
-| ---------------- | --------------------------------------------------------- | -------------------------------------------------------- |
-| `.gesture`       | Gesture events                                            | Touches that macOS reports as touching                   |
-| `.raw` (default) | `RawTouches.swift`, private `MultitouchSupport` framework | All contacts, also hovering or lifting fingers and palms |
+Swipes and scroll blocking use the touches from macOS gesture events.
 
-The log `/tmp/local.input-tweaks.log` has the counts of both paths for each logged click.
-`paths=differ` marks a click where only one path counted 3 fingers.
+The log `/tmp/local.input-tweaks.log` has the contacts of each middle or right click, and of each
+left click that reached 3 contacts. `SUSPECT` marks a click that reached 3 contacts but did not
+become a middle click.

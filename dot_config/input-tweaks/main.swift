@@ -6,12 +6,6 @@ let browserBundleIdentifiers: Set<String> = [
     "com.microsoft.edgemac",
 ]
 let fingerCount = 3
-enum ClickSource {
-    case gesture
-    case raw
-}
-// Decides which finger count turns a click into a middle click. The log has both counts.
-let clickSource = ClickSource.raw
 // Fraction of the trackpad height
 let swipeDistance: CGFloat = 0.1
 // NSEventType.gesture and NSEventType.systemDefined have no CGEventType case
@@ -36,34 +30,16 @@ var momentumBlocked = false
 var middleButtonDown = false
 var eventTap: CFMachPort?
 
-// Debug log of clicks, to find 3 finger clicks that pass as right clicks
+// Debug log of clicks, to find 3 finger clicks that pass as left or right clicks
 struct Press {
     let button: String
     let downNanoseconds: UInt64
-    let touchCountAtDown: Int
-    let restingCountAtDown: Int
-    let gestureAgeMilliseconds: Double
     let contactsAtDown: [RawContact]
-    var maxTouchCount: Int
-    // Counts all touches, also the touches that the touching filter drops
-    var maxRawTouchCount: Int
-    var maxRestingCount: Int
-    var phases: Set<String> = []
-    var fingerCountDelayMilliseconds: Double?
     var durationMilliseconds: Double?
 }
 var press: Press?
-// Touches that arrive shortly after mouse up still go to the log of the press
+// Contacts that arrive shortly after mouse up still go to the log of the press
 let afterUpWindowSeconds = 0.3
-let touchPhaseNames: [(NSTouch.Phase, String)] = [
-    (.began, "began"),
-    (.moved, "moved"),
-    (.stationary, "stationary"),
-    (.ended, "ended"),
-    (.cancelled, "cancelled"),
-]
-var lastGestureNanoseconds: UInt64 = 0
-var restingCount = 0
 let logDateFormatter: DateFormatter = {
     let formatter = DateFormatter()
     formatter.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"
@@ -87,35 +63,16 @@ func format(_ milliseconds: Double) -> String {
 }
 
 func logPress(_ press: Press) {
-    let reachedFingerCount = press.maxTouchCount >= fingerCount
-    let pathsDiffer =
-        (press.touchCountAtDown == fingerCount) != (press.contactsAtDown.count == fingerCount)
-    guard press.button != "left" || reachedFingerCount || pathsDiffer else { return }
     let peakContacts = RawTouches.peakContacts
+    let reachedFingerCount = peakContacts.count >= fingerCount
+    guard press.button != "left" || reachedFingerCount else { return }
     let verdict = press.button != "middle" && reachedFingerCount ? "SUSPECT" : "ok"
-    let fingerCountDelay = press.fingerCountDelayMilliseconds.map(format) ?? "-"
     let duration = press.durationMilliseconds.map(format) ?? "-"
     log(
-        "\(press.button) \(verdict) touchesAtDown=\(press.touchCountAtDown)"
-            + " restingAtDown=\(press.restingCountAtDown)"
-            + " gestureAgeAtDown=\(format(press.gestureAgeMilliseconds))"
-            + " maxTouches=\(press.maxTouchCount) reached\(fingerCount)After=\(fingerCountDelay)"
-            + " duration=\(duration) maxRawTouches=\(press.maxRawTouchCount)"
-            + " maxResting=\(press.maxRestingCount) phases=\(press.phases.sorted().joined(separator: ","))"
-            + " paths=\(pathsDiffer ? "differ" : "agree")"
+        "\(press.button) \(verdict) duration=\(duration)"
             + " contactsAtDown=\(press.contactsAtDown.count)\(press.contactsAtDown)"
             + " maxContacts=\(peakContacts.count)\(peakContacts)"
     )
-}
-
-func phaseNames(_ touches: Set<NSTouch>) -> Set<String> {
-    var names: Set<String> = []
-    for touch in touches {
-        for (phase, name) in touchPhaseNames where touch.phase.contains(phase) {
-            names.insert(name)
-        }
-    }
-    return names
 }
 
 func flushPress() {
@@ -167,18 +124,6 @@ func handleGesture(_ event: CGEvent) {
     guard !allTouches.isEmpty else { return }
     let touches = allTouches.filter { !$0.phase.isDisjoint(with: .touching) }
     touchCount = touches.count
-    lastGestureNanoseconds = uptimeNanoseconds()
-    restingCount = touches.filter(\.isResting).count
-    if var current = press {
-        current.maxTouchCount = max(current.maxTouchCount, touchCount)
-        current.maxRawTouchCount = max(current.maxRawTouchCount, allTouches.count)
-        current.maxRestingCount = max(current.maxRestingCount, allTouches.filter(\.isResting).count)
-        current.phases.formUnion(phaseNames(allTouches))
-        if touchCount == fingerCount && current.fingerCountDelayMilliseconds == nil {
-            current.fingerCountDelayMilliseconds = millisecondsSince(current.downNanoseconds)
-        }
-        press = current
-    }
     if touches.isEmpty { swipeLocked = false }
     if touches.count == fingerCount && !swipeLocked {
         trackSwipe(averagePosition(touches))
@@ -200,31 +145,19 @@ func convertToMiddleButton(_ event: CGEvent, type: CGEventType) {
     event.setIntegerValueField(.mouseEventButtonNumber, value: Int64(CGMouseButton.center.rawValue))
 }
 
-func clickFingerCount() -> Int {
-    switch clickSource {
-    case .gesture: touchCount
-    case .raw: RawTouches.contacts.count
-    }
-}
-
 func handleMouse(_ type: CGEventType, _ event: CGEvent) {
     switch type {
     // macOS often reports a 3 finger click as a right click
     case .leftMouseDown, .rightMouseDown:
-        middleButtonDown = clickFingerCount() == fingerCount
+        let contacts = RawTouches.contacts
+        middleButtonDown = contacts.count == fingerCount
         if middleButtonDown { convertToMiddleButton(event, type: .otherMouseDown) }
         flushPress()
         RawTouches.resetPeak()
         press = Press(
             button: middleButtonDown ? "middle" : type == .rightMouseDown ? "right" : "left",
             downNanoseconds: uptimeNanoseconds(),
-            touchCountAtDown: touchCount,
-            restingCountAtDown: restingCount,
-            gestureAgeMilliseconds: millisecondsSince(lastGestureNanoseconds),
-            contactsAtDown: RawTouches.contacts,
-            maxTouchCount: touchCount,
-            maxRawTouchCount: touchCount,
-            maxRestingCount: restingCount
+            contactsAtDown: contacts
         )
     case .leftMouseDragged, .rightMouseDragged:
         if middleButtonDown { convertToMiddleButton(event, type: .otherMouseDragged) }
