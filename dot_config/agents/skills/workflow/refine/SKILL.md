@@ -35,8 +35,9 @@ interview.
    - Propose the full split once, with the parts and their order, as described in "Continue or
      split" in `~/.config/agents/skills/workflow/interview.md`.
 4. Show the summary: goal, approach, decisions, terms, the public APIs that the change adds or
-   changes, the tests (what they prove and at which level), what is out of scope, and the size. Ask
-   about the test level only if it is not obvious. Wait for confirmation.
+   changes, the tests (what they prove and at which level), how to try the result (see "Try it" in
+   the spec), what is out of scope, and the size. Ask about the test level only if it is not obvious.
+   Wait for confirmation.
 5. If the size is not trivial, save the spec to
    `<artifacts>/specs/YYYY-MM-DD-<optional-ticket-id>-<topic>-design.md`.
    `~/.config/agents/workflow/workflow.md` explains how to get `<artifacts>`. List the decisions
@@ -73,6 +74,11 @@ interview.
 <the behaviors to prove, and the level of each test: a public API by default, or an internal unit
 with complex logic, for example an algorithm>
 
+## Try it
+
+<how to try the result in the real program: the steps, the expected results, and the steps that only
+the user can do. If the tests are enough, say so and why.>
+
 ## Files
 
 <the areas or files that change>
@@ -92,6 +98,9 @@ the cases that need several parts>
   thing from it.
 - Use snippets for public APIs, data formats, and schemas. Do not write step-by-step implementation
   instructions.
+- "Try it" steps are for an agent: exact commands or actions, for example the flow to go through on
+  an emulator. Give the user only what an agent cannot do, for example a login or a check on a real
+  device. If a step starts test agents, use a scratch repo and say how many agents.
 - With child works, this is the shared spec. Leave the details of a part to the spec of its work.
 - Match the level of detail to the work: a few lines per section for a small change, subsections for
   a large one.

@@ -88,9 +88,9 @@ It delegates the implementation and the review to subagents, which start with a 
 reads their reports. The adapter-specific parts are in the adapter's `execution.md`.
 
 1. Save the spec. For a bounded size, use the spec template of the adapter's spec skill. If the
-   skill has no template for this size, write a short spec: goal, approach, files, tests. For a
-   problem, the diagnosis is the spec, with its own content: cause, fix, regression test. Do not ask
-   me to review it. Ask only about points we have not agreed on in the conversation.
+   skill has no template for this size, write a short spec: goal, approach, files, tests, how to try
+   the result. For a problem, the diagnosis is the spec, with its own content: cause, fix, regression
+   test, how to try the fix. Do not ask me to review it. Ask only about points we have not agreed on in the conversation.
 2. Architectural size: write the plan. Do not ask me to review the plan or choose an execution mode.
 3. Implement:
    - Group the plan's tasks into chains. A chain is a sequence of tasks that depend on each other. A
@@ -106,6 +106,9 @@ reads their reports. The adapter-specific parts are in the adapter's `execution.
    - If the plan has a `## Branches` section, finish the chains of one branch before you start the
      next. Create each branch with `git-spice branch create <name> --no-prompt`, unless it already
      exists.
+   - When all tasks are done, the main session does the steps of the `## Try it` section of the spec,
+     if there is one. If a step fails, fix the cause, commit the fix, and repeat the step. Do not
+     wait for the steps that only I can do: list them in the final reply.
 4. Review: when all tasks are done and the working tree is clean, start one subagent.
    - The subagent finds the skill that `kamaji config get phases.review` prints in the agent's
      skills folder, reads its `SKILL.md`, and follows it in auto mode. It has to read the file
@@ -121,7 +124,8 @@ reads their reports. The adapter-specific parts are in the adapter's `execution.
      subagent.
 5. End: do the phases that come after `review` for this kind (`kamaji config get kinds`). If the
    verdict is not "ready to push" because a finding needs my decision or the validation failed, ask
-   me and apply the fixes first.
+   me and apply the fixes first. If a review fix changed behavior that a "Try it" step covers, repeat
+   that step first.
    - `pr-draft`: run the skill that `kamaji config get phases.pr-draft` prints. If the plan has a
      `## Branches` section, run it once for each branch, bottom first. Check out each branch before
      you run it, and return to the top branch at the end. If the skill stops at its preflight check
@@ -131,7 +135,8 @@ reads their reports. The adapter-specific parts are in the adapter's `execution.
      the trunk, then push the trunk to `origin`, without asking. For stacked branches, use the top
      branch. If a fast-forward is not possible, first restack on the trunk and run the tests for the
      changed code. Do not push the work branch, do not write a PR draft, and never force push the
-     trunk. If the work was not reviewed, ask me before you merge.
+     trunk. If the work was not reviewed, or "Try it" has steps that only I can do, ask me before you
+     merge.
 6. Read the `Ruling:` lines in the open findings file. After step 5, delete the plan workspace from
    step 4 and nothing else.
 7. In the final reply, quote the `Ruling:` lines from step 6 and the lines from the `## Deviations`

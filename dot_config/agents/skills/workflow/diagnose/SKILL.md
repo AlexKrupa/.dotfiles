@@ -23,7 +23,8 @@ until they approve it.
    and what you need.
 5. Interview the user about any open decisions, for example the scope of the fix. Follow
    `~/.config/agents/skills/workflow/interview.md`. Often there are none.
-6. Show the summary: cause, evidence, confidence, fix, regression test, and size. Wait for approval.
+6. Show the summary: cause, evidence, confidence, fix, regression test, how to try the fix, and
+   size. Wait for approval.
 7. If the size is not trivial, save the diagnosis to
    `<artifacts>/specs/YYYY-MM-DD-<optional-ticket-id>-<topic>-design.md`. If the cause is outside
    the repo and no code changes, save it to
@@ -52,6 +53,11 @@ until they approve it.
 ## Regression test
 
 <the behavior that the test proves, or why no test is possible>
+
+## Try it
+
+<how to try the fix in the real program, as in the spec of `refine`. If the regression test is
+enough, say so and why.>
 ```
 
 Confidence is high only if you reproduced the problem and confirmed that changing the cause makes it
