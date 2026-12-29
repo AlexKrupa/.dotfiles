@@ -118,6 +118,30 @@ class LoginTest(unittest.TestCase):
         self.assertNotIn("--allow-api-key", problem)
 
 
+class OwnDaemonTest(unittest.TestCase):
+    def test_exit_stops_the_daemon_and_deletes_its_state(self):
+        script = """
+import os
+import subprocess
+from pathlib import Path
+import harness
+
+harness.use_own_daemon()
+state = Path(os.environ["XDG_STATE_HOME"])
+subprocess.run(["kamaji", "works"], capture_output=True, cwd=harness.KAMAJI)
+print(state)
+print((state / "kamaji" / "daemon.pid").read_text())
+"""
+        run = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True,
+                             cwd=Path(__file__).parent)
+
+        self.assertEqual(run.returncode, 0, run.stderr)
+        state, pid = run.stdout.split()
+        self.assertFalse(Path(state).exists())
+        with self.assertRaises(ProcessLookupError):
+            os.kill(int(pid), 0)
+
+
 class RunMainTest(unittest.TestCase):
     def test_run_main_deletes_repos_when_setup_exits(self):
         script = """

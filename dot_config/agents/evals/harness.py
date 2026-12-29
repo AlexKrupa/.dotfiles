@@ -28,6 +28,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -432,6 +433,29 @@ def login_problem(preflight_path):
         return (f"preflight `claude -p` failed with no API key ({detail}). If you are not logged "
                 f"in to Claude Code, log in, or pass --allow-api-key to use {', '.join(keys)}")
     return f"preflight `claude -p` failed ({detail}). See {preflight_path}"
+
+
+def use_own_daemon():
+    """Give the runs their own kamaji daemon state, so that no run joins the real daemon. At exit,
+    stop the eval daemon and delete its state."""
+    state = Path(tempfile.mkdtemp(prefix="kamaji-"))
+    os.environ["XDG_STATE_HOME"] = str(state)
+    # Also ends a daemon that a killed run.py leaves.
+    os.environ["KAMAJI_IDLE_SECONDS"] = "60"
+    atexit.register(delete_daemon_state, state)
+
+
+def delete_daemon_state(state):
+    pid_file = state / "kamaji" / "daemon.pid"
+    try:
+        os.kill(int(pid_file.read_text()), signal.SIGTERM)
+    except (OSError, ValueError):
+        pass
+    # The daemon deletes the file at its end. Before that, it can write new files.
+    deadline = time.monotonic() + 5
+    while pid_file.exists() and time.monotonic() < deadline:
+        time.sleep(0.1)
+    shutil.rmtree(state, ignore_errors=True)
 
 
 def run_main(doc, evals_dir, prefix, allowed_tools, add_dirs, setup, collect, load_run, run_check,

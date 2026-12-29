@@ -6,9 +6,7 @@ the works are in ~/.ai/<repo-slug>/, which is deleted after the run. The runs us
 ~/.claude/skills/refine.
 """
 import json
-import os
 import sys
-import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -33,9 +31,7 @@ def collect(ev, ctx, run_dir):
 
 
 if __name__ == "__main__":
-    # Own daemon state. The eval daemon exits after 60 idle seconds.
-    os.environ["XDG_STATE_HOME"] = tempfile.mkdtemp(prefix="kamaji-")
-    os.environ["KAMAJI_IDLE_SECONDS"] = "60"
+    harness.use_own_daemon()
     harness.run_main(__doc__, HERE, "rfn-", ALLOWED_TOOLS,
                      [HOME / ".claude", HOME / ".config" / "agents", HOME / ".ai"],
                      setup, collect, grade.load_run, grade.run_check)
