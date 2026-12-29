@@ -40,7 +40,7 @@ the argument.
     make. No spec. Run the review only if I approve it.
   - Bounded: a spec but no plan.
   - Architectural: a spec and a plan.
-- For a problem, the diagnosis is the spec: cause, fix, and regression test in one file.
+- For a problem, the diagnosis is the spec: cause, fix, regression test, and how to try the fix in one file.
 - `mine` work ends with the last phases of its kind: `pr` and `merge`, only `merge`, or with a
   report in `<artifacts>/reports/`. `theirs` work ends with feedback.
 - If a work ends with nothing to merge, for example a report, run `kamaji done "<result>"` after I
@@ -120,7 +120,7 @@ reads their reports. The adapter-specific parts are in the adapter's `execution.
      open findings file on the second. Give the subagent the open findings file.
    - If the plan has a `## Branches` section, check out the last branch first, and tell the subagent
      to use stack mode with the first branch as the bottom branch.
-   - Tell it to report the verdict and the review file path. Then, in a git repo, run
+   - Tell it to report the verdict, the review file path, and each fix that changed behavior. Then, in a git repo, run
      `kamaji artifact <review file>`, because the main session's hooks can miss files written by a
      subagent.
 5. End: do the phases that come after `review` for this kind (`kamaji config get kinds`). If the
