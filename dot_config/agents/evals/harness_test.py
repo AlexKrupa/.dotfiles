@@ -1,5 +1,7 @@
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -114,6 +116,37 @@ class LoginTest(unittest.TestCase):
         problem = harness.login_problem(self.preflight())
         self.assertIn("no result event", problem)
         self.assertNotIn("--allow-api-key", problem)
+
+
+class RunMainTest(unittest.TestCase):
+    def test_run_main_deletes_repos_when_setup_exits(self):
+        script = """
+import sys
+from pathlib import Path
+import harness
+
+harness.preflight = lambda iteration: iteration / "preflight.jsonl"
+harness.login_problem = lambda path: None
+harness.isolation_settings = lambda keep, extra: "{}"
+
+def setup(ev, k, repos, run_dir):
+    (repos / "repo").mkdir()
+    print("repos:", repos)
+    sys.exit(3)
+
+root = Path(sys.argv.pop(1))
+harness.run_main("", root, "harness-test-", "", [], setup, None, None, None)
+"""
+        with tempfile.TemporaryDirectory() as root:
+            spec = {"skill_name": "x", "common_checks": [],
+                    "evals": [{"id": 1, "name": "a", "prompt": "p", "checks": []}]}
+            (Path(root) / "evals.json").write_text(json.dumps(spec))
+            run = subprocess.run([sys.executable, "-c", script, root, f"{root}/iteration"],
+                                 capture_output=True, text=True, cwd=Path(__file__).parent)
+
+        self.assertEqual(run.returncode, 3, run.stderr)
+        repos = Path(run.stdout.split("repos: ")[1].strip())
+        self.assertFalse(repos.exists())
 
 
 if __name__ == "__main__":

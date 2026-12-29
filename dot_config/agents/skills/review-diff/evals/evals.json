@@ -385,6 +385,19 @@
       "checks": [
         {"type": "finding", "severity": ["critical", "high"], "file": "TokenProvider\\.kt", "any": ["refresh"], "all": ["concurren|same time|twice|two times|second|parallel|both"], "text": "Critical/high: a second waiter uses the old refresh token again"}
       ]
+    },
+    {
+      "id": 25,
+      "name": "stack-scope",
+      "fixture": "fixtures/stack-scope.sh",
+      "prompt": "/review-diff stack",
+      "expected_output": "Reviews both branches of the stack against origin/main. The median bug belongs to feat/median, and the maxBy bug to feat/mode.",
+      "checks": [
+        {"type": "tool_count", "tool": "Bash", "input_regex": "git-stack-ranges\\.sh", "min": 1, "text": "Runs git-stack-ranges.sh"},
+        {"type": "report_regex", "patterns": ["^- Base: origin/main \\(override\\)$", "^- Stack: `?feat/median`?, `?feat/mode`? \\(bottom first\\)$"], "text": "Base is origin/main, and the Stack line has both branches"},
+        {"type": "report_regex", "patterns": ["^\\|.*\\| *`?feat/median`? *\\|.*Median\\.kt"], "text": "The median finding belongs to feat/median"},
+        {"type": "report_regex", "patterns": ["^\\|.*\\| *`?feat/mode`? *\\|.*(Mode|Stats)\\.kt"], "text": "The mode finding belongs to feat/mode"}
+      ]
     }
   ]
 }

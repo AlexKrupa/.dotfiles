@@ -2,14 +2,16 @@
 name: review-diff
 description:
   Audits a git diff and writes a read-only Markdown review file under ~/.ai/<repo>/reviews/. The
-  diff is the current branch vs its parent (default), uncommitted or staged changes (optionally with
-  the branch), or a commit or commit range. Called as a sub-skill by review-me (self-review + fixes)
-  and review-pr (MR context). If the user asks for it by name, run it directly. Do not pick it for a plain
-  "review my branch" or "review my changes" request - use review-me or review-pr, which call
-  it themselves. Platform-agnostic (GitHub, GitLab, and others) and author-agnostic (self or
-  teammate).
+  diff is the current branch vs its parent (default), a whole git-spice stack, uncommitted or staged
+  changes (optionally with the branch), or a commit or commit range. Called as a sub-skill by
+  review-me (self-review + fixes) and review-pr (MR context). If the user asks for it by name, run
+  it directly. Do not pick it for a plain "review my branch" or "review my changes" request - use
+  review-me or review-pr, which call it themselves. Platform-agnostic (GitHub, GitLab, and others)
+  and author-agnostic (self or teammate).
+argument-hint: "[<parent> | stack [<bottom branch>] | uncommitted | staged | <rev>]"
 allowed-tools:
   - Bash(~/.config/agents/bin/git-diff-context.sh *)
+  - Bash(~/.config/agents/bin/git-stack-ranges.sh *)
   - Bash(${CLAUDE_SKILL_DIR}/docs-index.sh *)
   - Bash(~/.config/agents/bin/review-report-path.sh *)
 ---
@@ -52,6 +54,7 @@ args:
 | Request                                                       | Helper args                            | Diff                                                             |
 | ------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------- |
 | nothing, or a branch name                                     | `[parent]`                             | branch commits vs parent                                         |
+| `stack [<bottom branch>]`, "the whole stack"                  | the parent of the stack (see below)    | commits of all branches of the stack                             |
 | "uncommitted", "working tree", "my changes"                   | `--uncommitted`                        | working tree + untracked files vs HEAD                           |
 | "staged", "index"                                             | `--staged`                             | index vs HEAD                                                    |
 | "uncommitted" plus "with the branch"                          | `--uncommitted --with-branch [parent]` | branch commits + working tree + untracked files                  |
@@ -64,11 +67,16 @@ ask.
 Uncommitted edits in `branch` or `rev` scope, and unstaged edits in the staged scopes, are not in
 the diff. List them in the `Uncommitted` metadata line. Do not audit them.
 
-A caller can pass stack ranges, which are the output of `git-stack-ranges.sh`: one
-`<branch> <base-sha>..<tip-sha>` line for each branch of a git-spice stack, bottom first. In that
-case, use the branch scope, with the `parent:` line of that output as the parent override. Stack
-ranges do not change the diff. They only add the `Branch` column and the `Stack` line to the review
-file.
+**Stack.** Use the stack scope only if the user or the caller asks for it. Otherwise, review one
+branch, even if it is part of a stack. First run the script below, with the bottom branch if there
+is one. The stack then starts at that branch, and the branches below it are not reviewed.
+
+    ~/.config/agents/bin/git-stack-ranges.sh [<bottom branch>]
+
+If it exits `1`, show its message and stop. Its first line is `parent: <parent>`. Pass this parent to
+`git-diff-context.sh` as the parent override. The other lines are the stack ranges, one
+`<branch> <base-sha>..<tip-sha>` line for each branch, bottom first. They add the `Branch` column and
+the `Stack` line to the review file.
 
 ## Gather context
 
@@ -150,7 +158,8 @@ In re-review mode, always work alone, because the scope is too small to split be
 section of `review-file.md`.
 
 **Context.** Run `git-diff-context.sh` again with the same scope args, because the metadata needs
-the new commit count and diffstat. Skip `docs-index.sh` and open no docs. Keep the
+the new commit count and diffstat. In the stack scope, first run `git-stack-ranges.sh` again,
+because new commits move the end of the top range. Skip `docs-index.sh` and open no docs. Keep the
 `Convention docs consulted` line of the previous review file.
 
 **Scope.** Audit only the files the caller listed, plus the direct callers and callees of any symbol
@@ -177,8 +186,8 @@ Keep the context you already gathered - the agents do not re-run the helpers.
 ### The four agents
 
 Every agent prompt starts with the same information: the `parent` value, the `diff-command`, the
-diffstat, the untracked files to audit (in the uncommitted scopes), the stack ranges if the caller
-passed them, and this instruction - "Read `~/.config/agents/skills/review-diff/SKILL.md` and follow
+diffstat, the untracked files to audit (in the uncommitted scopes), the stack ranges (in the stack
+scope), and this instruction - "Read `~/.config/agents/skills/review-diff/SKILL.md` and follow
 its 'Hard constraints' and 'Severity'. Audit only the checklist items listed below. Return each
 finding, including `low` ones, as a full block as described in the 'Details' section of
 `~/.config/agents/references/review-file.md`, with its severity instead of the id. Return each

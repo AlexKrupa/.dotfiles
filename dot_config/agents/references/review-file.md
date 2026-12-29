@@ -122,7 +122,7 @@ instead of the table.
 - **Finding**: a title of at most 10 words.
 - **Where**: the full path and the line.
 
-With stack ranges, add a `Branch` column before `Where`. A finding belongs to the branch whose range
+In the stack scope, add a `Branch` column before `Where`. A finding belongs to the branch whose range
 contains the commit that `git blame` shows for its lines. A finding about missing code belongs to
 the branch of its plan task, or to the top branch if there is none.
 
@@ -212,7 +212,7 @@ The same lines as in the example, in that order. The author and the date are in 
 - `Uncommitted`: `no`, or `yes - <file>, <file>`.
 - `Convention docs consulted`: the paths, or `none found`.
 - `Spec`: the path, or `none, no drift check`.
-- `Stack`: only with stack ranges, after `Spec`: `<branch>, <branch> (bottom first)`.
+- `Stack`: only in the stack scope, after `Spec`: `<branch>, <branch> (bottom first)`.
 - `Round <n>`: the reviewed commit and what changed in that round. For the first review, write the
   number of findings.
 

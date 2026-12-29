@@ -4,12 +4,12 @@
 Usage: grade.py <iteration-dir>
 
 Reads each <iteration-dir>/eval-<name>/<config>/run-<k>/ and writes grading.json there. A run dir
-has: outputs/tickets/*.md (the ticket files), outputs/final_reply.md, transcript.jsonl,
-repo-diff.txt, and ctx.json. `repo_*` checks run `cmd` in the fixture repo and match its output.
+has: outputs/tickets/*.md (the ticket files), outputs/repo-commands.json, outputs/final_reply.md,
+transcript.jsonl, and repo-diff.txt. `repo_*` checks match the output of `cmd` in the fixture repo,
+which run.py saves in repo-commands.json. After a change of a `cmd`, run the eval again.
 """
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -25,8 +25,7 @@ def run_check(check, run):
     t = check["type"]
     tickets = run["tickets"]
     if t in ("repo_regex", "repo_not_regex"):
-        p = subprocess.run(check["cmd"], shell=True, cwd=run["repo"], capture_output=True, text=True)
-        return regex(check, p.stdout + p.stderr, t == "repo_regex")
+        return regex(check, run["commands"][check["cmd"]], t == "repo_regex")
     if t == "ticket_count":
         return len(tickets) == check["equals"], f"{len(tickets)} file(s): {[p.name for p in tickets]}"
     if not tickets:
@@ -45,10 +44,11 @@ def regex(check, text, positive):
 
 
 def load_run(run_dir):
+    commands = run_dir / "outputs" / "repo-commands.json"
     return {
         **harness.load_common(run_dir),
         "tickets": sorted((run_dir / "outputs" / "tickets").glob("*.md")),
-        "repo": json.loads((run_dir / "ctx.json").read_text())["repo"],
+        "commands": json.loads(commands.read_text()) if commands.exists() else {},
     }
 
 

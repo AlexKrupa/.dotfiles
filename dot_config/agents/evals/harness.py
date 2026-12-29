@@ -22,6 +22,7 @@ the common checks that test a skill step, not the result. Use a separate iterati
 baseline, then compare it with a skill iteration.
 """
 import argparse
+import atexit
 import hashlib
 import json
 import os
@@ -443,6 +444,7 @@ def run_main(doc, evals_dir, prefix, allowed_tools, add_dirs, setup, collect, lo
 
     `setup(ev, k, repos, run_dir)` builds the fixture and returns a dict with `repo` (the
     cwd for claude) and `prompt`. `collect(ev, ctx, run_dir)` saves the skill-specific outputs.
+    The repos are deleted at exit, so it must save all that a later grading needs.
     See `grade_run` for `load_run` and `run_check`. `extra_settings` goes into the --settings
     JSON. `condition_args(ev, ctx)` returns extra `claude` flags for a run. `config` is the name of
     the config dir between the eval dir and the run dirs.
@@ -499,6 +501,7 @@ def run_main(doc, evals_dir, prefix, allowed_tools, add_dirs, setup, collect, lo
     settings = isolation_settings(keep, extra_settings)
 
     repos = Path(tempfile.mkdtemp(prefix=prefix))
+    atexit.register(shutil.rmtree, repos, ignore_errors=True)
     jobs = []
     done = 0
     for ev in selected:

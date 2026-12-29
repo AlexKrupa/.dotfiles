@@ -10,7 +10,6 @@ disable-model-invocation: true
 allowed-tools:
   - Bash(~/.config/agents/bin/git-squash-fixups.sh *)
   - Bash(~/.config/agents/bin/git-absorb-fixes.sh *)
-  - Bash(~/.config/agents/bin/git-stack-ranges.sh *)
 ---
 
 # review-me
@@ -34,12 +33,9 @@ Stack mode reviews a whole git-spice stack in one audit, and moves each fix into
 added the code. It is on when the caller asks for it, or when the skill arguments have `stack`.
 Otherwise, the scope is one branch, even if that branch is part of a stack.
 
-- Step 0 also runs `~/.config/agents/bin/git-stack-ranges.sh`. If the caller specified a bottom
-  branch, pass it as the argument. The stack then starts at that branch, and the branches below it
-  are not reviewed. If the script exits `1`, stop and show its message.
-- In all steps, `<parent>` is the value of the script's `parent:` line.
-- In step 1, pass this parent to `review-diff` as the parent override, and the script's output as
-  the stack ranges.
+- In steps 1 and 8, pass `stack` to `review-diff`, with the bottom branch if the caller specified
+  one. `review-diff` finds the branches and the parent of the stack. If it stops because there is no
+  stack to review, stop too and show its message.
 - In step 6, commit each `needs-message` file. Note the new SHA and the last commit of the branch
   that the finding belongs to (the `Branch` column).
 - In step 7, pass `parent <parent>` to `deslop`.
@@ -149,7 +145,7 @@ can undo the rewrite with the backup ref. For the final reply, write the squash 
    changed paths and tell the user to stash or commit, then try again. Do not stash. The user's
    changes must stay separate from the ones this skill makes.
 1. Use `review-diff` with the spec and plan paths and the open findings path (see "Spec and plan").
-   In stack mode, also give it the parent override and the stack ranges. Read the review file.
+   In stack mode, also pass `stack` (see "Stack mode"). Read the review file.
 2. Sort the open findings and the existing problems into two groups: apply without asking, and ask
    first. Leave out existing problems that are fixed or that the user declined in an earlier pass.
    Add a `**Decide:**` line to every ask-first finding that does not have one. A `low` finding with

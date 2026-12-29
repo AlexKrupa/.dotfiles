@@ -10,8 +10,9 @@ the transcript with fixed checks.
   unless it sets `"common": false` or lists ids in `common_skip`.
 - `fixtures/*.sh` - one repo builder per eval. The header comment lists what the eval tests.
 - `run.py` - builds the repos, runs `claude -p`, copies the ticket from `~/.ai/<repo-slug>/tickets/`
-  to `outputs/tickets/`, deletes `~/.ai/<repo-slug>/`, and grades.
-- `grade.py` - ticket check types, and `repo_*` checks that run a command in the fixture repo.
+  to `outputs/tickets/`, saves the output of the `repo_*` commands, deletes `~/.ai/<repo-slug>/`, and
+  grades.
+- `grade.py` - ticket check types, and `repo_*` checks of the saved command outputs.
   Writes `grading.json` for skill-creator's viewer.
 
 The shared harness, `compare.py`, and the fixture helpers are in `~/.config/agents/evals/`.
