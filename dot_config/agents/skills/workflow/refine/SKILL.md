@@ -35,9 +35,9 @@ interview.
    - Propose the full split once, with the parts and their order, as described in "Continue or
      split" in `~/.config/agents/skills/workflow/interview.md`.
 4. Show the summary: goal, approach, decisions, terms, the public APIs that the change adds or
-   changes, the tests (what they prove and at which level), how to try the result (see "Try it" in
-   the spec), what is out of scope, and the size. Ask about the test level only if it is not obvious.
-   Wait for confirmation.
+   changes, the tests (what they prove and at which level), how to try the result (see "Try it"
+   under "Spec"), what is out of scope, and the size. Ask about the test level only if it is not
+   obvious. Wait for confirmation.
 5. If the size is not trivial, save the spec to
    `<artifacts>/specs/YYYY-MM-DD-<optional-ticket-id>-<topic>-design.md`.
    `~/.config/agents/workflow/workflow.md` explains how to get `<artifacts>`. List the decisions

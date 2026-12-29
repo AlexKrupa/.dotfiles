@@ -107,8 +107,9 @@ reads their reports. The adapter-specific parts are in the adapter's `execution.
      next. Create each branch with `git-spice branch create <name> --no-prompt`, unless it already
      exists.
    - When all tasks are done, the main session does the steps of the `## Try it` section of the spec,
-     if there is one. If a step fails, fix the cause, commit the fix, and repeat the step. Do not
-     wait for the steps that only I can do: list them in the final reply.
+     if there is one. If a step fails, fix the cause, commit the fix, and repeat the step. If you
+     cannot run a step, treat it as a step that only I can do. Do not wait for those steps: list them
+     in the final reply.
 4. Review: when all tasks are done and the working tree is clean, start one subagent.
    - The subagent finds the skill that `kamaji config get phases.review` prints in the agent's
      skills folder, reads its `SKILL.md`, and follows it in auto mode. It has to read the file
@@ -124,8 +125,8 @@ reads their reports. The adapter-specific parts are in the adapter's `execution.
      subagent.
 5. End: do the phases that come after `review` for this kind (`kamaji config get kinds`). If the
    verdict is not "ready to push" because a finding needs my decision or the validation failed, ask
-   me and apply the fixes first. If a review fix changed behavior that a "Try it" step covers, repeat
-   that step first.
+   me and apply the fixes first. If a review fix changed behavior that a "Try it" step covers, first
+   repeat that step as described in step 3.
    - `pr-draft`: run the skill that `kamaji config get phases.pr-draft` prints. If the plan has a
      `## Branches` section, run it once for each branch, bottom first. Check out each branch before
      you run it, and return to the top branch at the end. If the skill stops at its preflight check

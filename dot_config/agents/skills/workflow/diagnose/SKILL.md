@@ -56,8 +56,9 @@ until they approve it.
 
 ## Try it
 
-<how to try the fix in the real program, as in the spec of `refine`. If the regression test is
-enough, say so and why.>
+<how to try the fix in the real program: the steps, the expected results, and the steps that only the
+user can do. Follow the rule for "Try it" steps in `~/.config/agents/skills/workflow/refine/SKILL.md`.
+If the regression test is enough, say so and why.>
 ```
 
 Confidence is high only if you reproduced the problem and confirmed that changing the cause makes it
