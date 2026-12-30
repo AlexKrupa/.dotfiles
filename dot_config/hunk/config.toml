@@ -1,5 +1,7 @@
 theme = "dracula"
-mode = "split"
+transparent_background = true
+mode = "auto"
+color_moved = true
 agent_notes = true
 wrap_lines = false
 scroll_off = 5
