@@ -100,6 +100,9 @@ case $set_name in
       implement-spec \
       tdd \
       codebase-design
+
+    # https://github.com/modem-dev/hunk
+    install modem-dev/hunk hunk-review
     ;;
   android)
     git_dir=$(git rev-parse --path-format=absolute --git-dir 2>/dev/null) || {
