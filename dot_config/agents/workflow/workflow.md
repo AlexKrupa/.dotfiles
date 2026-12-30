@@ -34,6 +34,10 @@ the argument.
   `/fix-flaky-test`, does not replace the workflow. Run `classify` and read `rules.md` first. Then
   follow the skill's steps within the phases: the entry phase, the spec or diagnosis, and what comes
   after.
+- Overlap: in `mine` work, run `kamaji works` at the start of the entry phase, and again right after
+  you save the spec, diagnosis, or report. If another work sounds related, read its files, the second
+  time only new or changed ones. If the two overlap in behavior, code, or a decision, for example
+  both add the same class, tell the user, and tell the other work with `kamaji message <id>`.
 - Each kind has one entry phase, which ends with a decision on the size.
 - Sizes:
   - Trivial: the change is obvious before you start, and there is no cause to find or decision to

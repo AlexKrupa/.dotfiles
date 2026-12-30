@@ -18,8 +18,8 @@ interview.
 1. Read the code, docs, and earlier specs that the idea touches.
    - If the summary of a split names a shared spec, read it first. Its decisions are settled: do not
      ask the user about them again.
-   - Run `kamaji works`. If another work sounds related, read its files. Tell the user about an
-     overlap in behavior or code, for example two works that add the same class.
+   - Check for overlap with other works, as described under "Overlap" in
+     `~/.config/agents/workflow/workflow.md`.
 2. Interview the user as described in `~/.config/agents/skills/workflow/interview.md`. If the
    request does not state its purpose, ask about that first.
 3. If the work is large, suggest how to divide it. The user decides.
