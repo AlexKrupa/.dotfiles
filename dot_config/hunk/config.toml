@@ -1,0 +1,9 @@
+theme = "dracula"
+mode = "split"
+agent_notes = true
+wrap_lines = false
+scroll_off = 5
+prompt_save_view_preferences = false
+
+[keybindings]
+"hunk.app.openInBrowser" = "o"
