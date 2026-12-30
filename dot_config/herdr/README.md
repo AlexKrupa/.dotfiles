@@ -49,25 +49,41 @@ deletes the folder and closes the workspace. `bin/tests/remove-worktree-test.sh`
 instead of copying it.
 
 Type `'` and then a pluck hint to review a file in tuicr. `bin/pluck-open` opens it next to the
-source pane with `tuicr.sh file`, and `ctrl+alt+a` sends the comments to the agent in that pane. The
+source pane with `tuicr.sh file`, and `ctrl+alt+q` sends the comments to the agent in that pane. The
 `path-line` pattern hints `src/Foo.kt:12`, so tuicr opens at line 12. A lowercase hint copies the
 line number too. `bin/tests/pluck-open-test.sh` tests the review.
 
+`~/.config/agents/bin/hunk.sh` opens Hunk (https://hunk.dev) in a zoomed full-height pane on the
+right edge of the tab of an agent pane. `alt+a` reviews the branch against its stack parent, and
+`alt+shift+a` reviews the whole stack below the branch against the trunk. Both include uncommitted
+changes. On a branch with no parent, they show only the uncommitted changes. Hunk shows new commits
+and edits by itself, and `hunk.sh` moves the start of the diff after a restack. With an open Hunk
+pane, the keys zoom it and change its mode.
+
+`ctrl+alt+a` sends the comments that are new or changed since the last send to the agent, and
+unzooms the Hunk pane. The agent replies in the same threads with `hunk session comment add`. The
+comments stay in Hunk until it closes. The extension `~/.config/hunk/extensions/save-comments.ts`
+writes all threads to `~/.local/state/hunk-comments/`, one Markdown file for each review.
+
+In Hunk, `o` opens the review in the browser, and `F6` turns on the Vim keys of
+`~/.config/hunk/extensions/vim-navigation/`, a copy of the example in the Hunk repo.
+`~/.config/agents/bin/hunk.test.sh` tests `hunk.sh`.
+
 `~/.config/agents/bin/tuicr.sh` opens tuicr (https://tuicr.dev) in a zoomed full-height pane on the
 right edge of the tab of an agent pane and sends its comments to that agent while tuicr stays open.
-`ctrl+alt+a` sends the comments, clears them in tuicr, and unzooms the tuicr pane. It finds the
-stack parent with `~/.config/agents/bin/git-diff-context.sh`. `alt+shift+a` reviews the whole stack
+`ctrl+alt+q` sends the comments, clears them in tuicr, and unzooms the tuicr pane. It finds the
+stack parent with `~/.config/agents/bin/git-diff-context.sh`. `alt+shift+q` reviews the whole stack
 below the branch against the trunk, for example `origin/main`. After new commits or an amend, press
-`alt+a` or `alt+shift+a` again in the tuicr pane or its agent pane to refresh it. The refresh types
+`alt+q` or `alt+shift+q` again in the tuicr pane or its agent pane to refresh it. The refresh types
 `:e` in tuicr, so tuicr keeps the file and the cursor. If the key changes the mode of the pane, or
 the stack parent changed, the refresh restarts tuicr. The refresh does not send comments. The new
 tuicr does not show the unsent comments, so the restart copies them to the clipboard and shows a
-notification. `ctrl+shift+a` reviews the MR of the branch.
+notification. `ctrl+shift+q` reviews the MR of the branch.
 
 ## Setup
 
 ```bash
-brew install herdr jq fish fd neovim sesh television go bash yazi lazygit tuicr
+brew install herdr jq fish fd neovim sesh television go bash yazi lazygit tuicr hunk
 ~/.config/herdr/setup.sh
 ```
 

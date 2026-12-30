@@ -45,6 +45,7 @@ brew "grc" # command output colorizer
 # brew "gum" # easy CLI tools
 brew "herdr" # multiplexer with agents
 brew "htop" # system monitor
+brew "hunk" # TUI code review with agent replies
 brew "imagemagick" # image converter / compressor
 brew "jless" # JSON viewer
 brew 'jq' # grep for JSON
