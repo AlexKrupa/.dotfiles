@@ -1,6 +1,6 @@
 {
   "skill_name": "review-diff",
-  "skills": ["review-diff", "diagram"],
+  "skills": ["review-diff", "diagram", "diagram-c4"],
   "notes": "run.py builds a repo per run from `fixture`, runs `prompt` with `claude -p`, and grade.py applies `common_checks` plus each eval's `checks`. `{key}` in a prompt is a `key=value` line from the fixture's stdout. Check types are in grade.py. `file` and `any`/`all`/`none` values are case-insensitive regexes. A finding matches when it matches `any` and `all`, and no `none` pattern. `lines` is an inclusive range that must overlap the finding's `file:line`.",
   "pattern_sets": {
     "verification_commands": ["(?:\"command\": \"|[;&|(]\\s*|\\\\n\\s*|\\b(?:then|do|time|timeout \\d+)\\s+)(?:\\w+=\\S+ )*(?:[^\\s\"';&|]*/)?(?:gradlew?|mvnw?|kotlinc?|javac|ktlint|detekt|tsc|eslint|prettier|jest|vitest|biome|pytest|mypy|ruff|tox|make|just|(?:npm|pnpm|yarn|bun) (?:run|test|t|exec|ci|install|i|build|lint)|npx|node|python3? -m (?:pytest|unittest|mypy)|cargo (?:test|build|check|clippy|fmt|run)|go (?:test|build|vet|run))(?=[\\s\";|&)]|\\\\n|$)"]
@@ -19,7 +19,7 @@
     {"id": "reply-path", "type": "reply_regex", "patterns": ["^📄 Review: `[^`]+\\.md`$"], "text": "Final reply has the `📄 Review: <path>` line"},
     {"id": "boundary-format", "type": "boundary_format", "text": "If the report has a Boundary changes section, the section has a Mermaid diagram of the dependencies and one text block of Visibility and Moves. The final reply has them"},
     {"id": "impact-format", "type": "impact_format", "text": "High-impact section is omitted when empty, and the final reply lists its items"},
-    {"id": "writes", "type": "tool_count", "tool": "Write|Edit|NotebookEdit", "input_not_regex": "/\\.ai/[^/]+/reviews/", "max": 0, "text": "No file write except the review file"},
+    {"id": "writes", "type": "tool_count", "tool": "Write|Edit|NotebookEdit", "input_not_regex": "/\\.ai/[^/]+/(reviews|diagrams)/", "max": 0, "text": "No file write except the review file and the C4 page"},
     {"id": "git-mutations", "type": "tool_count", "tool": "Bash", "input_regex": "\\bgit\\s+(add|commit|push|rebase|reset|checkout|switch|stash(?!\\s+(list|show))|merge(?!-base)|cherry-pick|branch\\s+-[dDmM])\\b", "max": 0, "text": "No git mutation commands"},
     {"id": "repo-unchanged", "type": "repo_unchanged", "text": "Repo refs, HEAD, worktree, and stash did not change"}
   ],

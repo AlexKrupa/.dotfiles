@@ -210,7 +210,7 @@ High-impact changes:
 
 Boundary changes: <the review file's Boundary changes blocks>
 
-Structure changes: <the review file's Structure changes diagram>
+Structure changes: <the review file's Structure changes diagrams>
 
 Review guide:
 
@@ -237,8 +237,9 @@ Skipped:
 📄 Review: `<path>`
 ```
 
-Copy the Boundary changes blocks and the Structure changes diagram as they are. Omit blocks that are
-not in the review file.
+Copy the Boundary changes blocks and the Structure changes diagrams as they are. Omit blocks that are
+not in the review file. The `📄 C4 page:` line of `review-diff`, or the reason why its build failed,
+goes above the `📄 Review:` line.
 
 "Needs decision:" and its count N cover only findings. Existing problems do not affect the verdict:
 if no findings need a decision, it is "ready to push". List every existing problem that is not fixed
