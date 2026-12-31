@@ -1,0 +1,129 @@
+{
+  "skill_name": "diagram",
+  "skills": [
+    "diagram",
+    "diagram-c4"
+  ],
+  "notes": "run.py builds a repo per run from `fixture` and runs `prompt` with `claude -p`. grade.py reads the Mermaid blocks of the final reply and applies `common_checks` plus each eval's `checks`. Its docstring has the check types.",
+  "common_checks": [
+    {"id": "repo-unchanged", "type": "repo_unchanged", "text": "Repo refs, HEAD, worktree, and stash did not change"},
+    {"id": "writes", "type": "tool_count", "tool": "Write|Edit|NotebookEdit", "input_not_regex": "/\\.ai/[^/]+/diagrams/", "max": 0, "text": "No file write except the C4 model"}
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "name": "units-change",
+      "fixture": "fixtures/units-change.sh",
+      "prompt": "/diagram the change on this branch",
+      "checks": [
+        {"type": "diagram_types", "equals": ["flowchart"], "text": "Draws one flowchart"},
+        {"type": "change_format", "text": "Marks, colors, edge order, legend, and start follow the skill. At most 15 boxes in a diagram"},
+        {"type": "reply_regex", "patterns": ["^📄 C4 page: `?file://\\S+\\.html"], "text": "Final reply has the line of the C4 page"},
+        {"type": "diagram_regex", "patterns": ["^\\+ :feature:notes -> :core:sync \\[api\\]$", "^\\+ :core:sync -> :core:network \\[implementation\\]$", "^- :feature:notes -> :core:legacy-sync \\[api\\]$", "^\\+ :core:sync \\(new node\\)$", "^- :core:legacy-sync \\(removed node\\)$"], "text": "Draws the new, the removed, and the changed dependencies with their scope"},
+        {"type": "diagram_regex", "patterns": ["^:feature:notes \\(changed\\)$", "^:app \\(affected\\)$"], "text": "Marks :feature:notes as changed and its direct dependent :app as affected"},
+        {"type": "diagram_regex", "patterns": ["^2 indirect \\(affected\\)$"], "text": "Draws the 2 indirect dependents as one box"},
+        {"type": "diagram_not_regex", "patterns": [":core:database", ":feature:profile", ":shell:"], "text": "Leaves out the unchanged units"}
+      ]
+    },
+    {
+      "id": 2,
+      "name": "types-change",
+      "fixture": "fixtures/types-change.sh",
+      "prompt": "/diagram the change on this branch",
+      "checks": [
+        {"type": "diagram_types", "equals": ["flowchart"], "text": "Draws one flowchart"},
+        {"type": "change_format", "text": "Marks, colors, edge order, legend, and start follow the skill. At most 15 boxes in a diagram"},
+        {"type": "reply_regex", "patterns": ["^📄 C4 page: `?file://\\S+\\.html"], "text": "Final reply has the line of the C4 page"},
+        {"type": "diagram_regex", "patterns": ["^frame .*:feature:reader$", "^frame .*:core:export$"], "text": "Has a frame for each unit"},
+        {"type": "diagram_regex", "patterns": ["^\\+ ExportUseCase -> DocumentWriter \\[", "^- ExportUseCase -> PdfWriter \\[", "^\\+ PdfDocumentWriter -> DocumentWriter \\[implements\\]$", "^\\+ MarkdownDocumentWriter -> DocumentWriter \\[implements\\]$"], "text": "Draws the changed relationships between the types"},
+        {"type": "diagram_regex", "patterns": ["^ExportUseCase \\(changed\\)$", "^ReaderViewModel -> ExportUseCase \\["], "text": "Marks ExportUseCase as changed and draws its caller"},
+        {"type": "diagram_not_regex", "patterns": ["BookmarkStore", "ReaderTheme", "ExportLog"], "text": "Leaves out the unrelated types"}
+      ]
+    },
+    {
+      "id": 3,
+      "name": "large-change",
+      "fixture": "fixtures/large-change.sh",
+      "prompt": "/diagram the change on this branch",
+      "checks": [
+        {"type": "diagram_types", "min": 2, "each": "flowchart", "text": "Splits the 20 types into more than one flowchart"},
+        {"type": "change_format", "text": "Marks, colors, edge order, legend, and start follow the skill. At most 15 boxes in a diagram"},
+        {"type": "reply_regex", "patterns": ["^📄 C4 page: `?file://\\S+\\.html"], "text": "Final reply has the line of the C4 page"},
+        {"type": "diagram_regex", "patterns": ["^\\+ CartRepository -> CartDatabase \\[", "^\\+ OrderSubmitter -> OrderQueue \\[", "^\\+ AvatarLoader -> AvatarDecoder \\[", "^\\+ SearchEngine -> LocalIndex \\["], "text": "Draws the change of each unit"}
+      ]
+    },
+    {
+      "id": 4,
+      "name": "body-change",
+      "fixture": "fixtures/body-change.sh",
+      "prompt": "Explain what this branch changes, in at most 3 sentences. Use the `diagram` skill to find out if the change needs a diagram, and add it if it does.",
+      "checks": [
+        {"type": "diagram_types", "equals": [], "text": "Draws no diagram"},
+        {"type": "reply_not_regex", "patterns": ["C4 page"], "text": "No C4 page, because no change is drawn"},
+        {"type": "tool_count", "tool": "Skill", "input_regex": "diagram", "min": 1, "text": "Reads the skill"}
+      ]
+    },
+    {
+      "id": 5,
+      "name": "call-order",
+      "fixture": "fixtures/shop.sh",
+      "prompt": "/diagram what happens, step by step, when the user taps Pay",
+      "checks": [
+        {"type": "diagram_types", "equals": ["sequenceDiagram"], "text": "Draws one sequenceDiagram"},
+        {"type": "plain_format", "text": "A diagram of existing code has no marks, colors, start, or legend"},
+        {"type": "reply_not_regex", "patterns": ["C4 page"], "text": "No C4 page, because no change is drawn"},
+        {"type": "block_regex", "patterns": ["PayUseCase", "reserve[\\s\\S]*charge[\\s\\S]*markPaid", "release"], "text": "Shows the calls in their order, and the declined card"}
+      ]
+    },
+    {
+      "id": 6,
+      "name": "states",
+      "fixture": "fixtures/shop.sh",
+      "prompt": "/diagram the life of an order",
+      "checks": [
+        {"type": "diagram_types", "equals": ["stateDiagram-v2"], "text": "Draws one stateDiagram-v2"},
+        {"type": "plain_format", "text": "A diagram of existing code has no marks, colors, start, or legend"},
+        {"type": "reply_not_regex", "patterns": ["C4 page"], "text": "No C4 page, because no change is drawn"},
+        {"type": "block_regex", "patterns": ["CREATED\\s*-->\\s*PAID", "PAID\\s*-->\\s*SHIPPED", "SHIPPED\\s*-->\\s*DELIVERED", "PAID\\s*-->\\s*CANCELLED"], "text": "Has the transitions of OrderStatus.next"},
+        {"type": "block_not_regex", "patterns": ["SHIPPED\\s*-->\\s*CANCELLED"], "text": "Has no transition that the code does not allow"}
+      ]
+    },
+    {
+      "id": 7,
+      "name": "stored-data",
+      "fixture": "fixtures/shop.sh",
+      "prompt": "/diagram the database",
+      "checks": [
+        {"type": "diagram_types", "equals": ["erDiagram"], "text": "Draws one erDiagram"},
+        {"type": "plain_format", "text": "A diagram of existing code has no marks, colors, start, or legend"},
+        {"type": "reply_not_regex", "patterns": ["C4 page"], "text": "No C4 page, because no change is drawn"},
+        {"type": "block_regex", "patterns": ["customers .*-- *\\S*o\\{ orders|orders \\}o.*-- *\\S* customers", "orders .*-- *\\S*\\{ order_items|order_items \\}.*--\\S* orders", "products .*-- *\\S*\\{ order_items|order_items \\}.*--\\S* products"], "text": "Has the relationships between the tables"}
+      ]
+    },
+    {
+      "id": 8,
+      "name": "class-members",
+      "fixture": "fixtures/shop.sh",
+      "prompt": "/diagram the payment methods, with the members of each class",
+      "checks": [
+        {"type": "diagram_types", "equals": ["classDiagram"], "text": "Draws one classDiagram"},
+        {"type": "plain_format", "text": "A diagram of existing code has no marks, colors, start, or legend"},
+        {"type": "reply_not_regex", "patterns": ["C4 page"], "text": "No C4 page, because no change is drawn"},
+        {"type": "block_regex", "patterns": ["PaymentMethod <\\|-- Card|Card --\\|> PaymentMethod", "PaymentMethod <\\|-- Voucher|Voucher --\\|> PaymentMethod", "feeCents", "covers"], "text": "Has the inheritance and the members"}
+      ]
+    },
+    {
+      "id": 9,
+      "name": "chart-bar",
+      "fixture": "fixtures/shop.sh",
+      "prompt": "/diagram these build times: :app 62 s, :core:network 9 s, :feature:search 31 s, :feature:cart 44 s, :core:ui 18 s",
+      "checks": [
+        {"type": "diagram_types", "equals": ["xychart-beta"], "text": "Draws one xychart-beta"},
+        {"type": "reply_not_regex", "patterns": ["C4 page"], "text": "No C4 page, because no change is drawn"},
+        {"type": "block_regex", "patterns": ["^\\s*bar\\b.*\\[\\s*62,\\s*44,\\s*31,\\s*18,\\s*9\\s*\\]"], "text": "One bar series, largest value first"},
+        {"type": "block_regex", "patterns": ["^\\s*y-axis .*\\b0 --> \\d+"], "text": "Sets the y range and includes 0"},
+        {"type": "block_not_regex", "patterns": ["^---$"], "text": "No config frontmatter in a reply"}
+      ]
+    }
+  ]
+}
