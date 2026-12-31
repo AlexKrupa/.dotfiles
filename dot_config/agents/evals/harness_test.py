@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 import harness
@@ -95,6 +96,13 @@ class LoginTest(unittest.TestCase):
     def test_claude_env_removes_api_keys(self):
         env = harness.claude_env()
         self.assertFalse(set(harness.API_KEY_VARIABLES) & set(env))
+
+    def test_claude_env_removes_variables_of_the_pane(self):
+        with unittest.mock.patch.dict(os.environ, {"HERDR_PANE_ID": "w1:p1", "REX_BLOCK": "b1"}):
+            env = harness.claude_env()
+
+        self.assertNotIn("HERDR_PANE_ID", env)
+        self.assertNotIn("REX_BLOCK", env)
 
     def test_claude_env_keeps_api_keys_when_allowed(self):
         harness.allow_api_key = True

@@ -43,5 +43,6 @@ def collect(ev, ctx, run_dir):
 
 
 if __name__ == "__main__":
+    harness.use_own_daemon()
     harness.run_main(__doc__, HERE, "rbe-", ALLOWED_TOOLS, [HOME / ".ai", HOME / ".claude" / "skills"],
                      setup, collect, grade.load_run, grade.run_check)

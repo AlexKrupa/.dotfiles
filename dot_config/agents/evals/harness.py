@@ -88,11 +88,12 @@ def collect_work_dir(ctx, run_dir, subdir):
 
 def claude_env():
     # CLAUDECODE blocks a nested session when the runner starts from inside Claude Code. With the
-    # HERDR_ variables of the runner's pane, a skill under test changes that pane and its workspace.
+    # HERDR_ or REX_ variables of the runner's pane, a skill under test changes that pane and its
+    # workspace or session.
     # A key in the environment has priority over the subscription login of `claude -p`.
     removed = () if allow_api_key else API_KEY_VARIABLES
     return {k: v for k, v in os.environ.items()
-            if k != "CLAUDECODE" and not k.startswith("HERDR_") and k not in removed}
+            if k != "CLAUDECODE" and not k.startswith(("HERDR_", "REX_")) and k not in removed}
 
 
 def read_init(cmd, cwd):
@@ -436,8 +437,8 @@ def login_problem(preflight_path):
 
 
 def use_own_daemon():
-    """Give the runs their own kamaji daemon state, so that no run joins the real daemon. At exit,
-    stop the eval daemon and delete its state."""
+    """Give the runs their own state folder, so that no run joins the real kamaji daemon or writes to
+    the real diagram log. At exit, stop the eval daemon and delete the folder."""
     state = Path(tempfile.mkdtemp(prefix="kamaji-"))
     os.environ["XDG_STATE_HOME"] = str(state)
     # Also ends a daemon that a killed run.py leaves.
