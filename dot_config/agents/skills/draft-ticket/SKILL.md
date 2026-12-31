@@ -42,6 +42,24 @@ replaces the placeholder id with it (see "Real ticket id").
 - Make the ticket easy to scan: short paragraphs of 1-3 sentences, and lists for items.
 - Prose in the file can be wrapped. Some trackers, for example GitHub, show a single line break as a
   new line. For these, join the lines of each paragraph and list item before publishing.
+
+## Ticket format
+
+Frontmatter with only `type` (`task`, `bug`, or `spike`), then the H1 title, then the `##` sections
+of the type, in the order below.
+
+```markdown
+---
+type: task
+---
+
+# Add CSV export of all notes
+
+## Context
+```
+
+Title:
+
 - Task: imperative, for example "Add CSV export of all notes".
 - Bug: the symptom, for example "App closes when the user rotates the note editor".
 - Spike: a question or a topic, for example "Compare options for note sync between devices".
