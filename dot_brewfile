@@ -116,6 +116,8 @@ brew "oven-sh/bun/bun" # JS runtime / package manager
 brew "node"
 brew "ccusage" # Claude Code token usage report
 brew "mermaid-cli" # mmdc - Mermaid diagram renderer, uses Chrome (see fish conf.d/puppeteer.fish)
+brew "d2" # diagram renderer, used by diagram-renderer
+brew "likec4" # interactive C4 diagram pages
 brew "skills" # agent skills installer
 
 # Python

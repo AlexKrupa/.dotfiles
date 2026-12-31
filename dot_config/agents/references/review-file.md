@@ -163,11 +163,20 @@ Two blocks. Leave out an empty block.
 
 ```mermaid
 flowchart LR
-  checkout[":feature:checkout"] -->|"+ api"| payments["+ :core:payments"]:::added
+  checkout["★ :feature:checkout"]:::changed -->|"+ api"| payments["+ :core:payments"]:::added
   payments -->|"+ implementation"| network[":core:network"]
   checkout -.->|"- implementation"| legacy["- :core:legacy"]:::removed
+  subgraph legend["Legend"]
+    direction LR
+    l1["+ added"]:::added
+    l2["- removed"]:::removed
+    l3["changed inside"]:::changed
+    l4["not changed"]
+    l1 ~~~ l2 ~~~ l3 ~~~ l4
+  end
   classDef added stroke:#2da44e,stroke-width:2px
   classDef removed stroke:#cf222e,stroke-width:2px
+  classDef changed stroke:#d4a72c,stroke-width:2px
   linkStyle 0,1 stroke:#2da44e,stroke-width:2px
   linkStyle 2 stroke:#cf222e,stroke-width:2px
 ```
@@ -185,7 +194,8 @@ Write names and scopes only, without versions, signatures, or finding ids.
 
 ## Structure changes
 
-One Mermaid block: the type-level diagram.
+The type-level diagram of the `diagram` skill: one Mermaid block, or one for each unit if the change is
+large.
 
 ## Review guide
 

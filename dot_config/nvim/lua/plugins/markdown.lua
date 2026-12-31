@@ -39,6 +39,10 @@ return {
     opts = {
       custom_css = vim.fn.stdpath 'config' .. '/mdkite.css',
     },
+    config = function(_, opts)
+      require('mdkite').setup(opts)
+      require('diagrams').setup_mdkite()
+    end,
   },
 
   {
@@ -61,16 +65,13 @@ return {
   },
 
   {
-    -- Draws mermaid fences as inline images with mmdc.
+    -- Draws mermaid fences as inline images.
     'folke/snacks.nvim',
     lazy = false,
     priority = 1000,
-    init = function()
-      -- bin/mmdc wraps mmdc and sets the PNG density that snacks sizes images by.
-      vim.env.PATH = vim.fn.stdpath 'config' .. '/bin:' .. vim.env.PATH
-    end,
     config = function(_, opts)
       require('snacks').setup(opts)
+      require('diagrams').setup_snacks()
 
       -- snacks fits images to the window width, which includes the number and sign columns,
       -- so a shrunk image runs past the right edge. Limit it to the text width instead.
@@ -95,12 +96,10 @@ return {
         -- limits, so only diagrams larger than the window shrink.
         doc = { max_width = 1000, max_height = 1000 },
         convert = {
-          -- Cached images are keyed by the diagram text only: after a theme change,
+          -- The arguments of diagram-renderer, see lua/diagrams.lua.
+          -- Cached images are keyed by the diagram text only: after a change of the look,
           -- delete stdpath('cache')/snacks/image.
-          mermaid = function()
-            local theme = vim.fn.stdpath 'config' .. '/mermaid-dracula.json'
-            return { '-i', '{src}', '-o', '{file}', '-b', 'transparent', '-c', theme, '-s', '{scale}' }
-          end,
+          mermaid = { '--output', '{file}', '{src}' },
         },
       },
     },

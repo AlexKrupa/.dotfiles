@@ -26,6 +26,9 @@ Dependencies come from the manifests, not from imports. If the imports do not ma
 unused or missing dependency), list the dependency from the manifest and write a finding.
 
 - An edge from A to B means that A depends on B.
+- The `diagram` skill has the rules for the affected dependents. Find them in the manifests at the
+  parent.
+- Put the `★` on the unit of the first file in the review guide.
 - Use the unit names from the manifests.
 - When shared build logic gives the same dependency to many units, draw one edge for each unit.
   Mention the logic in the label: `+ implementation (shop.feature plugin)`.
@@ -53,8 +56,12 @@ with a line in the section, redo the diagram and the text block.
 
 ## Structure changes
 
-If the diff adds, removes, or changes relationships between types, draw one type-level diagram with
+If the diff adds, removes, or changes relationships between types, draw a type-level diagram with
 the `diagram` skill. Leave the section out if only function bodies changed.
+
+Put the `★` on the type in the first file of the review guide. If the diagram needs the affected
+dependents, search for the references to the changed type at the tip, and to a removed type at the
+parent. If there are more than 15 boxes, the section has one diagram for each unit.
 
 In re-review mode, redraw the diagram if a modified file contains a type shown in it. Otherwise,
 keep it.

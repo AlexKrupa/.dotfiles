@@ -12,23 +12,23 @@ For charts of numbers, only the "Data charts" section applies.
 - If the dependencies between build units change, draw units.
 - If the relationships between types change, draw types.
 - If the order of calls matters, draw the interaction.
-- If only function bodies change, do not draw a diagram.
+- If only function bodies change, do not draw a diagram, unless the user asks for one.
 
 ## Type
 
-| Content                                           | Mermaid type      |
-| ------------------------------------------------- | ----------------- |
-| Dependencies and calls                            | `flowchart LR`    |
-| Order of calls                                    | `sequenceDiagram` |
-| States                                            | `stateDiagram-v2` |
-| References between types                          | `flowchart TD`    |
-| Inheritance, or class members, in a Markdown file | `classDiagram`    |
-| Stored data                                       | `erDiagram`       |
+| Content                         | Mermaid type      |
+| ------------------------------- | ----------------- |
+| Dependencies between units      | `flowchart LR`    |
+| Relationships between types     | `flowchart LR`    |
+| Order of calls                  | `sequenceDiagram` |
+| States                          | `stateDiagram-v2` |
+| Inheritance, or class members   | `classDiagram`    |
+| Stored data                     | `erDiagram`       |
 
-Use `classDiagram` only in Markdown files. In a terminal reply, draw all relationships between types
-as `flowchart TD`, with the relation kind as the edge label (`"extends"`, `"implements"`). The
-terminal renderer puts 3 rows between ranks of a `flowchart TD` with edge labels, but only 1 row in
-a `classDiagram`, where the labels overlap.
+Use the same type in a terminal reply and in a Markdown file.
+
+In a diagram of types, draw one frame (`subgraph`) for each unit and put its types inside. The edges
+go from type to type, across the frames.
 
 ## Edge labels
 
@@ -37,55 +37,119 @@ The label is the kind of relationship, using the terms from the source. Examples
 
 ## Change marks
 
-Use color and text together. Some renderers ignore styles, and some readers cannot tell red from
-green.
+| Change         | Label            | Edge            | Border and line                                      |
+| -------------- | ---------------- | --------------- | ---------------------------------------------------- |
+| Added          | `+` at the start | solid (`-->`)   | green `#2da44e`, `classDef added`                    |
+| Removed        | `-` at the start | dotted (`-.->`) | red `#cf222e`, `classDef removed`                    |
+| Changed inside | no mark          | none            | yellow `#d4a72c`, `classDef changed`                 |
+| Affected       | no mark          | solid (`-->`)   | orange `#e16f24` with dashes, `classDef affected`    |
+| Not changed    | no mark          | solid (`-->`)   | default                                              |
 
-| Change    | Label            | Edge            | Border and line                   |
-| --------- | ---------------- | --------------- | --------------------------------- |
-| Added     | `+` at the start | solid (`-->`)   | green `#2da44e`, `classDef added` |
-| Removed   | `-` at the start | dotted (`-.->`) | red `#cf222e`, `classDef removed` |
-| Unchanged | no mark          | solid (`-->`)   | default                           |
+- Use exactly these colors. The local renderer replaces them with the colors of its dark theme.
+- Added and removed always have the text mark and the color, because some readers cannot tell red
+  from green. Mark the label of a frame too.
+- Start: put one `★` on the box where the reader should start, after the mark: `"★ PayUseCase"`,
+  `"+ ★ PaymentGateway"`. In a review, it is the box of the first focus file.
+- `linkStyle` and `-.->` are for `flowchart`. In other types, color the boxes with `classDef` where
+  the type supports it, and use the `+` and `-` marks on the edges.
 
-`linkStyle` and `-.->` are for `flowchart`. In other types, color the nodes with `classDef` where
-the type supports it, and use the `+` and `-` marks on the edges.
+A diagram of existing code has no marks, no colors, no `★`, and no legend.
 
-A diagram of existing code has no marks and no colors.
+## Legend
+
+Each `flowchart` with change marks ends with a legend: a `subgraph` with the id `legend`, as in the
+examples. List only the marks that the diagram uses, and connect its boxes with `~~~`. Put it after
+all other edges, because `linkStyle` also counts the `~~~` links. Other types have no legend.
 
 ## Edge order
 
-Write the added edges first, then the removed edges, then the unchanged edges. `linkStyle` counts
-edges from 0 in this order: one `linkStyle` line for the added edges, one for the removed edges.
+Write the added edges first, then the removed edges, then the other edges. `linkStyle` counts edges
+from 0 in this order: one `linkStyle` line for the added edges, one for the removed edges.
 
 ## Scope
 
-- Draw the changed nodes and edges, and the nodes at the ends of the changed edges.
-- Draw unchanged edges only between these nodes.
-- If the diagram has more than 15 nodes, draw one diagram for each unit.
+- Draw the changed boxes and their direct neighbors. Leave out everything else in a unit.
+- Draw unchanged edges only between these boxes.
+- Dependents: draw the code that uses a changed box as "affected" only in these cases:
+  - A public signature or public behavior changes.
+  - A unit is removed.
+  - An `api` dependency, or another dependency that dependents can see, is removed.
+- Draw each direct dependent as one box. Draw all indirect dependents together as one box with their
+  number, for example `2 indirect`.
+- If the diagram has more than 15 boxes without the legend, draw one diagram for each unit.
 
 ## Syntax
 
 - Standard Mermaid.
-- Quote every node label and every edge label. In `flowchart`: `id["label"]`, `-->|"label"|`. In
+- Quote every box label and every edge label. In `flowchart`: `id["label"]`, `-->|"label"|`. In
   other types, use the label syntax of the type.
-- Short node ids, full names in the labels.
+- Short ids, full names in the labels.
 - Color only borders and lines, no fill, so that light and dark themes work.
 
 ## Output
 
 One sentence that says what the diagram shows, then the fenced `mermaid` block.
 
-## Example
+For a change diagram of units or types in a reply or a review file, also use the `diagram-c4` skill.
 
-A change adds `:core:payments` and removes `:core:legacy`:
+## Examples
+
+Units. `:feature:checkout` replaces `:core:legacy`, which it exposed to `:app`, with `:core:payments`:
 
 ```mermaid
 flowchart LR
-  checkout[":feature:checkout"] -->|"+ api"| payments["+ :core:payments"]:::added
+  checkout["★ :feature:checkout"]:::changed -->|"+ api"| payments["+ :core:payments"]:::added
   payments -->|"+ implementation"| network[":core:network"]
-  checkout -.->|"- implementation"| legacy["- :core:legacy"]:::removed
-  checkout -->|"implementation"| network
+  checkout -.->|"- api"| legacy["- :core:legacy"]:::removed
+  app[":app"]:::affected -->|"implementation"| checkout
+  indirect["2 indirect"]:::affected -->|"implementation"| app
+  subgraph legend["Legend"]
+    direction LR
+    l1["+ added"]:::added
+    l2["- removed"]:::removed
+    l3["changed inside"]:::changed
+    l4["affected"]:::affected
+    l5["not changed"]
+    l1 ~~~ l2 ~~~ l3 ~~~ l4 ~~~ l5
+  end
   classDef added stroke:#2da44e,stroke-width:2px
   classDef removed stroke:#cf222e,stroke-width:2px
+  classDef changed stroke:#d4a72c,stroke-width:2px
+  classDef affected stroke:#e16f24,stroke-width:2px,stroke-dasharray:6 4
+  linkStyle 0,1 stroke:#2da44e,stroke-width:2px
+  linkStyle 2 stroke:#cf222e,stroke-width:2px
+```
+
+Types. The payment call moves from `LegacyBiller` to an interface in a new unit:
+
+```mermaid
+flowchart LR
+  subgraph checkout[":feature:checkout"]
+    vm["CheckoutViewModel"]
+    pay["★ PayUseCase"]:::changed
+  end
+  subgraph payments["+ :core:payments"]
+    gateway["+ PaymentGateway"]:::added
+    http["+ HttpPaymentGateway"]:::added
+  end
+  subgraph legacy["- :core:legacy"]
+    biller["- LegacyBiller"]:::removed
+  end
+  pay -->|"+ calls"| gateway
+  http -->|"+ implements"| gateway
+  pay -.->|"- calls"| biller
+  vm -->|"calls"| pay
+  subgraph legend["Legend"]
+    direction LR
+    l1["+ added"]:::added
+    l2["- removed"]:::removed
+    l3["changed inside"]:::changed
+    l4["not changed"]
+    l1 ~~~ l2 ~~~ l3 ~~~ l4
+  end
+  classDef added stroke:#2da44e,stroke-width:2px
+  classDef removed stroke:#cf222e,stroke-width:2px
+  classDef changed stroke:#d4a72c,stroke-width:2px
   linkStyle 0,1 stroke:#2da44e,stroke-width:2px
   linkStyle 2 stroke:#cf222e,stroke-width:2px
 ```

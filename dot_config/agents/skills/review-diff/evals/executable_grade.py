@@ -218,20 +218,23 @@ EDGE = re.compile(
 )
 NODE = re.compile(r'(\w+)\["([^"]*)"\]')
 SIGNED = re.compile(r"([+-]) (.*)")
+LEGEND = re.compile(r"^ *subgraph legend\b.*?^ *end$\n?", re.DOTALL | re.MULTILINE)
+START = "★ "
 COLORS = {"+": "#2da44e", "-": "#cf222e"}
 ARROWS = {"+": "-->", "-": "-.->", "": "-->"}
 
 
 def code_blocks(section):
     blocks = re.findall(r"```(\w*)\n(.*?)```", section, re.DOTALL)
-    mermaid = [b for lang, b in blocks if lang == "mermaid"]
+    mermaid = [LEGEND.sub("", b) for lang, b in blocks if lang == "mermaid"]
     text = [b for lang, b in blocks if lang != "mermaid"]
     return mermaid, text
 
 
 def split_sign(label):
     m = SIGNED.fullmatch(label.strip())
-    return (m.group(1), m.group(2)) if m else ("", label.strip())
+    sign, name = (m.group(1), m.group(2)) if m else ("", label.strip())
+    return sign, name.removeprefix(START)
 
 
 def parse_edges(block):

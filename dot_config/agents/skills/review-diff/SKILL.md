@@ -441,6 +441,7 @@ Existing problems: `E1` critical, `E2` low
 - Copy the Boundary changes blocks, the Structure changes diagram, and the review guide as they are.
 - List all open findings, one line each. For existing problems, write only the ids and severities.
 - Omit a block that has no content in the review file.
+- If the `diagram` skill also made a file, add its path line above the `📄 Review:` line.
 - Do not include counts. If the user has to act on something, add a line for it. Do not add any
   other lines.
 

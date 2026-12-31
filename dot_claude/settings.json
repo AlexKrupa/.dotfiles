@@ -9,7 +9,7 @@
     "CLAUDE_CODE_PROMPT_CACHE_TTL": "1h",
     "DISABLE_AUTOUPDATER": "1",
     "ENABLE_LSP_TOOL": "1",
-    "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/mods/unwrap-paste:~/.claude/mods/md-prompt:~/.claude/mods/statusline"
+    "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/mods/unwrap-paste:~/.claude/mods/md-prompt:~/.claude/mods/statusline:~/.claude/mods/diagrams"
   },
   "attribution": {
     "commit": "",
@@ -233,9 +233,9 @@
     "superpowers@local-pins": false,
     "swift-lsp@claude-plugins-official": false,
     "typescript-lsp@claude-plugins-official": false,
-    "kotlin-lsp-android@kotlin-lsp-android": true,
     "prismantis@local-pins": true,
-    "kamaji@agents": true
+    "kamaji@agents": true,
+    "kotlin-lsp-android@kotlin-lsp-android": true
   },
   "extraKnownMarketplaces": {
     "simple-english": {
@@ -293,6 +293,7 @@
     "prismantis@local-pins": {
       "options": {
         "diagramOpen": true,
+        "imageSize": "medium",
         "theme": "dracula",
         "promptStyle": "wide",
         "replyStyle": "auto",

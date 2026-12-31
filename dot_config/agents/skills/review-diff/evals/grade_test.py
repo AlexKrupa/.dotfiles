@@ -28,6 +28,13 @@ FIRST_EDGE = (
 THIRD_EDGE = (
     'checkout -.->|"- implementation"| legacy["- :core:legacy"]:::removed'
 )
+LEGEND = '''  subgraph legend["Legend"]
+    direction LR
+    l1["+ added"]:::added
+    l2["- removed"]:::removed
+    l1 ~~~ l2
+  end
+'''
 REPLY = f"Boundary changes:\n{FIRST_EDGE}\n"
 
 
@@ -45,6 +52,13 @@ class BoundaryTest(unittest.TestCase):
             "Visibility:",
             "PaymentApi.charge (:core:payments): internal -> public (wider)",
         ])
+
+    def test_boundary_lines_ignores_the_legend_and_the_star(self):
+        section = SECTION.replace('":feature:checkout"', '"★ :feature:checkout"').replace(
+            "  classDef added", LEGEND + "  classDef added")
+
+        self.assertEqual(grade.boundary_lines(section), grade.boundary_lines(SECTION))
+        self.assertEqual(grade.boundary_problems(section, section), [])
 
     def test_valid_section_has_no_problems(self):
         self.assertEqual(grade.boundary_problems(SECTION, REPLY), [])
