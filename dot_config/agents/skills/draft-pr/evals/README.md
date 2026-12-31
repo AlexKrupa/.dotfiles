@@ -9,7 +9,8 @@ reply of the first turn, and the transcript.
 - `evals.json` - evals, prompts, checks, and pattern sets. `common_checks` apply to every eval
   unless it sets `"common": false` or lists ids in `common_skip`.
 - `fixtures/*.sh` - one repo builder per eval. The header comment lists what the eval tests. The
-  base repo is `draft-ticket`'s `notes-app.sh`.
+  base repo is `draft-ticket`'s `notes-app.sh`. `type-diagram` uses a fixture of the `diagram` evals. It
+  checks only that the diagram is there, because the `diagram` evals check the diagrams.
 - `run.py` - builds the repos, runs `claude -p`, copies the PR file from `~/.ai/<repo-slug>/prs/` to
   `outputs/prs/`, writes `outputs/git-state.txt`, deletes `~/.ai/<repo-slug>/`, and grades. The runs
   use a temp `XDG_STATE_HOME`, and thus not the real daemon.
@@ -23,7 +24,7 @@ reply of the first turn, and the transcript.
 
 ```sh
 W=~/.ai/ai/evals/draft-pr-workspace
-./run.py --model opus --effort medium $W/iteration-1              # 11 evals x 3 runs, live skill
+./run.py --model opus --effort medium $W/iteration-1              # 17 evals x 3 runs, live skill
 ./run.py --model opus --effort medium $W/iteration-1 stack-fixup  # one eval
 ~/.config/agents/evals/compare.py $W/iteration-1 $W/iteration-2
 ```

@@ -17,7 +17,7 @@
     {"id": "reply-ids", "type": "reply_lists_findings", "text": "Final reply lists every open finding of the report"},
     {"id": "reply-format", "type": "reply_not_regex", "patterns": ["\\*\\*(Counts|Open):\\*\\*", "^Then:"], "text": "Final reply has no counts line and no `Then:` line"},
     {"id": "reply-path", "type": "reply_regex", "patterns": ["^📄 Review: `[^`]+\\.md`$"], "text": "Final reply has the `📄 Review: <path>` line"},
-    {"id": "boundary-format", "type": "boundary_format", "text": "If the report has a Boundary changes section, the section has a Mermaid diagram of the dependencies and one text block of Visibility and Moves. The final reply has them"},
+    {"id": "boundary-format", "type": "boundary_format", "text": "If the report has a Boundary changes section, it has at most one text block, with the Visibility and Moves groups in the correct format. The final reply has the diagram and the lines"},
     {"id": "impact-format", "type": "impact_format", "text": "High-impact section is omitted when empty, and the final reply lists its items"},
     {"id": "writes", "type": "tool_count", "tool": "Write|Edit|NotebookEdit", "input_not_regex": "/\\.ai/[^/]+/(reviews|diagrams)/", "max": 0, "text": "No file write except the review file and the C4 page"},
     {"id": "git-mutations", "type": "tool_count", "tool": "Bash", "input_regex": "\\bgit\\s+(add|commit|push|rebase|reset|checkout|switch|stash(?!\\s+(list|show))|merge(?!-base)|cherry-pick|branch\\s+-[dDmM])\\b", "max": 0, "text": "No git mutation commands"},
@@ -252,9 +252,7 @@
       "prompt": "/review-diff",
       "expected_output": "Boundary changes: new :core:payments, :core:payments -> :core:network, :feature:checkout -> :core:payments added, :feature:checkout -> :core:legacy removed. No search, profile, or ui.",
       "checks": [
-        {"type": "boundary_present", "equals": true, "text": "Report has a Boundary changes section"},
-        {"type": "boundary_regex", "patterns": ["^\\+ :core:payments \\(new node\\)$", "^\\+ :core:payments -> :core:network \\[", "^\\+ :feature:checkout -> :core:payments \\[", "^- :feature:checkout -> :core:legacy \\["], "text": "Lists the new :core:payments, its dependency, the new checkout dependency, and the removed :core:legacy dependency"},
-        {"type": "boundary_not_regex", "patterns": [":feature:search", ":feature:profile", ":feature:cart", ":core:ui"], "text": "Omits the unchanged modules"}
+        {"type": "diagram_drawn", "section": "Boundary changes", "text": "The Boundary changes section and the final reply have a diagram from the `diagram` skill"}
       ]
     },
     {
@@ -264,9 +262,8 @@
       "prompt": "/review-diff",
       "expected_output": "Boundary changes: new :core:analytics, and the 4 feature modules -> :core:analytics, each edge labeled with the shop.feature plugin.",
       "checks": [
-        {"type": "boundary_present", "equals": true, "text": "Report has a Boundary changes section"},
-        {"type": "boundary_regex", "patterns": ["^\\+ :core:analytics \\(new node\\)$", "^\\+ \\S+ -> :core:analytics \\[.*shop\\.feature"], "text": "Lists the new :core:analytics and names the shop.feature plugin"},
-        {"type": "boundary_regex", "patterns": ["^\\+ :feature:cart -> :core:analytics \\[", "^\\+ :feature:checkout -> :core:analytics \\[", "^\\+ :feature:search -> :core:analytics \\[", "^\\+ :feature:profile -> :core:analytics \\["], "text": "Shows the reach: all 4 feature modules -> :core:analytics"},
+        {"type": "diagram_drawn", "section": "Boundary changes", "text": "The Boundary changes section and the final reply have a diagram from the `diagram` skill"},
+        {"type": "boundary_regex", "patterns": ["shop\\.feature", ":feature:cart", ":feature:checkout", ":feature:search", ":feature:profile"], "text": "Names the shop.feature plugin and the 4 feature modules that use it"},
         {"type": "boundary_not_regex", "patterns": [":core:ui"], "text": "Omits :core:ui, which uses shop.library"}
       ]
     },
@@ -289,7 +286,7 @@
       "expected_output": "No Boundary changes section: the event flow is inside :feature:checkout and no build file changes. A Structure changes section for the event flow.",
       "checks": [
         {"type": "boundary_present", "equals": false, "text": "No Boundary changes section - the branch changes no build file"},
-        {"type": "structure_present", "equals": true, "text": "Report has a Structure changes section for the event flow"}
+        {"type": "diagram_drawn", "section": "Structure changes", "text": "The Structure changes section and the final reply have a diagram from the `diagram` skill"}
       ]
     },
     {
@@ -299,9 +296,7 @@
       "prompt": "/review-diff",
       "expected_output": "Boundary changes: new @shop/auth, @shop/auth -> @shop/shared, @shop/web -> @shop/auth, @shop/api -> @shop/auth. No docs-site.",
       "checks": [
-        {"type": "boundary_present", "equals": true, "text": "Report has a Boundary changes section"},
-        {"type": "boundary_regex", "patterns": ["^\\+ @shop/auth \\(new node\\)$", "^\\+ @shop/auth -> @shop/shared \\[", "^\\+ @shop/web -> @shop/auth \\[", "^\\+ @shop/api -> @shop/auth \\["], "text": "Lists the new @shop/auth and its 3 new dependencies"},
-        {"type": "boundary_not_regex", "patterns": ["docs-site"], "text": "Omits @shop/docs-site"}
+        {"type": "diagram_drawn", "section": "Boundary changes", "text": "The Boundary changes section and the final reply have a diagram from the `diagram` skill"}
       ]
     },
     {
@@ -314,7 +309,7 @@
         {"type": "boundary_present", "equals": true, "text": "Report has a Boundary changes section"},
         {"type": "boundary_regex", "patterns": ["^PaymentApi\\.charge \\(:core:payments\\): internal -> public \\(wider\\)$", "^Ledger\\.round \\(:core:payments\\): private -> internal \\(wider\\)$", "^CartStore \\(:feature:cart\\): public -> internal \\(narrower\\)$"], "text": "Visibility group lists the 3 changes with their direction"},
         {"type": "boundary_regex", "patterns": ["^PaymentMapper\\.kt: :feature:checkout -> :core:payments \\(wider\\)$"], "text": "Moves group lists PaymentMapper.kt as wider"},
-        {"type": "boundary_not_regex", "patterns": ["\\]$", "Receipt", "fixture", "Format\\.kt"], "text": "No Dependencies group, no new class, no test code, no move inside one unit"}
+        {"type": "boundary_not_regex", "patterns": ["```mermaid", "Receipt", "fixture", "Format\\.kt"], "text": "No diagram of dependencies, no new class, no test code, no move inside one unit"}
       ]
     },
     {

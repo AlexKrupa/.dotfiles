@@ -15,6 +15,9 @@ transcript with fixed checks.
   `bin/review-report-path.sh`. No LLM.
 - `grade_test.py` - tests for the report parsers and the format checks of `grade.py`. No LLM.
 
+The evals check only that a diagram from the `diagram` skill is in the report and in the reply. The
+evals of `diagram` check the diagrams.
+
 The previous review file of the `re-review-old-format` eval has severity sections in place of the
 table of `references/review-file.md`. The eval tests the conversion.
 

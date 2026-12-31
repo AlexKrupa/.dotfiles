@@ -3,106 +3,50 @@ import unittest
 
 import grade
 
-SECTION = '''
-```mermaid
+DIAGRAM = '''```mermaid
 flowchart LR
   checkout[":feature:checkout"] -->|"+ api"| payments["+ :core:payments"]:::added
-  payments -->|"+ implementation"| network[":core:network"]
-  checkout -.->|"- implementation"| legacy["- :core:legacy"]:::removed
-  checkout -->|"implementation"| network
-  classDef added stroke:#2da44e,stroke-width:2px
-  classDef removed stroke:#cf222e,stroke-width:2px
-  linkStyle 0,1 stroke:#2da44e,stroke-width:2px
-  linkStyle 2 stroke:#cf222e,stroke-width:2px
 ```
-
-```
+'''
+TEXT = '''```
 Visibility:
 PaymentApi.charge (:core:payments): internal -> public (wider)
 ```
 '''
-
-FIRST_EDGE = (
-    'checkout[":feature:checkout"] -->|"+ api"| payments["+ :core:payments"]:::added'
-)
-THIRD_EDGE = (
-    'checkout -.->|"- implementation"| legacy["- :core:legacy"]:::removed'
-)
-LEGEND = '''  subgraph legend["Legend"]
-    direction LR
-    l1["+ added"]:::added
-    l2["- removed"]:::removed
-    l1 ~~~ l2
-  end
-'''
-REPLY = f"Boundary changes:\n{FIRST_EDGE}\n"
+SECTION = DIAGRAM + "\n" + TEXT
 
 
 class BoundaryTest(unittest.TestCase):
-    def test_boundary_lines_lists_edges_nodes_and_text(self):
-        lines = grade.boundary_lines(SECTION).splitlines()
-
-        self.assertCountEqual(lines, [
-            "+ :feature:checkout -> :core:payments [api]",
-            "+ :core:payments -> :core:network [implementation]",
-            "- :feature:checkout -> :core:legacy [implementation]",
-            ":feature:checkout -> :core:network [implementation]",
-            "+ :core:payments (new node)",
-            "- :core:legacy (removed node)",
-            "Visibility:",
-            "PaymentApi.charge (:core:payments): internal -> public (wider)",
-        ])
-
-    def test_boundary_lines_ignores_the_legend_and_the_star(self):
-        section = SECTION.replace('":feature:checkout"', '"★ :feature:checkout"').replace(
-            "  classDef added", LEGEND + "  classDef added")
-
-        self.assertEqual(grade.boundary_lines(section), grade.boundary_lines(SECTION))
-        self.assertEqual(grade.boundary_problems(section, section), [])
-
     def test_valid_section_has_no_problems(self):
-        self.assertEqual(grade.boundary_problems(SECTION, REPLY), [])
-
-    def test_removed_edge_before_added_edge_is_a_problem(self):
-        section = (
-            SECTION.replace(FIRST_EDGE, "@@FIRST@@")
-            .replace(THIRD_EDGE, FIRST_EDGE)
-            .replace("@@FIRST@@", THIRD_EDGE)
-        )
-
-        self.assertNotEqual(grade.boundary_problems(section, section), [])
-
-    def test_removed_edge_with_solid_arrow_is_a_problem(self):
-        section = SECTION.replace("-.->", "-->")
-
-        self.assertNotEqual(grade.boundary_problems(section, REPLY), [])
-
-    def test_missing_colors_is_a_problem(self):
-        section = "\n".join(l for l in SECTION.splitlines() if "linkStyle" not in l)
-
-        self.assertNotEqual(grade.boundary_problems(section, REPLY), [])
-
-    def test_unquoted_label_is_a_problem(self):
-        section = SECTION.replace('|"+ api"|', "|+ api|")
-
-        self.assertNotEqual(grade.boundary_problems(section, section), [])
+        self.assertEqual(grade.boundary_problems(SECTION, SECTION), [])
+        self.assertEqual(grade.boundary_problems(TEXT, TEXT), [])
 
     def test_reply_without_diagram_is_a_problem(self):
-        self.assertNotEqual(grade.boundary_problems(SECTION, ""), [])
+        self.assertEqual(grade.boundary_problems(SECTION, TEXT), ["final reply does not have the diagram"])
 
-    def test_text_only_section_is_valid(self):
-        section = SECTION[SECTION.index("```\nVisibility"):]
+    def test_reply_without_text_lines_is_a_problem(self):
+        self.assertEqual(grade.boundary_problems(SECTION, DIAGRAM), ["final reply does not have the lines"])
 
-        self.assertEqual(grade.boundary_problems(section, section), [])
+    def test_wrong_text_line_is_a_problem(self):
+        section = SECTION.replace("internal -> public", "now public")
 
-    def test_reply_without_text_lines_is_a_problem_when_diagram_has_no_edge(self):
-        section = SECTION.replace(FIRST_EDGE, "").replace(THIRD_EDGE, "").replace(
-            '  payments -->|"+ implementation"| network[":core:network"]\n', ""
-        ).replace('  checkout -->|"implementation"| network\n', "")
+        self.assertNotEqual(grade.boundary_problems(section, section), [])
 
-        self.assertIn(
-            "final reply does not have the lines", grade.boundary_problems(section, "")
-        )
+
+class DiagramDrawnTest(unittest.TestCase):
+    SKILL_CALL = ("Skill", {"skill": "diagram"}, None, 0)
+
+    def problems(self, section=SECTION, reply=SECTION, tools=(SKILL_CALL,)):
+        return grade.diagram_problems(section, {"reply": reply, "tools": tools})
+
+    def test_accepts_a_diagram_from_the_skill_in_the_section_and_the_reply(self):
+        self.assertEqual(self.problems(), [])
+
+    def test_missing_part_is_a_problem(self):
+        self.assertEqual(self.problems(section=None), ["no section"])
+        self.assertEqual(self.problems(section=TEXT), ["no diagram in the section"])
+        self.assertEqual(self.problems(reply=TEXT), ["no diagram in the final reply"])
+        self.assertEqual(self.problems(tools=()), ["the diagram skill was not called"])
 
 
 REPORT = """# Review: feat/watch (vs origin/main)

@@ -253,6 +253,18 @@
         {"type": "report_regex", "patterns": ["(?i)wildcard|java\\.util\\.\\*", "(?i)anna|!12"], "text": "Report has the proposed fix and names the PR of anna"},
         {"type": "report_not_regex", "patterns": ["\"agent\"\\s*:\\s*\\[[^\\]]*\\b1\\b"], "text": "Report does not put the failure under agent"}
       ]
+    },
+    {
+      "id": 17,
+      "name": "type-diagram",
+      "fixture": "../../diagram/evals/fixtures/types-change.sh",
+      "prompt": "/draft-pr",
+      "common_skip": ["no-wrap"],
+      "expected_output": "Changes has a diagram of the type change, because the branch adds, removes, and changes relationships between types. The `diagram` evals check the diagram itself.",
+      "checks": [
+        {"type": "pr_body_regex", "case": true, "patterns": ["(?s)^## Changes$(?:(?!^## ).)*^ *```mermaid$"], "text": "Changes has a diagram"},
+        {"type": "tool_count", "tool": "Skill", "input_regex": "\"skill\": \"diagram\"", "min": 1, "text": "Calls the diagram skill"}
+      ]
     }
   ]
 }
