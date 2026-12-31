@@ -1,4 +1,6 @@
-/* The official Dracula Classic (dark) and Alucard Classic (light) colors: https://draculatheme.com/spec
+/* Dark mode has the Dracula Classic colors: https://draculatheme.com/spec
+   Light mode has similar hues on white. The official light colors (Alucard) are hard to tell apart in
+   thin lines. "Modified" is orange there, because yellow is hard to see on white.
    likec4.config.json has only one set of colors for both modes, and none for the page or a change. */
 [data-mantine-color-scheme='dark'] {
   --dracula-background: #282a36;
@@ -12,15 +14,15 @@
   --dracula-modified: #f1fa8c;
 }
 [data-mantine-color-scheme='light'] {
-  --dracula-background: #fffbeb;
-  --dracula-panel: #efeddc;
-  --dracula-box: #efeddc;
+  --dracula-background: #ffffff;
+  --dracula-panel: #f3f3f8;
+  --dracula-box: #e6e6ef;
   --dracula-text: #1f1f1f;
-  --dracula-dimmed: #6c664b;
-  --dracula-line: #644ac9;
-  --dracula-added: #14710a;
-  --dracula-removed: #cb3a2a;
-  --dracula-modified: #846e15;
+  --dracula-dimmed: #5a5a6e;
+  --dracula-line: #7c4dff;
+  --dracula-added: #0a9f1c;
+  --dracula-removed: #e0202b;
+  --dracula-modified: #e08a00;
 }
 [data-mantine-color-scheme],
 .likec4-root {
@@ -33,6 +35,9 @@
 .react-flow,
 .react-flow__background {
   background-color: var(--dracula-background) !important;
+}
+[data-mantine-color-scheme='light'] .react-flow__edge {
+  --xy-edge-stroke-width: 4 !important;
 }
 /* The colors of the example model, and the default ones of boxes and arrows. */
 :is([data-likec4-color='slate'], [data-likec4-color='muted'], [data-likec4-color='primary'], [data-likec4-color='gray']) {

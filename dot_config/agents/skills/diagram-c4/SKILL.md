@@ -7,7 +7,8 @@ description: Use when the user asks for a C4 diagram, a LikeC4 page, or an inter
 
 Builds one local HTML page with LikeC4. The page has two levels: the build units, then the types
 inside each changed unit. The user can switch between before, changes, and after, and can open the
-details of each box. The colors are Dracula, or its light variant when the system is in light mode.
+details of each box. The colors are Dracula in dark mode, and similar
+colors on white in light mode.
 
 The page is only for the user. Do not put it, or its link, in a PR, a ticket, or a repo file.
 
