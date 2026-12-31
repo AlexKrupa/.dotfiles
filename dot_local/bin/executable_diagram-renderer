@@ -94,7 +94,7 @@ const addPngFailure = (path, scale, text) => {
     '(', '-size', `${Math.max(width, 640 * scale) - 40 * scale}x`, '-background', BACKGROUND, '-fill', WARNING,
     '-font', FONT, '-pointsize', String(13 * scale), `caption:${escaped}`,
     '-bordercolor', BACKGROUND, '-border', `${20 * scale}x${12 * scale}`, ')',
-    '-background', BACKGROUND, '-append', path,
+    '-background', BACKGROUND, '-append', '+repage', path,
   ], {})
 }
 
