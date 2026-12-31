@@ -112,11 +112,19 @@ message.
 - Before you use a flag or subcommand of an installed CLI for the first time in a session, read
   `<tool> --help` or `man <tool>`. Exception: basic shell, coreutils, and everyday git commands.
 - Verify a claim before you state it: read the code, the configuration, or the docs, or test it.
-- For definitions, references, call sites, hover types, and diagnostics, use the `LSP` tool before
-  Grep.
+- Before you rename, change, or remove a declaration that is used in several files, or whose name
+  other declarations also have, get its uses with one `LSP` `findReferences` call. To add a function
+  to an interface, use `goToImplementation`. For everything else, or without an `LSP` tool, Grep is
+  fine.
   - `LSP` is a deferred tool. Load it with `ToolSearch` (`select:LSP`) before the first use.
-  - Use Grep only for plain-text search, when there is no `LSP` tool, or when LSP returns nothing
-    after indexing has finished.
+  - `line` and `character` must point at the first letter of the name in its declaration. Get them
+    from `rg -n --column '<name>' <file>`.
+  - The first result can be incomplete. If it has only the declaration or fewer files than you
+    expect, wait 10 s and call it again.
+  - The result has the file and line of each use. Do not search for the name again. Print only these
+    lines, change them with one script, and compile.
+  - In Android projects, the results do not include code of other build variants, such as `src/prod`.
+    Search there with Grep.
   - If an `LSP` result points to a `jar:` file, find the file with `mcp__plugin_ksrc_ksrc__search`,
     then read it with `mcp__plugin_ksrc_ksrc__cat`.
 - To read the source of a third-party Gradle dependency, use the ksrc MCP tools
