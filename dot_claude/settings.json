@@ -293,7 +293,7 @@
     "prismantis@local-pins": {
       "options": {
         "diagramOpen": true,
-        "imageSize": "medium",
+        "imageSize": "large",
         "theme": "dracula",
         "promptStyle": "wide",
         "replyStyle": "auto",

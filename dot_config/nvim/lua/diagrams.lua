@@ -49,6 +49,27 @@ local function delete_old_pictures()
   end
 end
 
+-- Puts the size of the smallest window with the diagram in the file name. snacks makes one picture
+-- for each file, so another window size gets another picture.
+local function add_window_size(image, context)
+  local columns, rows = vim.o.columns, vim.o.lines
+  for _, window in ipairs(vim.fn.win_findbuf(context.buf)) do
+    local info = vim.fn.getwininfo(window)[1]
+    columns, rows = math.min(columns, info.width - info.textoff), math.min(rows, info.height)
+  end
+  local id = vim.fn.sha256(image.content):sub(1, 8)
+  image.content_id = ('%s-%dx%d'):format(id, math.max(columns, 1), math.max(rows, 1))
+end
+
+local function update_pictures()
+  for _, window in ipairs(vim.api.nvim_list_wins()) do
+    local buffer = vim.api.nvim_win_get_buf(window)
+    if vim.b[buffer].snacks_image_attached and Snacks.image.terminal.env().placeholders then
+      vim.api.nvim_exec_autocmds('BufWinEnter', { group = 'snacks.image.inline.' .. buffer, buffer = buffer })
+    end
+  end
+end
+
 function M.setup_snacks()
   delete_old_pictures()
 
@@ -57,9 +78,15 @@ function M.setup_snacks()
   function spawn.new(opts)
     if opts.cmd == 'mmdc' then
       opts.cmd = RENDERER
+      local columns, rows = table.concat(opts.args, ' '):match '%-(%d+)x(%d+)%-content%.'
+      if columns then
+        opts.args = vim.list_extend({ '--columns', columns, '--rows', rows }, opts.args)
+      end
     end
     return new(opts)
   end
+
+  require('snacks.image.doc').transforms.mermaid = add_window_size
 
   local convert_module = require 'snacks.image.convert'
   local convert = convert_module.convert
@@ -77,10 +104,9 @@ function M.setup_snacks()
     end
     return convert(opts)
   end
-  vim.api.nvim_create_autocmd('InsertLeave', {
-    group = vim.api.nvim_create_augroup('diagrams', {}),
-    callback = show_pending,
-  })
+  local group = vim.api.nvim_create_augroup('diagrams', {})
+  vim.api.nvim_create_autocmd('InsertLeave', { group = group, callback = show_pending })
+  vim.api.nvim_create_autocmd({ 'VimResized', 'WinResized' }, { group = group, callback = update_pictures })
 end
 
 local EXPAND_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none">'

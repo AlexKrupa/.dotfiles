@@ -149,6 +149,32 @@ local tests = {
     end,
   },
   {
+    'draws again for another window width',
+    function()
+      local nodes = {}
+      for index = 1, 9 do
+        nodes[index] = ('n%d["Box %d"]'):format(index, index)
+      end
+      open { 'flowchart LR', '  ' .. table.concat(nodes, ' --> ') }
+      wait_for('wide picture', function()
+        return #snacks_pictures() == 1
+      end)
+      local wide = snacks_pictures()[1]
+      lua 'vim.cmd "vsplit | enew | vertical resize 150"'
+      wait_for('narrow picture', function()
+        return #snacks_pictures() == 2
+      end)
+      local narrow = vim.tbl_filter(function(path)
+        return path ~= wide
+      end, snacks_pictures())[1]
+      local function is_wide(path)
+        local header = vim.fn.readblob(path):sub(1, 24)
+        return header:sub(17, 20) > header:sub(21, 24)
+      end
+      expect({ true, false }, { is_wide(wide), is_wide(narrow) })
+    end,
+  },
+  {
     'shows the reason when nothing can draw a diagram',
     function()
       open(BAD)

@@ -11,11 +11,12 @@ const drawn: ProcessRunResult = { ...whole, exitCode: 0, stdout: '/cache/a.png\n
 const failed: ProcessRunResult = { ...whole, exitCode: 1, stdout: '', stderr: 'diagram-renderer: Mermaid failed: Parse error on line 2 `x`\n' }
 
 function fakeSession(on: On, result: ProcessRunResult | (() => ProcessRunResult), showsPictures = true) {
-  const session = { sources: [] as (string | undefined)[], texts: [] as string[] }
+  const session = { sources: [] as (string | undefined)[], panes: [] as string[], texts: [] as string[] }
   on('env.get', () => ({ value: '/home/me' }))
   on('fs.stat', () => ({ value: { kind: 'file', size: 900_000, mtimeMs: 0, isLink: false } }))
   on('process.run', (_, e) => {
     session.sources.push(e.init?.stdin)
+    session.panes.push(e.argv.slice(1).join(' '))
     return { value: typeof result === 'function' ? result() : result }
   })
   on('ui.render', { component: 'AssistantMessage' }, ($, e) => {
@@ -100,6 +101,15 @@ test('draws a diagram once for many redraws', async ($, on) => {
 
   expect(session.sources.length).toBe(1)
   expect(session.texts.length).toBe(2)
+})
+
+test('draws again for another pane width', async ($, on) => {
+  const session = fakeSession(on, drawn)
+
+  await $.ui.mount({ ...reply(fence(FLOW)), viewport: { columns: 104, rows: 68 } })
+  await $.ui.mount({ ...reply(fence(FLOW)), requestId: 'r2', viewport: { columns: 209, rows: 84 } })
+
+  expect(session.panes).toEqual(['--columns 104 --rows 60', '--columns 209 --rows 60'])
 })
 
 test('keeps the pictures of one reply below the limit of Claude Code', async ($, on) => {

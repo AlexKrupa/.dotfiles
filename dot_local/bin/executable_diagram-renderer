@@ -13,7 +13,7 @@ import { flowchartToD2, stateDiagramToD2 } from '../share/diagram-renderer/graph
 import { BACKGROUND, UnsupportedSyntax, readSource, toDarkPalette } from '../share/diagram-renderer/mermaid-source.mjs'
 import { sequenceToD2 } from '../share/diagram-renderer/sequence-to-d2.mjs'
 
-const USAGE = 'usage: diagram-renderer [--format png|svg] [--output <file>] [<input>]'
+const USAGE = 'usage: diagram-renderer [--format png|svg] [--output <file>] [--columns <n> [--rows <n>]] [<input>]'
 const SHARE = join(homedir(), '.local/share/diagram-renderer')
 const CACHE = join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'diagram-renderer')
 const LOG = join(process.env.XDG_STATE_HOME || join(homedir(), '.local/state'), 'diagram-renderer/log')
@@ -29,6 +29,19 @@ const PNG_SCALES = [2, 1.75, 1.5, 1.25, 1, 0.75, 0.5]
 // Callers stop waiting after 25 seconds. D2 must leave time for Mermaid.
 const TIMEOUT_MS = 20_000
 const D2_TIMEOUT_MS = 8_000
+// The size of a terminal cell, compared with text of the size that D2 draws.
+const CELL = { width: 8, height: 16 }
+const D2_SPACING = [
+  '--elk-nodeNodeBetweenLayers', '40', '--elk-edgeNodeBetweenLayers', '20',
+  '--elk-padding', '[top=40,left=20,bottom=20,right=20]',
+]
+// From the most to the least preferred one.
+const LAYOUTS = [
+  {},
+  { legendPosition: 'bottom-center' },
+  { isTurned: true },
+  { isTurned: true, legendPosition: 'bottom-center' },
+]
 const FAILURE_LIFETIME_MS = 10 * 60 * 1000
 const CACHE_LIFETIME_MS = 60 * 24 * 60 * 60 * 1000
 const CHROME_PATHS = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium']
@@ -105,15 +118,20 @@ const addPngFailure = (path, scale, text) => {
 
 const escapeXml = text => text.replace(/[&<>"]/g, character => `&#${character.charCodeAt(0)};`)
 
+const svgSize = svg => {
+  const [, width, height] = /<svg[^>]*viewBox="[\d.-]+ [\d.-]+ ([\d.]+) ([\d.]+)"/.exec(svg)
+  return { width: Number(width), height: Number(height) }
+}
+
 /** Gives the picture its own size. Mermaid fits it to the page, which makes small diagrams huge. */
 const fixSvgSize = svg => {
   const root = /<svg[^>]*>/.exec(svg)[0]
-  const [, width, height] = /viewBox="[\d.-]+ [\d.-]+ ([\d.]+) ([\d.]+)"/.exec(root)
+  const { width, height } = svgSize(svg)
   const sized = root
     .replace(/\s(width|height)="[^"]*"/g, '')
     .replace(/max-width:[^;"]*;?/, '')
     .replace('<svg', `<svg width="${width}" height="${height}"`)
-  return { svg: svg.slice(svg.indexOf(root)).replace(root, () => sized), width: Number(width), height: Number(height) }
+  return { svg: svg.slice(svg.indexOf(root)).replace(root, () => sized), width, height }
 }
 
 const addSvgFailure = ({ svg, width, height }, text) => {
@@ -127,13 +145,33 @@ const addSvgFailure = ({ svg, width, height }, text) => {
 
 // ---- Tools ----
 
-const drawWithD2 = (source, translate, format, output, id) => {
-  const code = `vars: { d2-config: { theme-overrides: { N7: "${BACKGROUND}" } } }\n${translate(readSource(source))}`
-  const args = ['--theme', '200', '--layout', 'elk', '--pad', '20', '--omit-version', '--no-xml-tag', '--salt', id]
-  const draw = scale => {
-    run('d2', [...args, '--scale', String(scale), '-', output], { stdin: code, timeoutMs: D2_TIMEOUT_MS })
-    if (!existsSync(output)) throw new DrawingFailure('the diagram is empty')
+/** Finds the code whose picture has the largest text after the pane shrinks it. */
+const bestCode = (codes, pane, sizeOf) => {
+  const scaleOf = code => {
+    const { width, height } = sizeOf(code)
+    return Math.min(1, pane.width / width, pane.height / height)
   }
+  const scales = codes.map(scaleOf)
+  // A small gain is not worth a different layout.
+  return codes[scales.findIndex(scale => scale >= 0.9 * Math.max(...scales))]
+}
+
+const drawWithD2 = (source, translate, format, output, id, pane) => {
+  const codeOf = layout =>
+    `vars: { d2-config: { theme-overrides: { N7: "${BACKGROUND}" } } }\n${translate(readSource(source), layout)}`
+  const args = ['--theme', '200', '--layout', 'elk', ...D2_SPACING, '--pad', '20', '--omit-version', '--no-xml-tag', '--salt', id]
+  const drawCode = (code, scale, path) => {
+    run('d2', [...args, '--scale', String(scale), '-', path], { stdin: code, timeoutMs: D2_TIMEOUT_MS })
+    if (!existsSync(path)) throw new DrawingFailure('the diagram is empty')
+  }
+  const sizeOf = code => {
+    const path = `${output}.size.svg`
+    drawCode(code, 1, path)
+    return svgSize(readFileSync(path, 'utf8'))
+  }
+  const codes = pane ? [...new Set(LAYOUTS.map(codeOf))] : [codeOf({})]
+  const code = codes.length > 1 ? bestCode(codes, pane, sizeOf) : codes[0]
+  const draw = scale => drawCode(code, scale, output)
   // D2 doubles the pixels of a PNG by itself.
   if (format === 'png') setPngDensity(output, drawPng(output, scale => draw(scale / 2)))
   else draw(1)
@@ -184,7 +222,7 @@ const log = (source, reason) => {
 }
 
 /** Returns true if a second try can give a better picture. */
-const drawPicture = (source, format, output, id) => {
+const drawPicture = (source, format, output, id, pane) => {
   const type = diagramType(source)
   if (!type) throw new DrawingFailure('the input has no diagram')
   const translate = D2_TRANSLATORS[type]
@@ -192,7 +230,7 @@ const drawPicture = (source, format, output, id) => {
   let isTemporary = false
   if (translate) {
     try {
-      drawWithD2(source, translate, format, output, id)
+      drawWithD2(source, translate, format, output, id, pane)
       return false
     } catch (error) {
       if (!(error instanceof UnsupportedSyntax || error instanceof DrawingFailure)) throw error
@@ -218,11 +256,11 @@ const toolVersion = tool => {
   return path ? realpathSync(path) : ''
 }
 
-const cacheKey = (source, format) => {
+const cacheKey = (source, format, pane) => {
   const files = readdirSync(SHARE).filter(name => /\.(mjs|json)$/.test(name) && !name.includes('.test.')).sort()
   const hash = new Bun.CryptoHasher('sha256')
   for (const file of [import.meta.path, ...files.map(name => join(SHARE, name))]) hash.update(readFileSync(file))
-  hash.update([toolVersion('d2'), toolVersion('mmdc'), format, source].join('\0'))
+  hash.update([toolVersion('d2'), toolVersion('mmdc'), format, JSON.stringify(pane), source].join('\0'))
   return hash.digest('hex').slice(0, 32)
 }
 
@@ -236,8 +274,8 @@ const removeOldPictures = () => {
   }
 }
 
-const cachedPicture = (source, format) => {
-  const key = cacheKey(source, format)
+const cachedPicture = (source, format, pane) => {
+  const key = cacheKey(source, format, pane)
   const picture = join(CACHE, `${key}.${format}`)
   const temporary = join(CACHE, `${key}.temporary.${format}`)
   const failure = join(CACHE, `${key}.${format}.failure`)
@@ -250,7 +288,7 @@ const cachedPicture = (source, format) => {
   const folder = mkdtempSync(join(tmpdir(), 'diagram-renderer-'))
   try {
     const output = join(folder, `picture.${format}`)
-    const isTemporary = drawPicture(toDarkPalette(source), format, output, `d${key}`)
+    const isTemporary = drawPicture(toDarkPalette(source), format, output, `d${key}`, pane)
     const target = isTemporary ? temporary : picture
     copyFileSync(output, `${target}.${process.pid}`)
     renameSync(`${target}.${process.pid}`, target)
@@ -264,11 +302,21 @@ const cachedPicture = (source, format) => {
   }
 }
 
+/** Small changes of the pane do not need a new picture. */
+const paneSize = ({ columns, rows = '1000' }) => {
+  if (!columns) return null
+  if (![columns, rows].every(count => /^[1-9]\d*$/.test(count))) throw new Error(USAGE)
+  const rounded = count => Math.max(10, Math.floor(count / 10) * 10)
+  return { width: rounded(columns) * CELL.width, height: rounded(rows) * CELL.height }
+}
+
 const main = () => {
   const { values, positionals } = parseArgs({
     options: {
       format: { type: 'string', default: 'png' },
       output: { type: 'string' },
+      columns: { type: 'string' },
+      rows: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
     allowPositionals: true,
@@ -276,7 +324,7 @@ const main = () => {
   if (values.help) return console.log(USAGE)
   if (positionals.length > 1 || !['png', 'svg'].includes(values.format)) throw new Error(USAGE)
   const source = readFileSync(positionals[0] ?? 0, 'utf8')
-  const picture = cachedPicture(source, values.format)
+  const picture = cachedPicture(source, values.format, paneSize(values))
   if (values.output) copyFileSync(picture, values.output)
   else console.log(picture)
 }

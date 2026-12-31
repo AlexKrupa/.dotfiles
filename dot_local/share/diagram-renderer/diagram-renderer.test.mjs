@@ -61,6 +61,36 @@ test('keeps a PNG within the limits of Claude Code and herdr', () => {
   }
 }, SLOW)
 
+describe('pane size', () => {
+  const chain = (direction, length) =>
+    `flowchart ${direction}\n  ${Array.from({ length }, (_, index) => `n${index}["Box ${index}"]`).join(' --> ')}`
+  const sizeIn = (source, ...pane) => pngSize(run(pane, { stdin: source }).stdout.trim())
+  const isWide = ({ width, height }) => width > height
+
+  test('turns a diagram that is too wide or too high for the pane', () => {
+    expect(isWide(sizeIn(chain('LR', 9), '--columns', '60', '--rows', '60'))).toBe(false)
+    expect(isWide(sizeIn(chain('TD', 9), '--columns', '200', '--rows', '20'))).toBe(true)
+  })
+
+  test('keeps the direction of a diagram that fits, or without a pane size', () => {
+    expect(isWide(sizeIn(chain('LR', 4), '--columns', '100', '--rows', '60'))).toBe(true)
+    expect(isWide(sizeIn(chain('LR', 9)))).toBe(true)
+  })
+
+  test('puts the legend below a diagram only in a narrow pane', () => {
+    const file = join(SAMPLES, 'types.mmd')
+    const wide = pngSize(run(['--columns', '400', '--rows', '80', file]).stdout.trim())
+    const narrow = pngSize(run(['--columns', '100', '--rows', '60', file]).stdout.trim())
+
+    expect(wide).toEqual(pngSize(run([file]).stdout.trim()))
+    expect(narrow.width).toBeLessThan(wide.width * 0.7)
+  })
+
+  test('refuses a pane size that is not a number', () => {
+    expect(run(['--columns', 'x'], { stdin: 'flowchart LR\n  a --> b' })).toMatchObject({ exitCode: 1 })
+  })
+})
+
 describe('samples', () => {
   const samples = { types: true, big: true, seq: true, state: true, class: false, er: false }
   for (const [name, usesD2] of Object.entries(samples)) {

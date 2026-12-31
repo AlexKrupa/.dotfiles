@@ -4,6 +4,7 @@ import { BACKGROUND, UnsupportedSyntax, isInvisibleText, labelText, parseStateme
 import { quoted, titleLines } from './d2-source.mjs'
 
 const LEGEND_ID = 'legend'
+const TURNED = { right: 'down', left: 'down', down: 'right', up: 'right' }
 const DIRECTIONS = { LR: 'right', RL: 'left', BT: 'up', TB: 'down', TD: 'down' }
 const FRAME = { 'font-size': 18, fill: '#21222c', stroke: '#6272a4' }
 const MARK_WIDTH = 3
@@ -399,7 +400,7 @@ const edgeLine = (graph, edge, paths) => {
   return `${paths.get(edge.source)} ${arrow} ${paths.get(edge.target)}${label} { ${[...styleLines(style), ...heads].join('; ')} }`
 }
 
-const toD2 = (graph, title) => {
+const toD2 = (graph, title, { isTurned = false, legendPosition = 'bottom-right' } = {}) => {
   if (graph.openGroups.length) throw new UnsupportedSyntax(`${graph.openGroups.at(-1).id} has no end`)
   // A state or a node can be mentioned before the group with the same id starts.
   for (const id of graph.groups.keys()) {
@@ -412,13 +413,16 @@ const toD2 = (graph, title) => {
   const paths = new Map()
   const isInLegend = id => (graph.nodes.get(id) ?? graph.groups.get(id))?.parent === LEGEND_ID
 
-  const lines = [`direction: ${graph.direction}`, ...titleLines(title)]
+  const direction = isTurned ? TURNED[graph.direction] : graph.direction
+  // The arrows of a vertical diagram enter a frame at the top, and would cross a title in the middle.
+  const frameLines = ['down', 'up'].includes(direction) ? ['label.near: top-left'] : []
+  const lines = [`direction: ${direction}`, ...titleLines(title)]
   const emitMembers = (parent, prefix) => {
     for (const [id, group] of graph.groups) {
       if (group.parent !== parent) continue
       paths.set(id, prefix + keys.get(id))
       lines.push(`${keys.get(id)}: ${quoted(group.label)} {`, ...styleLines({ ...FRAME, ...shapeStyle(graph.styleOf(id)) }))
-      if (id === LEGEND_ID) lines.push('near: bottom-right', 'grid-rows: 1', 'grid-gap: 8')
+      lines.push(...(id === LEGEND_ID ? [`near: ${legendPosition}`, 'grid-rows: 1', 'grid-gap: 8'] : frameLines))
       emitMembers(id, `${paths.get(id)}.`)
       lines.push('}')
     }
@@ -438,5 +442,5 @@ const toD2 = (graph, title) => {
   return lines.join('\n')
 }
 
-export const flowchartToD2 = ({ title, statements }) => toD2(parseFlowchart(statements), title)
-export const stateDiagramToD2 = ({ title, statements }) => toD2(parseStateDiagram(statements), title)
+export const flowchartToD2 = ({ title, statements }, layout) => toD2(parseFlowchart(statements), title, layout)
+export const stateDiagramToD2 = ({ title, statements }, layout) => toD2(parseStateDiagram(statements), title, layout)

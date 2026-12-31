@@ -6,6 +6,8 @@ const FENCE = /^ {0,3}(`{3,}|~{3,})\s*(.*?)\s*$/
 const PREAMBLE = /^\s*(---\n[\s\S]*?\n---\n|%%.*\n|\n)/
 // Claude Code limits the pictures of one message to 2 MiB together.
 const MAX_REPLY_BYTES = 2 * 1024 * 1024
+// Prismantis draws a picture with at most this many rows (`imageSize: large`).
+const PICTURE_ROWS = 60
 const RENDER_TIMEOUT_MS = 25_000
 const RETRY_AFTER_MS = 60_000
 
@@ -38,10 +40,10 @@ const findDiagrams = (lines: string[]): Block[] => {
   return blocks
 }
 
-const draw = async ($: EngineInterface, source: string): Promise<Picture> => {
+const draw = async ($: EngineInterface, source: string, pane: string[]): Promise<Picture> => {
   try {
     const renderer = `${await $.env.get('HOME')}/.local/bin/diagram-renderer`
-    const { exitCode, stdout, stderr } = await $.process.run([renderer], { stdin: source, timeoutMs: RENDER_TIMEOUT_MS })
+    const { exitCode, stdout, stderr } = await $.process.run([renderer, ...pane], { stdin: source, timeoutMs: RENDER_TIMEOUT_MS })
     if (exitCode !== 0) return { reason: stderr.trim().replace(/^diagram-renderer: /, '') }
     const path = stdout.trim()
     return { path, sizeBytes: (await $.fs.stat(path)).size }
@@ -51,11 +53,12 @@ const draw = async ($: EngineInterface, source: string): Promise<Picture> => {
 }
 
 // A redraw asks for the same picture again.
-const sharedPicture = ($: EngineInterface, source: string): Promise<Picture> => {
-  const known = pictures.get(source)
+const sharedPicture = ($: EngineInterface, source: string, pane: string[]): Promise<Picture> => {
+  const key = [...pane, source].join(' ')
+  const known = pictures.get(key)
   if (known && Date.now() < known.retryAtMs) return known.picture
-  const entry = { picture: draw($, source), retryAtMs: Infinity }
-  pictures.set(source, entry)
+  const entry = { picture: draw($, source, pane), retryAtMs: Infinity }
+  pictures.set(key, entry)
   void entry.picture.then(picture => {
     if ('reason' in picture) entry.retryAtMs = picture.isUnfinished ? 0 : Date.now() + RETRY_AFTER_MS
   })
@@ -64,9 +67,9 @@ const sharedPicture = ($: EngineInterface, source: string): Promise<Picture> => 
 
 // Claude Code cancels the calls of a redraw that it no longer needs, but a later redraw can wait for
 // the same picture.
-const pictureOf = async ($: EngineInterface, source: string): Promise<Picture> => {
-  const picture = await sharedPicture($, source)
-  return 'reason' in picture && picture.isUnfinished ? sharedPicture($, source) : picture
+const pictureOf = async ($: EngineInterface, source: string, pane: string[]): Promise<Picture> => {
+  const picture = await sharedPicture($, source, pane)
+  return 'reason' in picture && picture.isUnfinished ? sharedPicture($, source, pane) : picture
 }
 
 const countImages = (tree: RenderChildren): number => {
@@ -106,7 +109,9 @@ export const register: Register = on => {
     const blocks = findDiagrams(lines)
     if (blocks.length === 0) return next(e)
 
-    const drawn = await Promise.all(blocks.map(block => pictureOf($, block.source)))
+    const columns = e.viewport?.columns
+    const pane = columns ? ['--columns', String(columns), '--rows', String(PICTURE_ROWS)] : []
+    const drawn = await Promise.all(blocks.map(block => pictureOf($, block.source, pane)))
     const { text, pictureCount } = withPictures(lines, blocks, drawn, true)
     const reply = await next({ ...e, props: { ...e.props, text } })
     if (countImages(reply) >= pictureCount) return reply
