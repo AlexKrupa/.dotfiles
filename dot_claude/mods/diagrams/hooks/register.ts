@@ -9,7 +9,7 @@ const MAX_REPLY_BYTES = 2 * 1024 * 1024
 const RENDER_TIMEOUT_MS = 25_000
 const RETRY_AFTER_MS = 60_000
 
-type Picture = { path: string; sizeBytes: number } | { reason: string }
+type Picture = { path: string; sizeBytes: number } | { reason: string; isUnfinished?: boolean }
 type Block = { firstLine: number; lastLine: number; source: string }
 
 const pictures = new Map<string, { picture: Promise<Picture>; retryAtMs: number }>()
@@ -46,20 +46,27 @@ const draw = async ($: EngineInterface, source: string): Promise<Picture> => {
     const path = stdout.trim()
     return { path, sizeBytes: (await $.fs.stat(path)).size }
   } catch (error) {
-    return { reason: error instanceof Error ? error.message : String(error) }
+    return { reason: error instanceof Error ? error.message : String(error), isUnfinished: true }
   }
 }
 
 // A redraw asks for the same picture again.
-const pictureOf = ($: EngineInterface, source: string): Promise<Picture> => {
+const sharedPicture = ($: EngineInterface, source: string): Promise<Picture> => {
   const known = pictures.get(source)
   if (known && Date.now() < known.retryAtMs) return known.picture
   const entry = { picture: draw($, source), retryAtMs: Infinity }
   pictures.set(source, entry)
   void entry.picture.then(picture => {
-    if ('reason' in picture) entry.retryAtMs = Date.now() + RETRY_AFTER_MS
+    if ('reason' in picture) entry.retryAtMs = picture.isUnfinished ? 0 : Date.now() + RETRY_AFTER_MS
   })
   return entry.picture
+}
+
+// Claude Code cancels the calls of a redraw that it no longer needs, but a later redraw can wait for
+// the same picture.
+const pictureOf = async ($: EngineInterface, source: string): Promise<Picture> => {
+  const picture = await sharedPicture($, source)
+  return 'reason' in picture && picture.isUnfinished ? sharedPicture($, source) : picture
 }
 
 const countImages = (tree: RenderChildren): number => {

@@ -10,13 +10,13 @@ const whole = { isStdoutTruncated: false, isStderrTruncated: false }
 const drawn: ProcessRunResult = { ...whole, exitCode: 0, stdout: '/cache/a.png\n', stderr: '' }
 const failed: ProcessRunResult = { ...whole, exitCode: 1, stdout: '', stderr: 'diagram-renderer: Mermaid failed: Parse error on line 2 `x`\n' }
 
-function fakeSession(on: On, result: ProcessRunResult, showsPictures = true) {
+function fakeSession(on: On, result: ProcessRunResult | (() => ProcessRunResult), showsPictures = true) {
   const session = { sources: [] as (string | undefined)[], texts: [] as string[] }
   on('env.get', () => ({ value: '/home/me' }))
   on('fs.stat', () => ({ value: { kind: 'file', size: 900_000, mtimeMs: 0, isLink: false } }))
   on('process.run', (_, e) => {
     session.sources.push(e.init?.stdin)
-    return { value: result }
+    return { value: typeof result === 'function' ? result() : result }
   })
   on('ui.render', { component: 'AssistantMessage' }, ($, e) => {
     session.texts.push(e.props.text)
@@ -110,4 +110,16 @@ test('keeps the pictures of one reply below the limit of Claude Code', async ($,
 
   expect(session.texts[0]!.match(/!\[Diagram\]/g)?.length).toBe(2)
   expect(session.texts[0]).toContain(`${texts[2]}\n\n\`the pictures of this reply are larger than 2 MB\``)
+})
+
+test('draws again after Claude Code cancels a drawing', async ($, on) => {
+  const session = fakeSession(on, () => {
+    if (session.sources.length === 1) throw new Error('aborted')
+    return drawn
+  })
+
+  await $.ui.mount(reply(fence(FLOW)))
+
+  expect(session.sources).toEqual([FLOW, FLOW])
+  expect(session.texts).toEqual(['\n![Diagram](/cache/a.png)\n'])
 })
