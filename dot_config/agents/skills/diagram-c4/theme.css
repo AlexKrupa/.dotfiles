@@ -1,0 +1,46 @@
+/* The official Dracula Classic (dark) and Alucard Classic (light) colors: https://draculatheme.com/spec
+   likec4.config.json has only one set of colors for both modes, and none for the page or a change. */
+[data-mantine-color-scheme='dark'] {
+  --dracula-background: #282a36;
+  --dracula-panel: #343746;
+  --dracula-box: #44475a;
+  --dracula-text: #f8f8f2;
+  --dracula-dimmed: #bfc4d9;
+  --dracula-line: #bd93f9;
+  --dracula-added: #50fa7b;
+  --dracula-removed: #ff5555;
+  --dracula-modified: #f1fa8c;
+}
+[data-mantine-color-scheme='light'] {
+  --dracula-background: #fffbeb;
+  --dracula-panel: #efeddc;
+  --dracula-box: #efeddc;
+  --dracula-text: #1f1f1f;
+  --dracula-dimmed: #6c664b;
+  --dracula-line: #644ac9;
+  --dracula-added: #14710a;
+  --dracula-removed: #cb3a2a;
+  --dracula-modified: #846e15;
+}
+[data-mantine-color-scheme],
+.likec4-root {
+  --mantine-color-body: var(--dracula-background) !important;
+  --colors-likec4-panel-bg: var(--dracula-panel) !important;
+  --colors-likec4-diff-added: var(--dracula-added) !important;
+  --colors-likec4-diff-removed: var(--dracula-removed) !important;
+  --colors-likec4-diff-modified: var(--dracula-modified) !important;
+}
+.react-flow,
+.react-flow__background {
+  background-color: var(--dracula-background) !important;
+}
+/* The colors of the example model, and the default ones of boxes and arrows. */
+:is([data-likec4-color='slate'], [data-likec4-color='muted'], [data-likec4-color='primary'], [data-likec4-color='gray']) {
+  --likec4-palette-fill: var(--dracula-box) !important;
+  --likec4-palette-stroke: var(--dracula-line) !important;
+  --likec4-palette-hiContrast: var(--dracula-text) !important;
+  --likec4-palette-loContrast: var(--dracula-dimmed) !important;
+  --likec4-palette-relation-stroke: var(--dracula-line) !important;
+  --likec4-palette-relation-label: var(--dracula-text) !important;
+  --likec4-palette-relation-label-bg: var(--dracula-background) !important;
+}
