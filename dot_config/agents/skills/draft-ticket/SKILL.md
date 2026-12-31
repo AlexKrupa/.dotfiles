@@ -40,8 +40,10 @@ replaces the placeholder id with it (see "Real ticket id").
 - Write each fact once, in one section.
 - Leave out optional sections that would be empty. Do not write "None" or "N/A".
 - Make the ticket easy to scan: short paragraphs of 1-3 sentences, and lists for items.
-- Prose in the file can be wrapped. Some trackers, for example GitHub, show a single line break as a
-  new line. For these, join the lines of each paragraph and list item before publishing.
+- Prose in the file can be wrapped. Before publishing the text as a description or a comment, not as
+  an `.md` file, join the wrapped lines with
+  `prettier --no-config --prose-wrap never --parser markdown < <file>`. It prints the text, and
+  the draft file stays wrapped. Without it, some trackers show each line break as a new line.
 
 ## Ticket format
 

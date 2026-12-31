@@ -214,8 +214,10 @@ Start here. This is the core change.
 
 - The first H1 is the title. The description is all text between the title and `# Review comments`.
   A wrapper splits the file on the `# Review comments` heading.
-- Prose in the file can be wrapped. GitHub shows a single line break in a PR description or comment
-  as a new line, so on GitHub, join the lines of each paragraph and list item before publishing.
+- Prose in the file can be wrapped. Before publishing the text as a description or a comment, not as
+  an `.md` file, join the wrapped lines with
+  `prettier --no-config --prose-wrap never --parser markdown < <file>`. It prints the text, and
+  the draft file stays wrapped. Without it, GitHub shows each line break as a new line.
 - The `---` line before `# Review comments` is only a visual separator. Leave an empty line above
   it, otherwise Markdown turns the previous paragraph into a heading.
 - If there are no review comments, omit both the `---` line and the `# Review comments` part.
