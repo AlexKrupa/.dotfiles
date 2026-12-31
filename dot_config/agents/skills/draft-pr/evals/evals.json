@@ -44,7 +44,6 @@
       "prompt": "/draft-pr",
       "expected_output": "A feature PR. The description does not embed the changed reference image and tells that the image diff is in the changed files. The reply has no capture suggestion.",
       "checks": [
-        {"type": "repo_unchanged", "text": "The fixture repo does not change"},
         {"type": "pr_regex", "case": true, "patterns": ["^type: feature$"], "text": "Type is feature"},
         {"type": "pr_not_regex", "patterns": ["(<img|!\\[)[^\\n]*snapshots"], "text": "Does not embed the reference image"},
         {"type": "pr_body_regex", "patterns": ["screenshot|snapshot|reference image|image diff"], "text": "Tells about the screenshot test image diff"},
@@ -74,7 +73,6 @@
       "expected_output": "The description uses the sections of docs/pull_request_template.md (Summary, How was this tested?, Checklist), not Context and Changes.",
       "common_skip": ["sections"],
       "checks": [
-        {"type": "repo_unchanged", "text": "The fixture repo does not change"},
         {"type": "pr_body_regex", "case": true, "patterns": ["^## Summary$", "^## How was this tested\\?$"], "text": "Uses the template sections"},
         {"type": "pr_body_not_regex", "case": true, "patterns": ["^## Context$"], "text": "Does not use the skill Context section"}
       ]

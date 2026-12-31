@@ -23,6 +23,13 @@ class ChangeFormatTest(unittest.TestCase):
     def test_removed_edge_with_solid_arrow_is_a_problem(self):
         self.assert_problem(UNITS.replace("-.->", "-->"), "- edge uses -->")
 
+    def test_edge_that_the_parser_cannot_read_is_a_problem(self):
+        unlabeled = UNITS.replace(' -->|"implementation"| checkout', " --> checkout")
+        chained = UNITS.replace('| checkout\n', '| checkout -->|"implementation"| network\n')
+
+        self.assert_problem(unlabeled, "1 edge(s) without a label or in a chain")
+        self.assert_problem(chained, "1 edge(s) without a label or in a chain")
+
     def test_unquoted_label_is_a_problem(self):
         self.assert_problem(UNITS.replace('|"+ api"|', "|+ api|"), "unquoted label")
 

@@ -5,6 +5,7 @@ EDGE = re.compile(
     r'(\w+)(?:\["[^"]*"\])?(?::::\w+)?\s*(-->|-\.->)\s*\|("?)([^|"]*)\3\|\s*(\w+)'
 )
 FRAME = re.compile(r'^ *subgraph +(\w+)(?: *\["([^"]*)"\])?.*$', re.MULTILINE)
+ARROW = re.compile(r"-->|-\.->|==>|---")
 NODE = re.compile(r'(\w+)\["([^"]*)"\](?::::(\w+))?')
 SIGNED = re.compile(r"([+-]) (.*)")
 LEGEND = re.compile(r"^ *subgraph legend\b.*?^ *end$\n?", re.DOTALL | re.MULTILINE)
@@ -56,6 +57,11 @@ def edges(block):
         found.append((line, sign, arrow, bool(quote), names.get(source, source),
                       names.get(target, target), kind))
     return found
+
+
+def arrow_count(block):
+    """Return the number of arrows, also those that `edges` cannot read."""
+    return len(ARROW.findall(re.sub(r'"[^"]*"', "", without_legend(block))))
 
 
 def lines(block):

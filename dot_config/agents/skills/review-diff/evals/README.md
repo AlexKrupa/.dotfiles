@@ -9,7 +9,8 @@ transcript with fixed checks.
 - `evals.json` - evals, prompts, and checks. `common_checks` apply to every eval unless it sets
   `"common": false` or lists ids in `common_skip`.
 - `fixtures/*.sh` - one repo builder per eval. The header comment lists the seeded defects.
-- `run.py` - builds the repos, runs `claude -p`, moves the reports and the C4 pages out of `~/.ai/`, and grades.
+- `run.py` - builds the repos, runs `claude -p`, moves the reports and the C4 pages out of `~/.ai/`,
+  and grades.
 - `grade.py` - report check types and grading. Writes `grading.json` for skill-creator's viewer.
 - `helpers.test.sh` - tests for `bin/git-diff-context.sh`, `docs-index.sh`,
   `bin/review-report-path.sh`. No LLM.
@@ -29,7 +30,7 @@ The shared harness, `compare.py`, and the fixture helpers are in `~/.config/agen
 W=~/.ai/ai/evals/review-diff-workspace
 ./helpers.test.sh
 python3 -m unittest grade_test
-./run.py $W/iteration-2              # 10 evals x 3 runs, live skill
+./run.py $W/iteration-2              # 24 evals x 3 runs, live skill
 ./run.py $W/iteration-2 fan-out      # 23-file fan-out eval, slow
 ~/.config/agents/evals/compare.py $W/iteration-1 $W/iteration-2
 ```

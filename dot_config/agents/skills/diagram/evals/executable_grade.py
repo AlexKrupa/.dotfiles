@@ -51,6 +51,9 @@ def edge_problems(block):
     bad = [f"unquoted label: {e[0][:60]!r}" for e in edges if not e[3]]
     bad += [f"{e[1] or 'unchanged'} edge uses {e[2]}: {e[0][:60]!r}"
             for e in edges if e[2] != ARROWS[e[1]]]
+    unread = mermaid.arrow_count(block) - len(edges)
+    if unread:
+        bad.append(f"{unread} edge(s) without a label or in a chain")
     ranks = [["+", "-", ""].index(e[1]) for e in edges]
     if ranks != sorted(ranks):
         bad.append("edge order is not added, removed, other")

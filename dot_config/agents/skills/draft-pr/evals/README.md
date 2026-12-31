@@ -9,8 +9,8 @@ reply of the first turn, and the transcript.
 - `evals.json` - evals, prompts, checks, and pattern sets. `common_checks` apply to every eval
   unless it sets `"common": false` or lists ids in `common_skip`.
 - `fixtures/*.sh` - one repo builder per eval. The header comment lists what the eval tests. The
-  base repo is `draft-ticket`'s `notes-app.sh`. `type-diagram` uses a fixture of the `diagram` evals. It
-  checks only that the diagram is there, because the `diagram` evals check the diagrams.
+  base repo is `draft-ticket`'s `notes-app.sh`. `type-diagram` uses a fixture of the `diagram`
+  evals. It checks only that the diagram is there, because the `diagram` evals check the diagrams.
 - `run.py` - builds the repos, runs `claude -p`, copies the PR file from `~/.ai/<repo-slug>/prs/` to
   `outputs/prs/`, writes `outputs/git-state.txt`, deletes `~/.ai/<repo-slug>/`, and grades. The runs
   use a temp `XDG_STATE_HOME`, and thus not the real daemon.
@@ -31,9 +31,8 @@ W=~/.ai/ai/evals/draft-pr-workspace
 
 Use Opus with `--effort medium`, the usual setup for PR work.
 
-`small-fix`, `stack-fixup`, and `untracked-stack` change the fixture repo on purpose (git-spice
-setup, track, sync, restack, squash). They have no `repo_unchanged` check. Their `state_*` checks
-test the branch state.
+The evals that write a PR file change the fixture repo on purpose (git-spice setup, track, sync,
+restack, squash). They have no `repo_unchanged` check. Their `state_*` checks test the branch state.
 
 The `watch-*` evals test the `mine` watch rules of `~/src/me/kamaji/references/author.md` and the
 skill `fix-pr`. The agent finds the skill with `kamaji config get roles.mine.skill`, so
