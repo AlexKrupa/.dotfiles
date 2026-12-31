@@ -71,9 +71,11 @@ local function picture_of(diagram, format)
   return vim.fn.readblob(vim.trim(result.stdout))
 end
 
-local function start()
-  folder = vim.fn.tempname()
-  vim.fn.mkdir(folder .. '/preview', 'p')
+local function start(opts)
+  if not (opts and opts.keeps_folder) then
+    folder = vim.fn.tempname()
+    vim.fn.mkdir(folder .. '/preview', 'p')
+  end
   child = vim.fn.jobstart({ vim.v.progpath, '--clean', '--embed', '--headless' }, {
     rpc = true,
     env = vim.tbl_extend('error', renderer_folders(), { SNACKS_GHOSTTY = '1' }),
@@ -126,6 +128,24 @@ local tests = {
       end)
       expect(picture_of(GOOD, 'png'), vim.fn.readblob(snacks_pictures()[1]))
       expect({}, notifications())
+    end,
+  },
+  {
+    'draws a picture again that is older than diagram-renderer',
+    function()
+      open(GOOD)
+      wait_for('picture', function()
+        return #snacks_pictures() == 1
+      end)
+      local path = snacks_pictures()[1]
+      vim.fn.writefile({ 'old picture' }, path)
+      vim.uv.fs_utime(path, 1, 1)
+      vim.fn.jobstop(child)
+      start { keeps_folder = true }
+      open(GOOD)
+      wait_for('new picture', function()
+        return vim.fn.filereadable(path) == 1 and vim.fn.readblob(path) == picture_of(GOOD, 'png')
+      end)
     end,
   },
   {

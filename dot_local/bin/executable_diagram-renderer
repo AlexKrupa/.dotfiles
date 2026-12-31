@@ -23,7 +23,9 @@ const FONT = '/System/Library/Fonts/Menlo.ttc'
 // Claude Code refuses larger pictures.
 const MAX_PNG_BYTES = 1.9 * 1024 * 1024
 const MAX_PNG_SIDE = 4096
-const PNG_SCALES = [2, 1.5, 1, 0.5]
+// herdr 0.9 silently skips a picture above about 5.8 megapixels, and keeps 64 MB of pixels per pane.
+const MAX_PNG_PIXELS = 4_000_000
+const PNG_SCALES = [2, 1.75, 1.5, 1.25, 1, 0.75, 0.5]
 // Callers stop waiting after 25 seconds. D2 must leave time for Mermaid.
 const TIMEOUT_MS = 20_000
 const D2_TIMEOUT_MS = 8_000
@@ -64,7 +66,8 @@ const drawPng = (output, draw) => {
     draw(scale)
     const data = readFileSync(output)
     const { width, height } = pngSize(data)
-    if (data.length <= MAX_PNG_BYTES && Math.max(width, height) <= MAX_PNG_SIDE) return scale
+    const isSmall = data.length <= MAX_PNG_BYTES && width * height <= MAX_PNG_PIXELS
+    if (isSmall && Math.max(width, height) <= MAX_PNG_SIDE) return scale
   }
   throw new DrawingFailure('the picture is too large')
 }

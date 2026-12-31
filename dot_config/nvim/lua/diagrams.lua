@@ -30,7 +30,28 @@ local function report(reason)
   end
 end
 
+local function renderer_time()
+  local files = vim.fn.glob(vim.env.HOME .. '/.local/share/diagram-renderer/*', false, true)
+  local newest = vim.fn.getftime(RENDERER)
+  for _, file in ipairs(files) do
+    newest = math.max(newest, vim.fn.getftime(file))
+  end
+  return newest
+end
+
+-- snacks keeps a picture as long as the diagram text stays the same.
+local function delete_old_pictures()
+  local newest = renderer_time()
+  for _, file in ipairs(vim.fn.glob(Snacks.image.config.cache .. '/*.chart.*png*', false, true)) do
+    if vim.fn.getftime(file) < newest then
+      vim.fn.delete(file)
+    end
+  end
+end
+
 function M.setup_snacks()
+  delete_old_pictures()
+
   local spawn = require 'snacks.util.spawn'
   local new = spawn.new
   function spawn.new(opts)

@@ -46,14 +46,18 @@ const textPosition = (svg, text) => {
   return { x: Number(x), y: Number(y) }
 }
 
-test('keeps each side of a PNG within the limit of Claude Code', () => {
-  // At full scale, some of these pictures are a little wider than the limit.
-  for (const length of [12, 14, 16, 18, 20]) {
-    const chain = Array.from({ length }, (_, index) => `n${index}["Box ${index}"]`).join(' -->|"uses"| ')
+test('keeps a PNG within the limits of Claude Code and herdr', () => {
+  // At full scale, some of these pictures are a little larger than a limit.
+  const sizes = [[12, 1], [14, 1], [16, 1], [18, 1], [20, 1], [10, 14], [10, 24]]
+  for (const [length, rowCount] of sizes) {
+    const rows = Array.from({ length: rowCount }, (_, row) =>
+      Array.from({ length }, (_, index) => `n${row}_${index}["Box ${index}"]`).join(' -->|"uses"| '))
 
-    const { stdout } = run([], { stdin: `flowchart LR\n  ${chain}` })
+    const { stdout } = run([], { stdin: `flowchart LR\n  ${rows.join('\n  ')}` })
 
-    expect(pngSize(stdout.trim()).width).toBeLessThanOrEqual(4096)
+    const { width, height } = pngSize(stdout.trim())
+    expect(Math.max(width, height)).toBeLessThanOrEqual(4096)
+    expect(width * height).toBeLessThanOrEqual(4_000_000)
   }
 }, SLOW)
 

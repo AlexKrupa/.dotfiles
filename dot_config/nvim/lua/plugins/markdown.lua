@@ -97,8 +97,6 @@ return {
         doc = { max_width = 1000, max_height = 1000 },
         convert = {
           -- The arguments of diagram-renderer, see lua/diagrams.lua.
-          -- Cached images are keyed by the diagram text only: after a change of the look,
-          -- delete stdpath('cache')/snacks/image.
           mermaid = { '--output', '{file}', '{src}' },
         },
       },
