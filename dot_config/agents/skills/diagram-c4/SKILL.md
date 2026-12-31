@@ -7,7 +7,7 @@ description: Use when the user asks for a C4 diagram, a LikeC4 page, or an inter
 
 Builds one local HTML page with LikeC4. The page has two levels: the build units, then the types
 inside each changed unit. The user can switch between before, changes, and after, and can open the
-details of each box.
+details of each box. The colors are Dracula, or its light variant when the system is in light mode.
 
 The page is only for the user. Do not put it, or its link, in a PR, a ticket, or a repo file.
 
@@ -44,6 +44,8 @@ Build one page for each change. If the change has several diagrams, it still get
   Without it, the user cannot zoom in while the changes are shown.
 - Write `autoLayout LeftRight 200 110` in each view. With the default distance, long labels fill the
   space between two boxes.
+- Use only the colors `slate` and `muted`, as in the example. `theme.css` sets them for light and dark
+  mode.
 - `include` in `index` must list the added units, because `*` finds only the units in `model`.
 
 ## Details
