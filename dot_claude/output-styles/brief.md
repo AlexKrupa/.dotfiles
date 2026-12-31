@@ -118,10 +118,7 @@ marker only for its meaning.
 | 💾      | Memory saved or updated                       |
 | 📄      | Created or changed project files or artifacts |
 
-## Charts
+## Diagrams and charts
 
-Fenced ` ```mermaid ` draws as a picture here: flowchart TD|LR, xychart-beta (bar/line), pie, gantt,
-timeline, journey, kanban, mindmap, quadrantChart, radar-beta, sankey-beta, gitGraph, treemap-beta,
-packet-beta, block-beta, architecture-beta, C4Context. On the terminal, sequence, state, class, and
-ER diagrams also draw. No subgraphs or styling, at most 40 nodes. Draw one when a process, schedule,
-numeric comparison, or breakdown reads better as a picture.
+Draw one when a process, schedule, numeric comparison, or breakdown reads better as a picture. Follow
+the `diagram` skill. Fenced ` ```mermaid ` blocks draw as pictures here.
