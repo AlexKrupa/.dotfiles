@@ -160,6 +160,10 @@ local tests = {
         return #snacks_pictures() == 1
       end)
       local wide = snacks_pictures()[1]
+      lua 'vim.cmd "split | enew | resize 5"'
+      vim.wait(1500)
+      expect({ wide }, snacks_pictures())
+      lua 'vim.cmd "close"'
       lua 'vim.cmd "vsplit | enew | vertical resize 150"'
       wait_for('narrow picture', function()
         return #snacks_pictures() == 2

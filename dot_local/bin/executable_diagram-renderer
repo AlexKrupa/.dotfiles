@@ -29,7 +29,8 @@ const PNG_SCALES = [2, 1.75, 1.5, 1.25, 1, 0.75, 0.5]
 // Callers stop waiting after 25 seconds. D2 must leave time for Mermaid.
 const TIMEOUT_MS = 20_000
 const D2_TIMEOUT_MS = 8_000
-// The size of a terminal cell, compared with text of the size that D2 draws.
+const LAYOUT_TIMEOUT_MS = 3_000
+// With this cell size, D2 text is about as large as the terminal text.
 const CELL = { width: 8, height: 16 }
 const D2_SPACING = [
   '--elk-nodeNodeBetweenLayers', '40', '--elk-edgeNodeBetweenLayers', '20',
@@ -145,11 +146,11 @@ const addSvgFailure = ({ svg, width, height }, text) => {
 
 // ---- Tools ----
 
-/** Finds the code whose picture has the largest text after the pane shrinks it. */
+/** The pane shrinks a picture that does not fit, and its text. `sizeOf` gives null if D2 fails. */
 const bestCode = (codes, pane, sizeOf) => {
   const scaleOf = code => {
-    const { width, height } = sizeOf(code)
-    return Math.min(1, pane.width / width, pane.height / height)
+    const size = sizeOf(code)
+    return size ? Math.min(1, pane.width / size.width, pane.height / size.height) : 0
   }
   const scales = codes.map(scaleOf)
   // A small gain is not worth a different layout.
@@ -160,14 +161,19 @@ const drawWithD2 = (source, translate, format, output, id, pane) => {
   const codeOf = layout =>
     `vars: { d2-config: { theme-overrides: { N7: "${BACKGROUND}" } } }\n${translate(readSource(source), layout)}`
   const args = ['--theme', '200', '--layout', 'elk', ...D2_SPACING, '--pad', '20', '--omit-version', '--no-xml-tag', '--salt', id]
-  const drawCode = (code, scale, path) => {
-    run('d2', [...args, '--scale', String(scale), '-', path], { stdin: code, timeoutMs: D2_TIMEOUT_MS })
+  const drawCode = (code, scale, path, timeoutMs = D2_TIMEOUT_MS) => {
+    run('d2', [...args, '--scale', String(scale), '-', path], { stdin: code, timeoutMs })
     if (!existsSync(path)) throw new DrawingFailure('the diagram is empty')
   }
   const sizeOf = code => {
     const path = `${output}.size.svg`
-    drawCode(code, 1, path)
-    return svgSize(readFileSync(path, 'utf8'))
+    try {
+      drawCode(code, 1, path, LAYOUT_TIMEOUT_MS)
+      return svgSize(readFileSync(path, 'utf8'))
+    } catch (error) {
+      if (error instanceof DrawingFailure) return null
+      throw error
+    }
   }
   const codes = pane ? [...new Set(LAYOUTS.map(codeOf))] : [codeOf({})]
   const code = codes.length > 1 ? bestCode(codes, pane, sizeOf) : codes[0]

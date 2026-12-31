@@ -9,7 +9,7 @@ transcript with fixed checks.
 - `evals.json` - evals, prompts, and checks. `common_checks` apply to every eval unless it sets
   `"common": false` or lists ids in `common_skip`.
 - `fixtures/*.sh` - one repo builder per eval. The header comment lists the seeded defects.
-- `run.py` - builds the repos, runs `claude -p`, moves the reports out of `~/.ai/`, and grades.
+- `run.py` - builds the repos, runs `claude -p`, moves the reports and the C4 pages out of `~/.ai/`, and grades.
 - `grade.py` - report check types and grading. Writes `grading.json` for skill-creator's viewer.
 - `helpers.test.sh` - tests for `bin/git-diff-context.sh`, `docs-index.sh`,
   `bin/review-report-path.sh`. No LLM.

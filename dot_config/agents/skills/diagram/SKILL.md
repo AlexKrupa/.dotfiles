@@ -68,7 +68,8 @@ from 0 in this order: one `linkStyle` line for the added edges, one for the remo
 
 ## Scope
 
-- Draw the changed boxes and their direct neighbors. Leave out everything else in a unit.
+- Units: draw the changed units, and the units at the ends of the changed edges.
+- Types: draw the changed types and their direct neighbors. Leave out everything else in a unit.
 - Draw unchanged edges only between these boxes.
 - Dependents: draw the code that uses a changed box as "affected" only in these cases:
   - A public signature or public behavior changes.

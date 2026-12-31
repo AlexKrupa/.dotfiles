@@ -23,7 +23,7 @@ check "example builds" "$?" 0
 check "prints the link of the page" "$page" "file://$tmp/new%20folder/page.html"
 check "page selects the change" "$(grep -c '#/view/index/?diff=change' "$tmp/new folder/page.html")" 1
 check "arrows have right angles" "$(grep -c 'id:`index`,routing:`ortho`' "$tmp/new folder/page.html")" 1
-check "page has the light and dark colors" "$(grep -cE 'dracula-background: #(282a36|ffffff)' "$tmp/new folder/page.html")" 2
+check "page has the light and dark colors" "$(grep -cE 'page-background: #(282a36|ffffff)' "$tmp/new folder/page.html")" 2
 
 sed 's/checkout -\[depends\]-> legacy/checkout -[depends]-> missing/' "$dir/example.c4" >"$tmp/bad.c4"
 error="$("$dir/build.sh" "$tmp/bad.c4" "$tmp/bad.html" 2>&1 >/dev/null)"

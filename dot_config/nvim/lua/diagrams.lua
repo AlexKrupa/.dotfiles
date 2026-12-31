@@ -39,7 +39,7 @@ local function renderer_time()
   return newest
 end
 
--- snacks keeps a picture as long as the diagram text stays the same.
+-- snacks keeps a picture as long as the diagram text and the available size stay the same.
 local function delete_old_pictures()
   local newest = renderer_time()
   for _, file in ipairs(vim.fn.glob(Snacks.image.config.cache .. '/*.chart.*png*', false, true)) do
@@ -49,16 +49,16 @@ local function delete_old_pictures()
   end
 end
 
--- Puts the size of the smallest window with the diagram in the file name. snacks makes one picture
--- for each file, so another window size gets another picture.
-local function add_window_size(image, context)
-  local columns, rows = vim.o.columns, vim.o.lines
+-- snacks makes one picture for each file name, so the name has the available size. The height is the
+-- one of the editor, because snacks limits pictures to it.
+local function add_available_size(image, context)
+  local columns = vim.o.columns
   for _, window in ipairs(vim.fn.win_findbuf(context.buf)) do
     local info = vim.fn.getwininfo(window)[1]
-    columns, rows = math.min(columns, info.width - info.textoff), math.min(rows, info.height)
+    columns = math.min(columns, info.width - info.textoff)
   end
   local id = vim.fn.sha256(image.content):sub(1, 8)
-  image.content_id = ('%s-%dx%d'):format(id, math.max(columns, 1), math.max(rows, 1))
+  image.content_id = ('%s-%dx%d'):format(id, math.max(columns, 1), vim.o.lines)
 end
 
 local function update_pictures()
@@ -86,7 +86,7 @@ function M.setup_snacks()
     return new(opts)
   end
 
-  require('snacks.image.doc').transforms.mermaid = add_window_size
+  require('snacks.image.doc').transforms.mermaid = add_available_size
 
   local convert_module = require 'snacks.image.convert'
   local convert = convert_module.convert

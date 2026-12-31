@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: build.sh <model.c4> <page.html>
 # Validates a LikeC4 model and builds it into one HTML file. The page opens the view `index` with the
-# diff `change` selected, in the colors of theme.css, and follows the light or dark mode of the system.
+# diff `change` selected. It has the colors of theme.css, in the light or dark mode of the system.
 # Prints the `file://` link of the page. Needs `likec4` on PATH.
 # The work files stay in the temporary folder of the system.
 # Exit codes: 0 ok. 1 wrong arguments, an invalid model, or a failed build, with the errors on

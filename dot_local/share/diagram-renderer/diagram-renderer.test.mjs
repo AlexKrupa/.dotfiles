@@ -86,6 +86,17 @@ describe('pane size', () => {
     expect(narrow.width).toBeLessThan(wide.width * 0.7)
   })
 
+  test('does not lose the D2 picture when D2 is too slow to compare layouts', () => {
+    const bin = mkdtempSync(join(root, 'slow-'))
+    writeFileSync(join(bin, 'd2'), `#!/bin/sh\nsleep 1.8\nexec ${Bun.which('d2')} "$@"\n`, { mode: 0o755 })
+    const source = readFileSync(join(SAMPLES, 'types.mmd'), 'utf8')
+    const env = { PATH: `${bin}:${process.env.PATH}` }
+
+    const picture = run(['--format', 'svg', '--columns', '100'], { stdin: source, env }).stdout.trim()
+
+    expect(isFromD2(readFileSync(picture, 'utf8'))).toBe(true)
+  }, 20_000)
+
   test('refuses a pane size that is not a number', () => {
     expect(run(['--columns', 'x'], { stdin: 'flowchart LR\n  a --> b' })).toMatchObject({ exitCode: 1 })
   })

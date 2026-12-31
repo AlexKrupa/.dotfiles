@@ -3,8 +3,8 @@
 
 Runs every eval in evals.json except `slow` ones, or only the named evals. Each run gets its own
 fixture repo in a temp dir and its own ~/.ai/rbe-<eval>-<k>/ report dir. After the run, the
-report moves to <iteration-dir>/eval-<name>/with_skill/run-<k>/outputs/ and the report dir is
-removed. The runs use the live skill at ~/.claude/skills/review-diff.
+report and the C4 page move to <iteration-dir>/eval-<name>/with_skill/run-<k>/outputs/ and the
+report dir is removed. The runs use the live skill at ~/.claude/skills/review-diff.
 """
 import shutil
 import sys
@@ -31,12 +31,15 @@ def setup(ev, k, repos, run_dir):
 
 
 def collect(ev, ctx, run_dir):
-    reviews = HOME / ".ai" / ctx["slug"] / "reviews"
-    if reviews.is_dir():
-        for report in reviews.iterdir():
+    work_dir = HOME / ".ai" / ctx["slug"]
+    if (work_dir / "diagrams").is_dir():
+        shutil.move(work_dir / "diagrams", run_dir / "outputs" / "diagrams")
+    if (work_dir / "reviews").is_dir():
+        for report in (work_dir / "reviews").iterdir():
             shutil.move(report, run_dir / "outputs" / report.name)
-        reviews.rmdir()
-        reviews.parent.rmdir()
+        (work_dir / "reviews").rmdir()
+    if work_dir.is_dir():
+        work_dir.rmdir()
 
 
 if __name__ == "__main__":

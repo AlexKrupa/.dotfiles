@@ -7,8 +7,7 @@ description: Use when the user asks for a C4 diagram, a LikeC4 page, or an inter
 
 Builds one local HTML page with LikeC4. The page has two levels: the build units, then the types
 inside each changed unit. The user can switch between before, changes, and after, and can open the
-details of each box. The colors are Dracula in dark mode, and similar colors on
-white in light mode.
+details of each box. The page follows the light or dark mode of the system.
 
 The page is only for the user. Do not put it, or its link, in a PR, a ticket, or a repo file.
 
@@ -38,7 +37,7 @@ Build one page for each change. If the change has several diagrams, it still get
 | `-[uses]->`    | A relationship between types, for example `calls` or `implements`                          |
 | `#start-here`  | The type where the reader starts, the same as the ★ of the normal diagram                  |
 
-- Draw the same scope as the `diagram` skill: the changed parts and their direct neighbors.
+- Draw the same scope as the `diagram` skill.
 - A removed element also removes its relationships. If both ends of a removed relationship stay,
   list it in `remove`, with the same source, target, kind, and title as in `model`.
 - Each unit that has its own view needs `include <unit> with { navigateTo <view> }` in `index`.
