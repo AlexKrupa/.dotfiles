@@ -24,8 +24,10 @@ interview.
    request does not state its purpose, ask about that first.
 3. If the work is large, suggest how to divide it. The user decides.
    - Parts that build on each other: a stack of branches in this worktree.
-   - A part becomes a child work, with its own agent, if one of these is true. The first is the main
-     reason:
+   - Parts that have nothing to do with each other: independent works, not child works, each with its
+     own spec.
+   - A part of this design becomes a child work, with its own agent, if one of these is true. The
+     first is the main reason:
      - It still needs input or decisions from the user.
      - It waits for a long time, for example for a PR review, while the rest goes on.
      - The whole is too big for one session to keep track of.

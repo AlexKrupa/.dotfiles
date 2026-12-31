@@ -71,9 +71,13 @@ If I approved a split into child works, the spec of the parent work is the share
 of the parent coordinates. `references/works.md` in the kamaji folder explains the commands and the
 lines about other works.
 
+Only the parts of one design with a shared spec are child works. Parts that have nothing to do with
+each other are independent works: start them with `--split`. This section does not apply to them.
+
 - Parent, after the spec is saved: start each part that waits for nothing with the `work` skill, as
-  a split. The summary has the path of the shared spec and the name of the part. Start a later part
-  when the parts that it waits for are done. Do not ask me again.
+  a child work with `--child`. In the main worktree, use `--split`. The summary has the path of the
+  shared spec and the name of the part. Start a later part when the parts that it waits for are
+  done. Do not ask me again.
 - Child: run the full workflow, with its own spec. If a shared decision does not work, tell the
   parent with `kamaji message parent` and continue with what does not depend on it.
 - Only the parent changes the shared spec. If a change needs my decision, it asks me. Then it tells
@@ -82,8 +86,7 @@ lines about other works.
   part with `kamaji after`.
 - Final check: when the last child is done, the parent goes through the cases of the shared spec that
   need several parts, and tries them on the combined result. It fixes a small problem itself, and
-  proposes a new child for a large one. If the parts have nothing to do with each other, skip this
-  check. Then report the result to me.
+  proposes a new child for a large one. Then report the result to me.
 
 ## Spec-to-merge pipeline
 

@@ -68,7 +68,8 @@ give the user a command to copy.
 - Start the statement with "I continue this work here" or "I split `<the part>` into a new work".
   The other choice is the alternative.
 - For the split of one design into child works, write one statement with all parts and their order.
-  For parts that have nothing to do with each other, write one statement for each.
+  Parts that have nothing to do with each other are independent works, not child works: write one
+  statement for each.
 - Examples:
 
   ```markdown
