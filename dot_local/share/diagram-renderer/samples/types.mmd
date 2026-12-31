@@ -1,0 +1,37 @@
+flowchart LR
+  subgraph checkout[":feature:checkout"]
+    vm["CheckoutViewModel"]
+    pay["★ PayUseCase"]:::changed
+  end
+  subgraph payments["+ :feature:payments"]
+    gw["+ PaymentGateway<br/>«interface»"]:::added
+    http["+ HttpPaymentGateway"]:::added
+  end
+  subgraph money["+ :core:money"]
+    amt["+ Money"]:::added
+  end
+  subgraph legacy["- :core:legacy-billing"]
+    bill["- LegacyBiller"]:::removed
+  end
+  pay -->|"+ uses"| gw
+  http -->|"+ implements"| gw
+  gw -->|"+ returns"| amt
+  pay -.->|"- calls"| bill
+  vm -->|"calls"| pay
+  subgraph legend["Legend"]
+    direction LR
+    l1["+ added"]:::added
+    l2["- removed"]:::removed
+    l3["changed inside"]:::changed
+    l4["not changed"]
+    l1 ~~~ l2 ~~~ l3 ~~~ l4
+  end
+  classDef added stroke:#2da44e,stroke-width:2px
+  classDef removed stroke:#cf222e,stroke-width:2px
+  classDef changed stroke:#d4a72c,stroke-width:2px
+  classDef frame fill:#21222c,stroke:#6272a4
+  classDef quiet fill:none,stroke:#6272a4,stroke-dasharray:2 4
+  class checkout,payments,money,legacy frame
+  class legend quiet
+  linkStyle 0,1,2 stroke:#2da44e,stroke-width:2px
+  linkStyle 3 stroke:#cf222e,stroke-width:2px

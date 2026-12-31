@@ -1,0 +1,57 @@
+{
+  "theme": "base",
+  "themeVariables": {
+    "darkMode": true,
+    "background": "#282a36",
+    "fontFamily": "-apple-system, \"SF Pro Text\", \"Helvetica Neue\", sans-serif",
+    "primaryColor": "#343746",
+    "primaryTextColor": "#f8f8f2",
+    "primaryBorderColor": "#bd93f9",
+    "secondaryColor": "#6272a4",
+    "tertiaryColor": "#343746",
+    "lineColor": "#bd93f9",
+    "textColor": "#f8f8f2",
+    "edgeLabelBackground": "#282a36",
+    "actorBkg": "#44475a",
+    "actorBorder": "#bd93f9",
+    "actorTextColor": "#f8f8f2",
+    "actorLineColor": "#6272a4",
+    "signalColor": "#bd93f9",
+    "signalTextColor": "#f8f8f2",
+    "pie1": "#bd93f9",
+    "pie2": "#ff79c6",
+    "pie3": "#8be9fd",
+    "pie4": "#50fa7b",
+    "pie5": "#ffb86c",
+    "pie6": "#f1fa8c",
+    "pie7": "#ff5555",
+    "pieTitleTextColor": "#f8f8f2",
+    "pieLegendTextColor": "#f8f8f2",
+    "pieSectionTextColor": "#282a36",
+    "pieStrokeColor": "#282a36",
+    "pieOuterStrokeColor": "#282a36",
+    "pieOpacity": "1",
+    "fontSize": "16px",
+    "noteBkgColor": "#343746"
+  },
+  "look": "classic",
+  "layout": "elk",
+  "flowchart": {
+    "wrappingWidth": 500,
+    "minNodeWidth": 0,
+    "nodeSpacing": 30,
+    "rankSpacing": 40
+  },
+  "fontFamily": "-apple-system, \"SF Pro Text\", \"Helvetica Neue\", sans-serif",
+  "themeCSS": ".nodeLabel{font-weight:600} .edgeLabel{font-size:13px} .edgeLabel .nodeLabel,.edgeLabel p{font-weight:400;font-style:italic;color:#cdd3f0} .cluster-label .nodeLabel{font-weight:500;font-size:15px}",
+  "elk": {
+    "preset": "modelOrder",
+    "straightenEdges": false
+  },
+  "sequence": {
+    "messageFontWeight": 400,
+    "actorFontWeight": 600,
+    "mirrorActors": false,
+    "width": 190
+  }
+}

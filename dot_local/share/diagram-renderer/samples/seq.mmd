@@ -1,0 +1,10 @@
+sequenceDiagram
+  participant VM as CheckoutViewModel
+  participant P as PayUseCase
+  participant G as + PaymentGateway
+  participant L as - LegacyBiller
+  VM->>P: pay(cart)
+  P--xL: - charge(cents)
+  P->>G: + charge(Money)
+  G-->>P: + Receipt
+  P-->>VM: PaymentState

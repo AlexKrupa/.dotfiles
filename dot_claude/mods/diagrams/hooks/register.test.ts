@@ -1,0 +1,99 @@
+import { expect, test } from 'claude-code/testing'
+import type { On, ProcessRunResult } from 'claude-code'
+
+const FLOW = 'flowchart LR\n  a --> b'
+const fence = (source: string, marker = '```') => `${marker}mermaid\n${source}\n${marker}`
+
+const whole = { isStdoutTruncated: false, isStderrTruncated: false }
+const drawn: ProcessRunResult = { ...whole, exitCode: 0, stdout: '/cache/a.png\n', stderr: '' }
+const failed: ProcessRunResult = { ...whole, exitCode: 1, stdout: '', stderr: 'diagram-renderer: Mermaid failed: Parse error on line 2 `x`\n' }
+
+function fakeSession(on: On, result: ProcessRunResult) {
+  const session = { sources: [] as (string | undefined)[], texts: [] as string[] }
+  on('env.get', () => ({ value: '/home/me' }))
+  on('fs.stat', () => ({ value: { kind: 'file', size: 900_000, mtimeMs: 0, isLink: false } }))
+  on('process.run', (_, e) => {
+    session.sources.push(e.init?.stdin)
+    return { value: result }
+  })
+  on('ui.render', { component: 'AssistantMessage' }, ($, e) => {
+    session.texts.push(e.props.text)
+    return $.ui.resolve(e).Text({ children: 'reply' })
+  })
+  return session
+}
+
+const reply = (text: string) =>
+  ({
+    plugin: 'claude-code',
+    component: 'AssistantMessage',
+    surface: 'terminal',
+    requestId: 'r1',
+    props: { text, isFirstOfReply: true },
+  }) as const
+
+test('puts a picture in place of a diagram', async ($, on) => {
+  const session = fakeSession(on, drawn)
+
+  await $.ui.mount(reply(`Before.\n\n${fence(FLOW)}\nAfter.`))
+
+  expect(session.sources).toEqual([FLOW])
+  expect(session.texts).toEqual(['Before.\n\n\n![Diagram](/cache/a.png)\n\nAfter.'])
+})
+
+test('draws each diagram type that prismantis draws as text', async ($, on) => {
+  const session = fakeSession(on, drawn)
+  const headers = ['graph TD', 'sequenceDiagram', 'stateDiagram-v2', 'classDiagram', 'erDiagram', '%% note\nflowchart LR', '---\ntitle: T\n---\nflowchart LR']
+
+  await $.ui.mount(reply(headers.map(header => fence(`${header}\n  x`)).join('\n\n')))
+
+  expect(session.sources).toEqual(headers.map(header => `${header}\n  x`))
+})
+
+test('leaves charts to prismantis', async ($, on) => {
+  const session = fakeSession(on, drawn)
+  const text = ['xychart-beta\n  bar [1]', 'pie\n  "a": 1', 'gantt\n  x', 'mindmap\n  x'].map(source => fence(source)).join('\n\n')
+
+  await $.ui.mount(reply(text))
+
+  expect(session.sources).toEqual([])
+  expect(session.texts).toEqual([text])
+})
+
+test('keeps the text version of a diagram that nothing can draw, with the reason', async ($, on) => {
+  const session = fakeSession(on, failed)
+
+  await $.ui.mount(reply(fence(FLOW)))
+
+  expect(session.texts).toEqual([`${fence(FLOW)}\n\n\`Mermaid failed: Parse error on line 2 'x'\`\n`])
+})
+
+test('leaves a diagram inside another fence, and an open one', async ($, on) => {
+  const session = fakeSession(on, drawn)
+  const text = `\`\`\`\`markdown\n${fence(FLOW)}\n\`\`\`\`\n\n~~~\n${fence(FLOW)}\n~~~\n\n\`\`\`mermaid\n${FLOW}`
+
+  await $.ui.mount(reply(text))
+
+  expect(session.sources).toEqual([])
+  expect(session.texts).toEqual([text])
+})
+
+test('draws a diagram once for many redraws', async ($, on) => {
+  const session = fakeSession(on, drawn)
+
+  await $.ui.mount(reply(fence(FLOW)))
+  await $.ui.mount({ ...reply(fence(FLOW)), requestId: 'r2' })
+
+  expect(session.sources.length).toBe(1)
+  expect(session.texts.length).toBe(2)
+})
+
+test('keeps the pictures of one reply below the limit of Claude Code', async ($, on) => {
+  const session = fakeSession(on, drawn)
+  const texts = ['a', 'b', 'c'].map(name => fence(`flowchart LR\n  ${name}`))
+
+  await $.ui.mount(reply(texts.join('\n')))
+
+  expect(session.texts[0]!.match(/!\[Diagram\]/g)?.length).toBe(2)
+  expect(session.texts[0]).toContain(`${texts[2]}\n\n\`the pictures of this reply are larger than 2 MB\``)
+})

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Usage: build.test.sh
+# Tests build.sh with the example model of the skill. Needs `likec4`. No LLM.
+# Exit codes: 0 all passed, 1 a failure.
+set -uo pipefail
+
+dir="$(cd "$(dirname "$0")" && pwd)"
+tmp="$(mktemp -d)"
+failed=0
+
+check() {
+  if [ "$2" = "$3" ]; then
+    echo "ok   $1"
+  else
+    echo "FAIL $1: expected '$3', got '$2'"
+    failed=1
+  fi
+}
+
+page="$("$dir/build.sh" "$dir/example.c4" "$tmp/new folder/page.html")"
+check "example builds" "$?" 0
+check "prints the path of the page" "$page" "$tmp/new folder/page.html"
+check "page selects the change" "$(grep -c '#/view/index/?diff=change' "$page")" 1
+
+sed 's/checkout -\[depends\]-> legacy/checkout -[depends]-> missing/' "$dir/example.c4" >"$tmp/bad.c4"
+error="$("$dir/build.sh" "$tmp/bad.c4" "$tmp/bad.html" 2>&1 >/dev/null)"
+check "invalid model fails" "$?" 1
+check "error has the reason" "$(grep -c "named 'missing'" <<<"$error")" 1
+check "invalid model makes no page" "$([ -e "$tmp/bad.html" ] && echo page || echo none)" none
+
+"$dir/build.sh" "$tmp/none.c4" "$tmp/none.html" 2>/dev/null
+check "missing model is a usage error" "$?" 2
+
+exit "$failed"

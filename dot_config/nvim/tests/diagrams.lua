@@ -1,0 +1,215 @@
+-- Tests of the Mermaid diagrams in Neovim and in the browser preview, with the real plugin config.
+-- They need `diagram-renderer`. Run:
+-- nvim --clean --headless -l ~/.config/nvim/tests/diagrams.lua [part of a test name]
+local config = vim.fs.dirname(vim.fs.dirname(vim.fs.abspath(debug.getinfo(1, 'S').source:sub(2))))
+local data = vim.fn.stdpath 'data'
+
+local GOOD = { 'flowchart LR', '  one["+ One"] --> two["Two"]' }
+local BAD = { 'flowchart LR', '  one --> --> two' }
+
+local child, folder
+
+local function lua(code, ...)
+  return vim.rpcrequest(child, 'nvim_exec_lua', code, { ... })
+end
+
+local function press(keys)
+  vim.rpcrequest(child, 'nvim_input', keys)
+end
+
+local function wait_for(what, condition)
+  if not vim.wait(15000, condition, 50) then
+    error(('Timeout: %s. Messages: %s'):format(what, vim.inspect(lua 'return _G.notifications')), 2)
+  end
+end
+
+local function expect(expected, actual)
+  if not vim.deep_equal(expected, actual) then
+    error(('Expected %s, got %s'):format(vim.inspect(expected), vim.inspect(actual)), 2)
+  end
+end
+
+local function notifications()
+  return lua 'return _G.notifications'
+end
+
+local function fence(diagram)
+  return vim.iter({ '# Title', '', '```mermaid', diagram, '```', '', 'end' }):flatten():totable()
+end
+
+local function open(diagram)
+  local path = folder .. '/note.md'
+  vim.fn.writefile(fence(diagram), path)
+  vim.rpcrequest(child, 'nvim_command', 'edit ' .. path)
+  vim.rpcrequest(child, 'nvim_command', 'setfiletype markdown')
+end
+
+local function snacks_pictures()
+  return vim.fn.glob(folder .. '/snacks/*.png', false, true)
+end
+
+local function preview_text()
+  local files = vim.fn.glob(folder .. '/preview/*.md', false, true)
+  return files[1] and table.concat(vim.fn.readfile(files[1]), '\n') or ''
+end
+
+local function picture_of(diagram, format)
+  local result = vim
+    .system({ 'diagram-renderer', '--format', format }, { stdin = table.concat(diagram, '\n'), text = true })
+    :wait()
+  return vim.fn.readblob(vim.trim(result.stdout))
+end
+
+local function start()
+  folder = vim.fn.tempname()
+  vim.fn.mkdir(folder .. '/preview', 'p')
+  child = vim.fn.jobstart({ vim.v.progpath, '--clean', '--embed', '--headless' }, {
+    rpc = true,
+    env = { SNACKS_GHOSTTY = '1' },
+  })
+  lua(
+    [[
+      local config, data, folder = ...
+      vim.o.columns, vim.o.lines, vim.o.swapfile = 200, 60, false
+      vim.opt.rtp:prepend {
+        config, data .. '/lazy/snacks.nvim', data .. '/lazy/mdkite.nvim', data .. '/lazy/kitehost.nvim',
+      }
+      _G.notifications = {}
+      vim.notify = function(message)
+        table.insert(_G.notifications, message)
+      end
+      _G.plugins = {}
+      for _, plugin in ipairs(dofile(config .. '/lua/plugins/markdown.lua')) do
+        _G.plugins[plugin[1]:match '/(.*)$'] = plugin
+      end
+      local snacks = _G.plugins['snacks.nvim']
+      snacks.config(nil, vim.tbl_deep_extend('force', snacks.opts, { image = { cache = folder .. '/snacks' } }))
+      Snacks.image.terminal._terminal = { terminal = 'ghostty' }
+    ]],
+    config,
+    data,
+    folder
+  )
+end
+
+local function start_preview()
+  lua(
+    [[
+      local mdkite = _G.plugins['mdkite.nvim']
+      mdkite.config(nil, vim.tbl_extend('force', mdkite.opts, {
+        open_browser = false, instance_mode = 'multi', workspace_dir = ..., debounce_ms = 50,
+      }))
+      require('mdkite').start()
+    ]],
+    folder .. '/preview'
+  )
+end
+
+local tests = {
+  {
+    'shows the picture of diagram-renderer inline',
+    function()
+      open(GOOD)
+      wait_for('picture', function()
+        return #snacks_pictures() == 1
+      end)
+      expect(picture_of(GOOD, 'png'), vim.fn.readblob(snacks_pictures()[1]))
+      expect({}, notifications())
+    end,
+  },
+  {
+    'shows the reason when nothing can draw a diagram',
+    function()
+      open(BAD)
+      wait_for('message', function()
+        return #notifications() == 1
+      end)
+      expect('D2 failed: cannot translate line 2', notifications()[1]:match 'D2 failed: cannot translate line %d')
+      expect('Mermaid failed: Parse error on line 2', notifications()[1]:match 'Mermaid failed: Parse error on line %d')
+    end,
+  },
+  {
+    'waits for the end of typing before it shows a reason',
+    function()
+      open(GOOD)
+      wait_for('picture', function()
+        return #snacks_pictures() == 1
+      end)
+      press '4GA --><Esc>A --> x'
+      vim.wait(3000)
+      expect({}, notifications())
+      press '<Esc>'
+      wait_for('message', function()
+        return #notifications() == 1
+      end)
+    end,
+  },
+  {
+    'puts the picture of diagram-renderer in the browser preview',
+    function()
+      open(GOOD)
+      start_preview()
+      wait_for('page', function()
+        return preview_text() ~= ''
+      end)
+      expect(true, preview_text():find('d2-svg', 1, true) ~= nil)
+      expect(nil, preview_text():find('```mermaid', 1, true))
+    end,
+  },
+  {
+    'keeps the line numbers and the text around diagrams, and diagrams in other fences',
+    function()
+      local nested = { '````markdown', '```mermaid', GOOD, '```', '````' }
+      local lines = vim.iter({ fence(GOOD), fence(GOOD), nested }):flatten(math.huge):totable()
+      open(GOOD)
+      lua('vim.api.nvim_buf_set_lines(0, 0, -1, false, ...)', lines)
+      start_preview()
+      wait_for('page', function()
+        return preview_text() ~= ''
+      end)
+      local page = vim.split(preview_text(), '\n')
+      expect(#lines, #page)
+      for _, index in ipairs { 3, 11 } do
+        expect('<div class="mermaid-block', page[index]:sub(1, 25))
+        expect({ '', '', '', '', 'end' }, vim.list_slice(page, index + 1, index + 5))
+      end
+      expect(vim.list_slice(lines, 17), vim.list_slice(page, 17))
+    end,
+  },
+  {
+    'leaves a diagram that nothing can draw to the browser, and shows the reason once',
+    function()
+      open(BAD)
+      start_preview()
+      wait_for('message', function()
+        return #notifications() > 0
+      end)
+      press 'Goanother line<Esc>'
+      wait_for('second page', function()
+        return preview_text():find 'another line' ~= nil
+      end)
+      vim.wait(500)
+      expect(true, preview_text():find('```mermaid', 1, true) ~= nil)
+      expect(1, #vim.tbl_filter(function(message)
+        return message:find 'Mermaid failed' ~= nil
+      end, notifications()))
+    end,
+  },
+}
+
+local failed_count = 0
+for _, test in ipairs(tests) do
+  local name, body = unpack(test)
+  if name:find(arg[1] or '', 1, true) then
+    start()
+    local ok, err = pcall(body)
+    local messages = ok and lua "return vim.fn.execute 'messages'" or ''
+    if messages:match 'Error' then
+      ok, err = false, messages
+    end
+    vim.fn.jobstop(child)
+    failed_count = failed_count + (ok and 0 or 1)
+    print(('%s %s%s'):format(ok and 'ok  ' or 'FAIL', name, ok and '' or '\n' .. err))
+  end
+end
+os.exit(failed_count == 0 and 0 or 1)

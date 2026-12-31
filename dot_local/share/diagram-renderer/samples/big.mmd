@@ -1,0 +1,31 @@
+flowchart LR
+  app[":app"]:::affected
+  wear[":wear"]:::affected
+  payments["+ :feature:payments"]:::added
+  checkout[":feature:checkout"]
+  cart[":feature:cart"]
+  orders[":feature:orders"]:::affected
+  data["★ :data:orders"]
+  money["+ :core:money"]:::added
+  network[":core:network"]
+  db[":core:database"]
+  legacy["- :core:legacy-billing"]:::removed
+  app -->|"+ impl"| payments
+  payments -->|"+ api"| money
+  payments -->|"+ impl"| network
+  checkout -->|"+ api"| money
+  cart -->|"+ impl"| money
+  data -->|"+ impl"| db
+  checkout -.->|"- impl"| legacy
+  data -.->|"- impl"| legacy
+  app -->|"impl"| checkout
+  app -->|"impl"| cart
+  app -->|"impl"| orders
+  orders -->|"api"| data
+  wear -->|"impl"| orders
+  checkout -->|"impl"| network
+  classDef added stroke:#2da44e,stroke-width:2px
+  classDef removed stroke:#cf222e,stroke-width:2px
+  classDef affected stroke:#e16f24,stroke-width:2px,stroke-dasharray:6 4
+  linkStyle 0,1,2,3,4,5 stroke:#2da44e,stroke-width:2px
+  linkStyle 6,7 stroke:#cf222e,stroke-width:2px

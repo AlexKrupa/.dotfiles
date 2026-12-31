@@ -1,0 +1,8 @@
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Paying: pay
+  Paying --> Paid: receipt
+  Paying --> Failed: + error
+  Failed --> Paying: + retry
+  classDef added stroke:#2da44e,stroke-width:2px
+  class Failed added

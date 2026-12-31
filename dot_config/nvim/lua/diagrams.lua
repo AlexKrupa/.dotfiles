@@ -1,0 +1,123 @@
+-- Draws the Mermaid diagrams of snacks.image and mdkite with ~/.local/bin/diagram-renderer, and
+-- shows the reason when nothing can draw one.
+local M = {}
+
+local RENDERER = vim.env.HOME .. '/.local/bin/diagram-renderer'
+
+local pending, shown
+
+local function is_typing()
+  return vim.api.nvim_get_mode().mode:match '^[iR]' ~= nil
+end
+
+local function show_pending()
+  if pending and pending ~= shown then
+    shown = pending
+    vim.notify(pending, vim.log.levels.ERROR)
+  end
+  pending = nil
+end
+
+local function report(reason)
+  pending = vim.trim(reason)
+  -- A half-typed diagram fails on each key.
+  if not is_typing() then
+    show_pending()
+  end
+end
+
+function M.setup_snacks()
+  local spawn = require 'snacks.util.spawn'
+  local new = spawn.new
+  function spawn.new(opts)
+    if opts.cmd == 'mmdc' then
+      opts.cmd = RENDERER
+    end
+    return new(opts)
+  end
+
+  local convert_module = require 'snacks.image.convert'
+  local convert = convert_module.convert
+  function convert_module.convert(opts)
+    local on_done = opts.on_done
+    function opts.on_done(conversion)
+      if vim.endswith(conversion.src, '.mmd') and not conversion.aborted then
+        if conversion:error() then
+          report(conversion:error())
+        else
+          pending, shown = nil, nil
+        end
+      end
+      return on_done and on_done(conversion)
+    end
+    return convert(opts)
+  end
+  vim.api.nvim_create_autocmd('InsertLeave', {
+    group = vim.api.nvim_create_augroup('diagrams', {}),
+    callback = show_pending,
+  })
+end
+
+local EXPAND_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none">'
+  .. '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" stroke="currentColor" stroke-width="2"/></svg>'
+
+-- The block that the page makes for a diagram, with the picture in it.
+local function html_block(source, svg, line)
+  local id = 'mmd-line-' .. line
+  return ('<div class="mermaid-block mermaid-rendered source-line" data-source-line="%d" id="%s" '):format(line, id)
+    .. ('data-mermaid-source="%s" data-graph="mermaid" data-prerendered="true">'):format(vim.uri_encode(source, 'rfc2396'))
+    .. ('<button class="mermaid-expand-btn" title="Expand diagram" data-expand="%s">%s</button>'):format(id, EXPAND_ICON)
+    .. ('<div class="mermaid-svg-wrap">%s</div></div>'):format((svg:gsub('%s*\n%s*', ' ')))
+end
+
+local function draw(source)
+  local result = vim.system({ RENDERER, '--format', 'svg' }, { stdin = source, text = true }):wait()
+  if result.code == 0 then
+    return vim.fn.readblob(vim.trim(result.stdout))
+  end
+  -- mdkite refreshes again on InsertLeave.
+  if not is_typing() then
+    vim.schedule(function()
+      report(result.stderr)
+    end)
+  end
+end
+
+-- Replaces each diagram with its picture, or leaves it to the browser. The line count stays the
+-- same, because the page scrolls by line numbers. The blank lines also end the HTML block.
+local function with_pictures(text)
+  local lines = vim.split(text, '\n')
+  local fence, language, first
+  for index, line in ipairs(lines) do
+    local marker, info = line:match '^ ? ? ?([`~][`~][`~]+)%s*(.-)%s*$'
+    if marker and not fence then
+      fence, language, first = marker, info:lower(), index
+    elseif marker and info == '' and vim.startswith(marker, fence) then
+      if language == 'mermaid' and index > first + 1 then
+        local source = table.concat(lines, '\n', first + 1, index - 1)
+        local svg = draw(source)
+        if svg then
+          lines[first] = html_block(source, svg, first - 1)
+          for blank = first + 1, index do
+            lines[blank] = ''
+          end
+        end
+      end
+      fence = nil
+    end
+  end
+  return table.concat(lines, '\n')
+end
+
+-- mdkite can draw diagrams with an external command (`mermaid_renderer = 'rust'`), but then it
+-- drops the blank lines after a diagram, and the page shows the Markdown that follows as plain text.
+function M.setup_mdkite()
+  local util = require 'mdkite.util'
+  local write_text = util.write_text
+  function util.write_text(path, text)
+    local is_page = vim.fs.basename(path) == require('mdkite').config.content_name
+    return write_text(path, is_page and with_pictures(text) or text)
+  end
+end
+
+return M

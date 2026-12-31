@@ -1,0 +1,11 @@
+erDiagram
+  ORDER ||--o{ PAYMENT : "+ has"
+  ORDER {
+    int id PK
+    string status
+  }
+  PAYMENT {
+    int id PK
+    int order_id FK
+    decimal amount
+  }

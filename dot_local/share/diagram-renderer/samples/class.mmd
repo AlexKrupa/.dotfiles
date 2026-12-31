@@ -1,0 +1,19 @@
+classDiagram
+  namespace payments {
+    class PaymentGateway {
+      <<interface>>
+      +charge(Money) Receipt
+    }
+    class HttpPaymentGateway {
+      -HttpClient client
+      +charge(Money) Receipt
+    }
+  }
+  class PayUseCase {
+    +pay(Cart) Receipt
+  }
+  PaymentGateway <|.. HttpPaymentGateway : implements
+  PayUseCase --> PaymentGateway : uses
+  classDef added stroke:#2da44e,stroke-width:2px
+  class PaymentGateway:::added
+  class HttpPaymentGateway:::added

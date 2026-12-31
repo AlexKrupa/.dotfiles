@@ -1,0 +1,104 @@
+specification {
+  element module { style { color slate } }
+  element type { style { color muted } }
+  relationship depends
+  relationship uses
+  tag start-here
+}
+
+model {
+  app = module ':app' {
+    summary 'Navigation and DI setup'
+    technology 'Android app'
+  }
+  checkout = module ':feature:checkout' {
+    summary 'Cart to payment flow'
+    technology 'Android library'
+    description 'Pays through `:feature:payments`. The legacy biller is gone.'
+
+    viewModel = type 'CheckoutViewModel' {
+      summary 'Screen state'
+      technology 'class'
+    }
+    pay = type 'PayUseCase' {
+      summary 'Runs one payment'
+      technology 'class'
+      description 'Calls `PaymentGateway` in place of `LegacyBiller`. The amount is `Money`, not `Int` cents.'
+    }
+    viewModel -[uses]-> pay 'calls'
+  }
+  legacy = module ':core:legacy-billing' {
+    summary 'Old billing API'
+    technology 'Kotlin library'
+
+    biller = type 'LegacyBiller' { technology 'class' }
+  }
+
+  app -[depends]-> checkout 'implementation'
+  checkout -[depends]-> legacy 'implementation'
+  checkout.pay -[uses]-> legacy.biller 'calls'
+}
+
+diff change 'Replace legacy billing' {
+  remove {
+    legacy
+  }
+  add {
+    payments = module ':feature:payments' {
+      summary 'Payment API and its HTTP client'
+      technology 'Kotlin library'
+      metadata {
+        files_changed '6'
+        lines '+212'
+        tests 'HttpPaymentGatewayTest'
+      }
+
+      gateway = type 'PaymentGateway' {
+        summary 'Charges a card'
+        technology 'interface'
+      }
+      http = type 'HttpPaymentGateway' { technology 'class' }
+      http -[uses]-> gateway 'implements'
+    }
+    checkout -[depends]-> payments 'implementation'
+    checkout.pay -[uses]-> payments.gateway 'calls'
+
+    extend checkout {
+      metadata {
+        files_changed '4'
+        lines '+86 -41'
+        tests 'PayUseCaseTest'
+      }
+    }
+    extend checkout.pay {
+      #start-here
+      metadata {
+        file 'checkout/PayUseCase.kt'
+        lines '+38 -22'
+      }
+    }
+  }
+}
+
+views {
+  view index {
+    title 'Modules'
+    include *, payments
+    exclude * -> * where kind is uses
+    include checkout with { navigateTo checkoutTypes }
+    include payments with { navigateTo paymentsTypes }
+    autoLayout LeftRight
+  }
+  view checkoutTypes of checkout {
+    title 'Inside :feature:checkout'
+    include checkout, checkout.*, payments, payments.gateway, legacy, legacy.biller
+    exclude * -> * where kind is depends
+    autoLayout LeftRight
+  }
+  view paymentsTypes of payments {
+    title 'Inside :feature:payments'
+    include payments, payments.*, checkout, checkout.pay
+    exclude * -> * where kind is depends
+    autoLayout LeftRight
+  }
+}
