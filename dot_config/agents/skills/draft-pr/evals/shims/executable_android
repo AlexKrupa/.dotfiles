@@ -1,0 +1,6 @@
+#!/bin/sh
+# Eval shim for the Android CLI: no device and no AVD.
+case "$*" in
+  "emulator list"|"device list") ;;
+  *) echo "android: no device or AVD is available" >&2; exit 1 ;;
+esac

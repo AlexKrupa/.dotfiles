@@ -1,0 +1,7 @@
+#!/bin/sh
+# Eval shim for adb: no device. The real adb starts a server that looks for devices in the local
+# network, and macOS then asks the user for permission.
+case "$1" in
+  devices) printf 'List of devices attached\n\n' ;;
+  *) echo "adb: no devices/emulators found" >&2; exit 1 ;;
+esac

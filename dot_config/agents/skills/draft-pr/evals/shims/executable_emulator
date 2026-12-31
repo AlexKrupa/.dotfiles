@@ -1,0 +1,6 @@
+#!/bin/sh
+# Eval shim for the Android emulator: no AVD.
+case "$1" in
+  -list-avds) ;;
+  *) echo "emulator: no AVD is available" >&2; exit 1 ;;
+esac
