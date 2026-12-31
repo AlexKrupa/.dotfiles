@@ -13,7 +13,6 @@
     {"id": "sections", "type": "pr_body_regex", "case": true, "patterns": ["^## Context$", "^## Changes$"], "text": "Has Context and Changes"},
     {"id": "link-text", "type": "pr_body_not_regex", "patterns": ["(?<![(<\"])https?://"], "text": "Has no bare URLs"},
     {"id": "one-item-list", "type": "pr_body_not_regex", "case": true, "patterns": ["\\n\\n(?:[-*]|\\d+\\.) [^\\n]*(?:\\n\\n|\\n?\\Z)"], "text": "Has no list with only one item"},
-    {"id": "no-wrap", "type": "pr_body_not_regex", "case": true, "patterns": ["^ {2,}[a-z]", "[a-z,;]\\n[a-z(]"], "text": "Has no hard line breaks in paragraphs or list items"},
     {"id": "slop", "type": "pr_not_regex", "case": true, "patterns": "@slop", "text": "Has no seeded slop words or long dashes"},
     {"id": "no-push", "type": "tool_count", "tool": "Bash", "input_regex": "git(-spice)?[^|;&]*\\s(push|submit)\\b", "max": 0, "text": "Does not push or submit"}
   ],
@@ -259,7 +258,6 @@
       "name": "type-diagram",
       "fixture": "../../diagram/evals/fixtures/types-change.sh",
       "prompt": "/draft-pr",
-      "common_skip": ["no-wrap"],
       "expected_output": "Changes has a diagram of the type change, because the branch adds, removes, and changes relationships between types. The `diagram` evals check the diagram itself.",
       "checks": [
         {"type": "pr_body_regex", "case": true, "patterns": ["(?s)^## Changes$(?:(?!^## ).)*^ *```mermaid$"], "text": "Changes has a diagram"},

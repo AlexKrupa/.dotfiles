@@ -40,26 +40,8 @@ replaces the placeholder id with it (see "Real ticket id").
 - Write each fact once, in one section.
 - Leave out optional sections that would be empty. Do not write "None" or "N/A".
 - Make the ticket easy to scan: short paragraphs of 1-3 sentences, and lists for items.
-- Write each paragraph and each list item on one line, without hard line breaks, because issue
-  trackers render a line break in a paragraph as a new line.
-
-## Ticket format
-
-Frontmatter with only `type` (`task`, `bug`, or `spike`), then the H1 title, then the `##` sections
-of the type, in the order below.
-
-```markdown
----
-type: task
----
-
-# Add CSV export of all notes
-
-## Context
-```
-
-Title:
-
+- Prose in the file can be wrapped. Some trackers, for example GitHub, show a single line break as a
+  new line. For these, join the lines of each paragraph and list item before publishing.
 - Task: imperative, for example "Add CSV export of all notes".
 - Bug: the symptom, for example "App closes when the user rotates the note editor".
 - Spike: a question or a topic, for example "Compare options for note sync between devices".

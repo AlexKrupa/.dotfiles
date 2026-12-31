@@ -214,6 +214,8 @@ Start here. This is the core change.
 
 - The first H1 is the title. The description is all text between the title and `# Review comments`.
   A wrapper splits the file on the `# Review comments` heading.
+- Prose in the file can be wrapped. GitHub shows a single line break in a PR description or comment
+  as a new line, so on GitHub, join the lines of each paragraph and list item before publishing.
 - The `---` line before `# Review comments` is only a visual separator. Leave an empty line above
   it, otherwise Markdown turns the previous paragraph into a heading.
 - If there are no review comments, omit both the `---` line and the `# Review comments` part.
@@ -237,8 +239,7 @@ Metadata fields, which the wrapper uses to choose labels on its platform:
 ### General
 
 - Write in English.
-- Use short paragraphs. Write each paragraph or list item on one line, without hard line breaks,
-  because forges render a line break in a paragraph as a new line.
+- Use short paragraphs.
 - Use a list for separate, parallel items: links, files, test steps, independent changes. If the
   sentences explain a single idea, for example a cause and its effect, or the steps of one flow,
   write a paragraph.

@@ -15,8 +15,7 @@
     {"id": "title-prefix", "type": "ticket_not_regex", "patterns": ["^# *[\\[(]?(task|bug|spike)\\b"], "text": "Title has no type prefix"},
     {"id": "english", "type": "ticket_not_regex", "case": true, "patterns": "@polish", "text": "Ticket has no Polish characters"},
     {"id": "slop", "type": "ticket_not_regex", "case": true, "patterns": "@slop", "text": "Ticket has no seeded slop words or long dashes"},
-    {"id": "no-decisions", "type": "ticket_not_regex", "case": true, "patterns": ["^## Decisions"], "text": "Has no Decisions section"},
-    {"id": "no-wrap", "type": "ticket_not_regex", "case": true, "patterns": ["^ {2,}[a-z]", "[a-z,;]\\n[a-z(]"], "text": "Has no hard line breaks in paragraphs or list items"}
+    {"id": "no-decisions", "type": "ticket_not_regex", "case": true, "patterns": ["^## Decisions"], "text": "Has no Decisions section"}
   ],
   "evals": [
     {
