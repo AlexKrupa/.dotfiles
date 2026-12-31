@@ -56,6 +56,10 @@ the argument.
 - You can change the kind until there is a spec or a report. After that, only I can change it. If a
   question leads to code, propose either to continue this work as a `change` from `design`, or to
   split the code into a new work. I decide.
+- Exception: if the code that a question leads to is trivial, keep the kind `question`. Commit the
+  code, then ask me once to approve the way code ends in this repo, for example the merge into the
+  trunk and the push. After my approval, do it, although `question` has no `merge`. Skip the review,
+  unless I ask for it.
 - A failing test during `implement` does not change the kind.
 - After I approve the design or the diagnosis in the conversation, run the spec-to-merge pipeline
   below from start to end without stopping, unless I say otherwise.
