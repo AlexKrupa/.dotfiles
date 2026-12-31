@@ -1,12 +1,12 @@
 // Flowcharts and state diagrams: Mermaid source to D2 source.
 
-import { UnsupportedSyntax, labelText, parseStatements, styleProperties } from './mermaid-source.mjs'
-import { MARK_WIDTH, quoted, titleLines } from './d2-source.mjs'
+import { BACKGROUND, UnsupportedSyntax, isInvisibleText, labelText, parseStatements, styleProperties } from './mermaid-source.mjs'
+import { quoted, titleLines } from './d2-source.mjs'
 
 const LEGEND_ID = 'legend'
 const DIRECTIONS = { LR: 'right', RL: 'left', BT: 'up', TB: 'down', TD: 'down' }
 const FRAME = { 'font-size': 18, fill: '#21222c', stroke: '#6272a4' }
-const BACKGROUND = '#282a36'
+const MARK_WIDTH = 3
 const PURPLE = '#bd93f9'
 
 class Graph {
@@ -18,6 +18,8 @@ class Graph {
   classes = new Map()
   classNames = new Map()
   styles = new Map()
+  // Mermaid moves a state to the last group that mentions it, and a node to the first one.
+  hasExclusiveGroups = false
 
   mention(id) {
     this.openGroups.at(-1)?.mentioned.push(id)
@@ -40,11 +42,19 @@ class Graph {
   close() {
     if (!this.openGroups.length) throw new UnsupportedSyntax('no open group')
     const group = this.openGroups.pop()
-    // Mermaid gives a node to the first closed group that mentions it.
     for (const id of group.mentioned) {
       const member = this.groups.get(id) ?? this.nodes.get(id)
-      if (member !== group) member.parent ??= group.id
+      if (member !== group) this.setParent(id, member, group.id)
     }
+  }
+
+  setParent(id, member, parentId) {
+    if (this.hasExclusiveGroups && member.parent && member.parent !== parentId) {
+      throw new UnsupportedSyntax(`${id} is in ${member.parent} and in ${parentId}`)
+    }
+    // Two groups can mention each other.
+    for (let outer = parentId; outer; outer = this.groups.get(outer)?.parent) if (outer === id) return
+    member.parent ??= parentId
   }
 
   addClass(ids, name) {
@@ -67,7 +77,7 @@ class Graph {
 
 const splitIds = text => text.split(',').map(id => id.trim()).filter(Boolean)
 
-/** The styling statements that flowcharts and state diagrams share. Returns false for other statements. */
+/** Returns false if the statement is not about styling. */
 const parseStyling = (graph, text) => {
   const [, keyword, targets, rest] = /^(classDef|class|style)\s+([^\s,]+(?:\s*,\s*[^\s,]+)*)\s+(.+?);?$/.exec(text) ?? []
   if (!keyword) return false
@@ -76,8 +86,6 @@ const parseStyling = (graph, text) => {
   if (keyword === 'style') graph.addStyle(splitIds(targets), styleProperties(rest))
   return true
 }
-
-const isInvisibleText = text => /^(accTitle|accDescr)\s*:/.test(text)
 
 // ---- Flowchart ----
 
@@ -155,13 +163,14 @@ const parseNode = (graph, cursor) => {
 const parseNodes = (graph, cursor) => {
   const ids = [parseNode(graph, cursor)]
   while (cursor.takeText('&')) {
+    if (!/\s&$/.test(cursor.text.slice(0, cursor.position))) throw new UnsupportedSyntax('& needs a space before it')
     cursor.take(SPACE)
     ids.push(parseNode(graph, cursor))
   }
   return ids
 }
 
-const HEADS = { '>': 'arrow', x: 'cross', o: 'circle' }
+const HEADS = { '<': 'arrow', '>': 'arrow', x: 'cross', o: 'circle' }
 
 const parseLink = cursor => {
   const plain = cursor.take(LINK)
@@ -173,7 +182,7 @@ const parseLink = cursor => {
       isDotted: Boolean(dots),
       isThick: Boolean(line?.startsWith('=')),
       isInvisible: Boolean(invisible),
-      startHead: start && (start === '<' ? 'arrow' : HEADS[start]),
+      startHead: HEADS[start],
       endHead: HEADS[lineEnd ?? dotsEnd],
     }
   }
@@ -184,7 +193,7 @@ const parseLink = cursor => {
     label: unquoted(text),
     isDotted: open === '-.',
     isThick: open === '==',
-    startHead: start && (start === '<' ? 'arrow' : HEADS[start]),
+    startHead: HEADS[start],
     endHead: HEADS[lineEnd ?? dotsEnd],
   }
 }
@@ -263,6 +272,7 @@ const PSEUDO_STATES = {
 
 const parseStateDiagram = statements => {
   const graph = new Graph()
+  graph.hasExclusiveGroups = true
   let openNote = null
 
   const state = (id, className) => {
@@ -394,7 +404,8 @@ const toD2 = (graph, title) => {
   // A state or a node can be mentioned before the group with the same id starts.
   for (const id of graph.groups.keys()) {
     const mentioned = graph.nodes.get(id)
-    if (mentioned?.parent && mentioned.parent !== id) graph.groups.get(id).parent ??= mentioned.parent
+    if (mentioned?.parent) graph.setParent(id, graph.groups.get(id), mentioned.parent)
+    if (mentioned?.isDescribed) graph.groups.get(id).label = mentioned.label
     graph.nodes.delete(id)
   }
   const keys = new Map([...graph.groups.keys(), ...graph.nodes.keys()].map((id, index) => [id, `n${index}`]))

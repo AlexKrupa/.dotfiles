@@ -32,7 +32,9 @@
     "pieOuterStrokeColor": "#282a36",
     "pieOpacity": "1",
     "fontSize": "16px",
-    "noteBkgColor": "#343746"
+    "noteBkgColor": "#343746",
+    "noteTextColor": "#f8f8f2",
+    "noteBorderColor": "#6272a4"
   },
   "look": "classic",
   "layout": "elk",

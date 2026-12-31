@@ -4,11 +4,13 @@ import type { On, ProcessRunResult } from 'claude-code'
 const FLOW = 'flowchart LR\n  a --> b'
 const fence = (source: string, marker = '```') => `${marker}mermaid\n${source}\n${marker}`
 
+const PIXEL = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+
 const whole = { isStdoutTruncated: false, isStderrTruncated: false }
 const drawn: ProcessRunResult = { ...whole, exitCode: 0, stdout: '/cache/a.png\n', stderr: '' }
 const failed: ProcessRunResult = { ...whole, exitCode: 1, stdout: '', stderr: 'diagram-renderer: Mermaid failed: Parse error on line 2 `x`\n' }
 
-function fakeSession(on: On, result: ProcessRunResult) {
+function fakeSession(on: On, result: ProcessRunResult, showsPictures = true) {
   const session = { sources: [] as (string | undefined)[], texts: [] as string[] }
   on('env.get', () => ({ value: '/home/me' }))
   on('fs.stat', () => ({ value: { kind: 'file', size: 900_000, mtimeMs: 0, isLink: false } }))
@@ -18,7 +20,11 @@ function fakeSession(on: On, result: ProcessRunResult) {
   })
   on('ui.render', { component: 'AssistantMessage' }, ($, e) => {
     session.texts.push(e.props.text)
-    return $.ui.resolve(e).Text({ children: 'reply' })
+    const { Box, Image, Text } = $.ui.resolve({ surface: 'terminal', component: 'AssistantMessage' })
+    const count = showsPictures ? (e.props.text.match(/!\[Diagram\]/g)?.length ?? 0) : 0
+    const images = Array.from({ length: count }, (_, index) =>
+      Image({ key: `image${index}`, source: { png: PIXEL }, columns: 1, rows: 1, alt: 'Diagram' }))
+    return Box({ children: [Text({ children: 'reply' }), Box({ children: images })] })
   })
   return session
 }
@@ -66,6 +72,14 @@ test('keeps the text version of a diagram that nothing can draw, with the reason
   await $.ui.mount(reply(fence(FLOW)))
 
   expect(session.texts).toEqual([`${fence(FLOW)}\n\n\`Mermaid failed: Parse error on line 2 'x'\`\n`])
+})
+
+test('keeps the text version when the terminal shows no pictures', async ($, on) => {
+  const session = fakeSession(on, drawn, false)
+
+  await $.ui.mount(reply(fence(FLOW)))
+
+  expect(session.texts.at(-1)).toBe(fence(FLOW))
 })
 
 test('leaves a diagram inside another fence, and an open one', async ($, on) => {

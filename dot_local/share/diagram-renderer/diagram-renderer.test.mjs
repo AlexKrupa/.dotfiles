@@ -3,7 +3,7 @@
 // Run: bun test ~/.local/share/diagram-renderer/
 
 import { afterAll, describe, expect, test } from 'bun:test'
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -26,6 +26,13 @@ const drawSvg = source => {
   const { exitCode, stdout, stderr } = run(['--format', 'svg'], { stdin: source })
   expect({ exitCode, stderr }).toEqual({ exitCode: 0, stderr: '' })
   return readFileSync(stdout.trim(), 'utf8')
+}
+
+const drawD2Svg = source => {
+  const svg = drawSvg(source)
+  expect(svg.match(/D2 failed[^<]*/)?.[0]).toBeUndefined()
+  expect(isFromD2(svg)).toBe(true)
+  return svg
 }
 
 const isFromD2 = svg => svg.includes('d2-svg')
@@ -81,6 +88,45 @@ describe('flowchart', () => {
     for (const color of ['#2da44e', '#cf222e', '#d4a72c', '#e16f24']) expect(svg).not.toContain(color)
   })
 
+  test('colors the links that linkStyle selects', () => {
+    const svg = drawD2Svg(`flowchart LR
+      a & b --> c
+      c ~~~ d
+      c --> d --> e
+      linkStyle 1 stroke:#2da44e
+      linkStyle 4 stroke:#cf222e`)
+
+    const colors = [...svg.matchAll(/<path [^>]*stroke="([^"]*)"[^>]*class="connection/g)].map(([, color]) => color)
+    const normal = colors[0]
+    expect(colors).toEqual([normal, '#50fa7b', normal, normal, '#ff5555'])
+  })
+
+  test('draws two subgraphs that mention each other', () => {
+    const svg = drawD2Svg(`flowchart LR
+      subgraph A
+        a --> B
+      end
+      subgraph B
+        b --> A
+      end`)
+
+    expect(svg).toContain('>a<')
+    expect(svg).toContain('>b<')
+    expect(svg).not.toContain('undefined')
+  })
+
+  test('ignores directives and comments with quotes', () => {
+    const svg = drawD2Svg(`%%{init: {
+        "theme": "dark"
+      }}%%
+      flowchart LR
+        %% the 5" pipe
+        first --> second`)
+
+    expect(svg).toContain('>first<')
+    expect(svg).toContain('>second<')
+  })
+
   test('keeps the text of every shape, link, and nested subgraph', () => {
     const svg = drawSvg(`---
 title: Whole picture
@@ -130,9 +176,29 @@ describe('state diagram', () => {
     expect(isFromD2(svg)).toBe(true)
     for (const text of ['Active state', 'Idle', 'Busy', 'work', 'Has failed', 'Look here', '#50fa7b']) expect(svg).toContain(text)
   })
+
+  test('uses the description of a composite state as its title', () => {
+    const svg = drawD2Svg(`stateDiagram-v2
+      state "Payment in progress" as Paying
+      state Paying {
+        Sent --> Received
+      }`)
+
+    expect(svg).toContain('>Payment in progress<')
+    expect(svg).not.toContain('>Paying<')
+  })
 })
 
 describe('sequence diagram', () => {
+  test('keeps the messages after an unpaired quote, and a color in a message', () => {
+    const svg = drawD2Svg(`sequenceDiagram
+      A->>B: open the 5" file with #2da44e
+      B->>C: read`)
+
+    expect(svg).toMatch(/>open the 5(&#34;|&quot;|") file with #2da44e</)
+    expect(svg).toContain('>read<')
+  })
+
   test('keeps notes, frames, activations, and every arrow', () => {
     const svg = drawSvg(`sequenceDiagram
       autonumber
@@ -175,6 +241,18 @@ describe('failures', () => {
     expect(readFileSync(join(root, 'state/diagram-renderer/log'), 'utf8')).toContain('D2 failed: ')
   }, SLOW)
 
+  test('leaves source to Mermaid that D2 would draw wrong', () => {
+    const sources = {
+      'several statements': 'sequenceDiagram\n  A->>B: hello; B->>C: bye\n',
+      'numbers start': 'sequenceDiagram\n  A->>B: one\n  autonumber\n  B->>A: two\n',
+      'a2 is in A and in B': 'stateDiagram-v2\n  state A {\n a1 --> a2\n }\n  state B {\n a2 --> b1\n }\n',
+      '& needs a space': 'flowchart LR\n  a&b --> c\n',
+    }
+    for (const source of Object.values(sources)) expect(drawSvg(source)).toContain('D2 failed: cannot translate line')
+    const log = readFileSync(join(root, 'state/diagram-renderer/log'), 'utf8')
+    for (const reason of Object.keys(sources)) expect(log).toContain(reason)
+  }, SLOW)
+
   test('gives one line with the reason when nothing can draw', () => {
     for (const source of [INVALID, 'not a diagram\n', '']) {
       const { exitCode, stdout, stderr } = run([], { stdin: source })
@@ -183,6 +261,27 @@ describe('failures', () => {
       expect(stderr).toMatch(/^[^\n]{10,}\n$/)
     }
     expect(run([], { stdin: INVALID }).stderr).toContain('line 2')
+  }, SLOW)
+
+  test('tries D2 again some time after it stopped', () => {
+    const bin = join(root, 'bin')
+    mkdirSync(bin)
+    writeFileSync(join(bin, 'd2'), '#!/bin/sh\necho broken >&2; exit 1\n', { mode: 0o755 })
+    const source = 'flowchart LR\n  before --> after\n'
+    const env = { PATH: `${bin}:${process.env.PATH}` }
+
+    const first = run(['--format', 'svg'], { stdin: source, env }).stdout.trim()
+    const isFirstFromD2 = isFromD2(readFileSync(first, 'utf8'))
+    utimesSync(first, 0, (Date.now() - 11 * 60 * 1000) / 1000)
+    writeFileSync(join(bin, 'd2'), `#!/bin/sh\nexec ${Bun.which('d2')} "$@"\n`)
+    const second = run(['--format', 'svg'], { stdin: source, env }).stdout.trim()
+
+    expect(isFirstFromD2).toBe(false)
+    expect(isFromD2(readFileSync(second, 'utf8'))).toBe(true)
+  }, SLOW)
+
+  test('gives a picture for a diagram without nodes', () => {
+    expect(run([], { stdin: 'flowchart LR\n' })).toMatchObject({ exitCode: 0, stderr: '' })
   }, SLOW)
 
   test('names a missing input file', () => {
@@ -205,6 +304,41 @@ describe('output', () => {
     expect(second).toBe(first)
     expect(statSync(second).mtimeMs).toBe(mtimeMs)
   })
+
+  test('draws at the same time as other calls that clean the cache', async () => {
+    const cache = join(root, 'shared-cache')
+    mkdirSync(join(cache, 'diagram-renderer'), { recursive: true })
+    for (let round = 0; round < 5; round++) {
+      for (let index = 0; index < 200; index++) {
+        const old = join(cache, 'diagram-renderer', `old${index}.png`)
+        writeFileSync(old, '')
+        utimesSync(old, 0, 0)
+      }
+      const calls = Array.from({ length: 4 }, (_, index) => Bun.spawn([TOOL], {
+        stdin: Buffer.from(`flowchart LR\n  r${round} --> i${index}\n`),
+        env: { ...process.env, XDG_CACHE_HOME: cache, XDG_STATE_HOME: join(root, 'state') },
+        stderr: 'pipe',
+      }))
+      const errors = await Promise.all(calls.map(call => new Response(call.stderr).text()))
+      expect(errors).toEqual(['', '', '', ''])
+    }
+  }, SLOW)
+
+  test('loads nothing from the network', async () => {
+    const requests = []
+    using server = Bun.serve({ port: 0, fetch: request => (requests.push(request.url), new Response('')) })
+    const image = host => `<img src='http://${host}:${server.port}/${host}'>`
+    const source = `flowchart LR\n  a["${image('127.0.0.1')}${image('localhost')}text"] --> b\n`
+
+    const call = Bun.spawn([TOOL], {
+      stdin: Buffer.from(source),
+      env: { ...process.env, XDG_CACHE_HOME: join(root, 'cache'), XDG_STATE_HOME: join(root, 'state') },
+      stdout: 'ignore',
+    })
+
+    expect(await call.exited).toBe(0)
+    expect(requests).toEqual([])
+  }, SLOW)
 
   test('writes to the given file and prints nothing', () => {
     const output = join(root, 'picture.svg')

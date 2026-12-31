@@ -5,9 +5,16 @@ local config = vim.fs.dirname(vim.fs.dirname(vim.fs.abspath(debug.getinfo(1, 'S'
 local data = vim.fn.stdpath 'data'
 
 local GOOD = { 'flowchart LR', '  one["+ One"] --> two["Two"]' }
+-- Mermaid needs more than a second for a class diagram. The name makes it miss the cache.
+local SLOW = { 'classDiagram', ('  class Cart%d'):format(vim.uv.hrtime()) }
 local BAD = { 'flowchart LR', '  one --> --> two' }
 
 local child, folder
+
+-- Keeps the pictures and errors of the tests out of the cache and the log of the user.
+local function renderer_folders()
+  return { XDG_CACHE_HOME = folder .. '/cache', XDG_STATE_HOME = folder .. '/state' }
+end
 
 local function lua(code, ...)
   return vim.rpcrequest(child, 'nvim_exec_lua', code, { ... })
@@ -55,7 +62,11 @@ end
 
 local function picture_of(diagram, format)
   local result = vim
-    .system({ 'diagram-renderer', '--format', format }, { stdin = table.concat(diagram, '\n'), text = true })
+    .system({ 'diagram-renderer', '--format', format }, {
+      stdin = table.concat(diagram, '\n'),
+      text = true,
+      env = renderer_folders(),
+    })
     :wait()
   return vim.fn.readblob(vim.trim(result.stdout))
 end
@@ -65,7 +76,7 @@ local function start()
   vim.fn.mkdir(folder .. '/preview', 'p')
   child = vim.fn.jobstart({ vim.v.progpath, '--clean', '--embed', '--headless' }, {
     rpc = true,
-    env = { SNACKS_GHOSTTY = '1' },
+    env = vim.tbl_extend('error', renderer_folders(), { SNACKS_GHOSTTY = '1' }),
   })
   lua(
     [[
@@ -149,10 +160,9 @@ local tests = {
     function()
       open(GOOD)
       start_preview()
-      wait_for('page', function()
-        return preview_text() ~= ''
+      wait_for('picture', function()
+        return preview_text():find('d2-svg', 1, true) ~= nil
       end)
-      expect(true, preview_text():find('d2-svg', 1, true) ~= nil)
       expect(nil, preview_text():find('```mermaid', 1, true))
     end,
   },
@@ -164,8 +174,8 @@ local tests = {
       open(GOOD)
       lua('vim.api.nvim_buf_set_lines(0, 0, -1, false, ...)', lines)
       start_preview()
-      wait_for('page', function()
-        return preview_text() ~= ''
+      wait_for('picture', function()
+        return preview_text():find('d2-svg', 1, true) ~= nil
       end)
       local page = vim.split(preview_text(), '\n')
       expect(#lines, #page)
@@ -174,6 +184,20 @@ local tests = {
         expect({ '', '', '', '', 'end' }, vim.list_slice(page, index + 1, index + 5))
       end
       expect(vim.list_slice(lines, 17), vim.list_slice(page, 17))
+    end,
+  },
+  {
+    'accepts input while the renderer draws',
+    function()
+      open(SLOW)
+      start_preview()
+      press 'Gotyped<Esc>'
+      local first = lua [[return vim.api.nvim_buf_get_lines(0, -2, -1, false)[1] ]]
+      expect({ 'typed', nil }, { first, preview_text():find('<svg', 1, true) })
+      wait_for('picture and the new text', function()
+        local page = preview_text()
+        return page:find('<svg', 1, true) ~= nil and page:find('\ntyped', 1, true) ~= nil
+      end)
     end,
   },
   {

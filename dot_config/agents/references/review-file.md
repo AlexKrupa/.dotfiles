@@ -157,7 +157,8 @@ much it affects, with the evidence. Refer to related findings by id, without des
 
 Two blocks. Leave out an empty block.
 
-1. The Mermaid block of the `diagram` skill for the dependencies.
+1. The dependency diagram of the `diagram` skill: one Mermaid block, or one for each unit if the
+   change is large.
 2. One text code block for "Visibility" and "Moves". In each group, added lines go first, then
    removed lines.
 

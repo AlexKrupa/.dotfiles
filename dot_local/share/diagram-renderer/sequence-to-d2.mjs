@@ -1,10 +1,6 @@
-// Sequence diagrams: Mermaid source to D2 source.
-
-import { UnsupportedSyntax, labelText, parseStatements } from './mermaid-source.mjs'
+import { ADDED, REMOVED, UnsupportedSyntax, isInvisibleText, labelText, parseStatements } from './mermaid-source.mjs'
 import { quoted, titleLines } from './d2-source.mjs'
 
-const ADDED = '#50fa7b'
-const REMOVED = '#ff5555'
 const ACTOR = String.raw`[\p{L}\p{N}_.](?:[\p{L}\p{N}_. ]*[\p{L}\p{N}_.])?`
 const MESSAGE = new RegExp(String.raw`^(${ACTOR})\s*(<<-->>|<<->>|-->>|->>|-->|->|--x|-x|--\)|-\))\s*([+-])?\s*(${ACTOR})\s*:(.*)$`, 'u')
 const HEADS = { x: 'cross', ')': 'arrow' }
@@ -87,9 +83,13 @@ export const sequenceToD2 = ({ title, statements }) => {
   })
   parseStatements(body, statement => {
     const text = statement.replace(/;$/, '')
-    if (/^(accTitle|accDescr)\s*:/.test(text)) return
+    if (text.replace(/[#&]#?\w+;/g, '').includes(';')) throw new UnsupportedSyntax('several statements in one line')
+    if (isInvisibleText(text)) return
     if (text === 'end') return closeFrame()
-    if (text === 'autonumber') return void (isNumbered = true)
+    if (text === 'autonumber') {
+      if (items.some(item => item.source)) throw new UnsupportedSyntax('numbers start after the first message')
+      return void (isNumbered = true)
+    }
 
     const [, titleText] = /^title\s*:?\s*(.+)$/.exec(text) ?? []
     if (titleText) return void (diagramTitle = titleText)

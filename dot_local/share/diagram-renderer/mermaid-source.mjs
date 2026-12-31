@@ -1,18 +1,20 @@
-// What the Mermaid parsers share: reading lines, labels, and styles.
-
 export class UnsupportedSyntax extends Error {}
 
 const WRAP_COLUMNS = 48
 
+export const BACKGROUND = '#282a36'
+export const ADDED = '#50fa7b'
+export const REMOVED = '#ff5555'
 const PORTABLE_COLORS = {
-  '#2da44e': '#50fa7b', // added
-  '#cf222e': '#ff5555', // removed
+  '#2da44e': ADDED,
+  '#cf222e': REMOVED,
   '#d4a72c': '#f1fa8c', // changed
   '#e16f24': '#ffb86c', // affected
 }
 
-export const toDarkPalette = text =>
-  text.replace(/#[0-9a-f]{6}\b/gi, color => PORTABLE_COLORS[color.toLowerCase()] ?? color)
+export const toDarkPalette = source =>
+  source.replace(/^[ \t]*(classDef|style|linkStyle)\b.*$/gm, line =>
+    line.replace(/#[0-9a-f]{6}\b/gi, color => PORTABLE_COLORS[color.toLowerCase()] ?? color))
 
 const ENTITIES = { quot: '"', amp: '&', lt: '<', gt: '>', nbsp: ' ', apos: "'" }
 const FORMATTING = /<\/?(b|i|u|em|strong|small|sub|sup|span|div|p|code|pre|img|a|font|hr)(\s[^>]*)?>|\bfa[bsrlk]?:fa-|\$\$|^`[^]*`$/i
@@ -36,9 +38,14 @@ export const labelText = raw => {
     .split('\n').map(line => wrap(line.trim())).join('\n')
 }
 
+/** Text for screen readers, which no picture shows. */
+export const isInvisibleText = text => /^(accTitle|accDescr)\s*:/.test(text)
+
+const hasOpenQuote = line => (line.match(/"/g)?.length ?? 0) % 2 === 1
+
 /** Splits the source into statements. Comments and `%%{init}%%` are dropped, because the look is decided here. */
 export const readSource = source => {
-  const lines = source.replace(/\r/g, '').split('\n')
+  const lines = source.replace(/\r/g, '').replace(/%%\{[^]*?\}%%/g, directive => directive.replace(/[^\n]/g, '')).split('\n')
   const statements = []
   let title = null
   let start = lines.findIndex(line => line.trim())
@@ -50,10 +57,14 @@ export const readSource = source => {
   }
   for (let index = Math.max(start, 0); index < lines.length; index++) {
     const number = index + 1
-    let text = lines[index]
-    while ((text.match(/"/g)?.length ?? 0) % 2 === 1 && index + 1 < lines.length) text += `<br>${lines[++index].trim()}`
-    text = text.trim()
-    if (text && !text.startsWith('%%')) statements.push({ number, text })
+    let text = lines[index].trim()
+    if (!text || text.startsWith('%%')) continue
+    // Only flowcharts have text over several lines. Elsewhere, a quote is a normal character.
+    if (hasOpenQuote(text) && /^(graph|flowchart)\b/.test(statements[0]?.text)) {
+      const end = lines.findIndex((line, other) => other > index && hasOpenQuote(line))
+      while (index < end) text += `<br>${lines[++index].trim()}`
+    }
+    statements.push({ number, text })
   }
   return { title, statements }
 }
@@ -71,8 +82,11 @@ export const parseStatements = (statements, parse) => {
   }
 }
 
-export const styleProperties = text =>
-  Object.fromEntries(text.replace(/;\s*$/, '').split(/,(?![^(]*\))/).flatMap(pair => {
+export const styleProperties = text => {
+  const style = text.replace(/;\s*$/, '')
+  if (style.includes(';')) throw new UnsupportedSyntax('several statements in one line')
+  return Object.fromEntries(style.split(/,(?![^(]*\))/).flatMap(pair => {
     const colon = pair.indexOf(':')
     return colon > 0 ? [[pair.slice(0, colon).trim(), pair.slice(colon + 1).trim()]] : []
   }))
+}

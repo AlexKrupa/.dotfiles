@@ -307,13 +307,13 @@ def mermaid_problems(block):
 def boundary_problems(section, reply):
     """Return the format problems of a Boundary changes section."""
     mermaid, text = code_blocks(section)
-    if not mermaid and not text or len(mermaid) > 1 or len(text) > 1:
+    if not mermaid and not text or len(text) > 1:
         return [f"{len(mermaid)} mermaid and {len(text)} other code blocks"]
     bad, first = [], None
     if text:
         bad, first = text_problems(text[0])
-    if mermaid:
-        mermaid_bad, edge = mermaid_problems(mermaid[0])
+    for block in reversed(mermaid):
+        mermaid_bad, edge = mermaid_problems(block)
         bad += mermaid_bad
         first = edge or first
     if first and first not in reply:

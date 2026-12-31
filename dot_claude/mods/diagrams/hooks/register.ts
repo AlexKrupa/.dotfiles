@@ -1,4 +1,4 @@
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 // The other Mermaid types are charts, which prismantis draws well as text.
 const DIAGRAM = /^(graph|flowchart|sequenceDiagram|stateDiagram|classDiagram|erDiagram)\b/
@@ -7,11 +7,12 @@ const PREAMBLE = /^\s*(---\n[\s\S]*?\n---\n|%%.*\n|\n)/
 // Claude Code limits the pictures of one message to 2 MiB together.
 const MAX_REPLY_BYTES = 2 * 1024 * 1024
 const RENDER_TIMEOUT_MS = 25_000
+const RETRY_AFTER_MS = 60_000
 
 type Picture = { path: string; sizeBytes: number } | { reason: string }
 type Block = { firstLine: number; lastLine: number; source: string }
 
-const pictures = new Map<string, Promise<Picture>>()
+const pictures = new Map<string, { picture: Promise<Picture>; retryAtMs: number }>()
 
 const isDiagram = (source: string): boolean => {
   let rest = source
@@ -52,10 +53,44 @@ const draw = async ($: EngineInterface, source: string): Promise<Picture> => {
 // A redraw asks for the same picture again.
 const pictureOf = ($: EngineInterface, source: string): Promise<Picture> => {
   const known = pictures.get(source)
-  if (known) return known
-  const picture = draw($, source)
-  pictures.set(source, picture)
-  return picture
+  if (known && Date.now() < known.retryAtMs) return known.picture
+  const entry = { picture: draw($, source), retryAtMs: Infinity }
+  pictures.set(source, entry)
+  void entry.picture.then(picture => {
+    if ('reason' in picture) entry.retryAtMs = Date.now() + RETRY_AFTER_MS
+  })
+  return entry.picture
+}
+
+const countImages = (tree: RenderChildren): number => {
+  if (Array.isArray(tree)) return tree.reduce((count, child) => count + countImages(child), 0)
+  if (!tree || typeof tree !== 'object' || !('type' in tree)) return 0
+  if (tree.type === 'Image') return 1
+  return 'children' in tree ? countImages(tree.children as RenderChildren) : 0
+}
+
+const withPictures = (lines: string[], blocks: Block[], drawn: Picture[], showsPictures: boolean) => {
+  let replyBytes = 0
+  let pictureCount = 0
+  const output: string[] = []
+  let nextLine = 0
+  blocks.forEach(({ firstLine, lastLine }, index) => {
+    const picture = drawn[index]!
+    output.push(...lines.slice(nextLine, firstLine))
+    nextLine = lastLine + 1
+    if ('path' in picture && showsPictures && replyBytes + picture.sizeBytes <= MAX_REPLY_BYTES) {
+      replyBytes += picture.sizeBytes
+      pictureCount++
+      output.push('', `![Diagram](${picture.path})`, '')
+      return
+    }
+    output.push(...lines.slice(firstLine, nextLine))
+    if ('path' in picture && !showsPictures) return
+    const reason = 'path' in picture ? 'the pictures of this reply are larger than 2 MB' : picture.reason
+    output.push('', `\`${reason.replace(/`/g, "'")}\``, '')
+  })
+  output.push(...lines.slice(nextLine))
+  return { text: output.join('\n'), pictureCount }
 }
 
 export const register: Register = on => {
@@ -65,22 +100,10 @@ export const register: Register = on => {
     if (blocks.length === 0) return next(e)
 
     const drawn = await Promise.all(blocks.map(block => pictureOf($, block.source)))
-    let replyBytes = 0
-    const output: string[] = []
-    let nextLine = 0
-    blocks.forEach(({ firstLine, lastLine }, index) => {
-      const picture = drawn[index]!
-      output.push(...lines.slice(nextLine, firstLine))
-      nextLine = lastLine + 1
-      if ('path' in picture && replyBytes + picture.sizeBytes <= MAX_REPLY_BYTES) {
-        replyBytes += picture.sizeBytes
-        output.push('', `![Diagram](${picture.path})`, '')
-        return
-      }
-      const reason = 'path' in picture ? 'the pictures of this reply are larger than 2 MB' : picture.reason
-      output.push(...lines.slice(firstLine, nextLine), '', `\`${reason.replace(/`/g, "'")}\``, '')
-    })
-    output.push(...lines.slice(nextLine))
-    return next({ ...e, props: { ...e.props, text: output.join('\n') } })
+    const { text, pictureCount } = withPictures(lines, blocks, drawn, true)
+    const reply = await next({ ...e, props: { ...e.props, text } })
+    if (countImages(reply) >= pictureCount) return reply
+    // Prismantis draws only the alt text if the terminal cannot show pictures.
+    return next({ ...e, props: { ...e.props, text: withPictures(lines, blocks, drawn, false).text } })
   })
 }

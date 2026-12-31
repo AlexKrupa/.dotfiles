@@ -18,6 +18,10 @@ local function show_pending()
   pending = nil
 end
 
+local function forget()
+  pending, shown = nil, nil
+end
+
 local function report(reason)
   pending = vim.trim(reason)
   -- A half-typed diagram fails on each key.
@@ -45,7 +49,7 @@ function M.setup_snacks()
         if conversion:error() then
           report(conversion:error())
         else
-          pending, shown = nil, nil
+          forget()
         end
       end
       return on_done and on_done(conversion)
@@ -61,7 +65,7 @@ end
 local EXPAND_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none">'
   .. '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" stroke="currentColor" stroke-width="2"/></svg>'
 
--- The block that the page makes for a diagram, with the picture in it.
+-- The same HTML as mdkite makes for a diagram, so that its page scripts work.
 local function html_block(source, svg, line)
   local id = 'mmd-line-' .. line
   return ('<div class="mermaid-block mermaid-rendered source-line" data-source-line="%d" id="%s" '):format(line, id)
@@ -70,23 +74,34 @@ local function html_block(source, svg, line)
     .. ('<div class="mermaid-svg-wrap">%s</div></div>'):format((svg:gsub('%s*\n%s*', ' ')))
 end
 
-local function draw(source)
-  local result = vim.system({ RENDERER, '--format', 'svg' }, { stdin = source, text = true }):wait()
-  if result.code == 0 then
-    return vim.fn.readblob(vim.trim(result.stdout))
-  end
-  -- mdkite refreshes again on InsertLeave.
-  if not is_typing() then
-    vim.schedule(function()
+-- The pictures of the diagrams in the page, by source. `false`: nothing can draw the diagram.
+local pictures = {}
+local page
+local is_drawing = false
+
+local function draw(source, on_done)
+  local function finish(result)
+    if result.code == 0 then
+      pictures[source] = vim.fn.readblob(vim.trim(result.stdout))
+      forget()
+    else
+      pictures[source] = false
       report(result.stderr)
-    end)
+    end
+    on_done()
+  end
+  local options = { stdin = source, text = true }
+  local is_started, err = pcall(vim.system, { RENDERER, '--format', 'svg' }, options, vim.schedule_wrap(finish))
+  if not is_started then
+    finish { code = 1, stderr = err }
   end
 end
 
--- Replaces each diagram with its picture, or leaves it to the browser. The line count stays the
+-- Also returns the source of the first diagram that is not drawn yet. The line count stays the
 -- same, because the page scrolls by line numbers. The blank lines also end the HTML block.
 local function with_pictures(text)
   local lines = vim.split(text, '\n')
+  local known, missing = {}, nil
   local fence, language, first
   for index, line in ipairs(lines) do
     local marker, info = line:match '^ ? ? ?([`~][`~][`~]+)%s*(.-)%s*$'
@@ -95,18 +110,38 @@ local function with_pictures(text)
     elseif marker and info == '' and vim.startswith(marker, fence) then
       if language == 'mermaid' and index > first + 1 then
         local source = table.concat(lines, '\n', first + 1, index - 1)
-        local svg = draw(source)
+        local svg = pictures[source]
+        known[source] = svg
         if svg then
           lines[first] = html_block(source, svg, first - 1)
           for blank = first + 1, index do
             lines[blank] = ''
           end
+        elseif svg == nil then
+          missing = missing or source
         end
       end
       fence = nil
     end
   end
-  return table.concat(lines, '\n')
+  pictures = known
+  return table.concat(lines, '\n'), missing
+end
+
+-- Drawing takes up to a few seconds, so it runs in the background, one diagram at a time.
+local function update_page()
+  local text, missing = with_pictures(page.text)
+  -- While the user types in a diagram, the page keeps the last picture until the next one is ready.
+  if not missing or not is_typing() then
+    page.write(page.path, text)
+  end
+  if missing and not is_drawing then
+    is_drawing = true
+    draw(missing, function()
+      is_drawing = false
+      update_page()
+    end)
+  end
 end
 
 -- mdkite can draw diagrams with an external command (`mermaid_renderer = 'rust'`), but then it
@@ -115,8 +150,11 @@ function M.setup_mdkite()
   local util = require 'mdkite.util'
   local write_text = util.write_text
   function util.write_text(path, text)
-    local is_page = vim.fs.basename(path) == require('mdkite').config.content_name
-    return write_text(path, is_page and with_pictures(text) or text)
+    if vim.fs.basename(path) ~= require('mdkite').config.content_name then
+      return write_text(path, text)
+    end
+    page = { path = path, text = text, write = write_text }
+    update_page()
   end
 end
 

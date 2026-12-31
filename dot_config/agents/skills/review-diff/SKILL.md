@@ -14,6 +14,7 @@ allowed-tools:
   - Bash(~/.config/agents/bin/git-stack-ranges.sh *)
   - Bash(${CLAUDE_SKILL_DIR}/docs-index.sh *)
   - Bash(~/.config/agents/bin/review-report-path.sh *)
+  - Bash(~/.config/agents/skills/diagram-c4/build.sh *)
 ---
 
 # review-diff
@@ -419,7 +420,7 @@ Boundary changes:
 
 Structure changes:
 
-<the Structure changes diagram>
+<the Structure changes diagrams>
 
 Review guide:
 
@@ -438,10 +439,11 @@ Existing problems: `E1` critical, `E2` low
 ```
 
 - Copy the high-impact items without the `**Impact:**` and `**Alternative:**` text.
-- Copy the Boundary changes blocks, the Structure changes diagram, and the review guide as they are.
+- Copy the Boundary changes blocks, the Structure changes diagrams, and the review guide as they are.
 - List all open findings, one line each. For existing problems, write only the ids and severities.
 - Omit a block that has no content in the review file.
-- If the `diagram` skill also made a file, add its path line above the `📄 Review:` line.
+- If the `diagram-c4` skill made a page, add its path line above the `📄 Review:` line. If the build
+  failed, add the reason there instead.
 - Do not include counts. If the user has to act on something, add a line for it. Do not add any
   other lines.
 
@@ -452,4 +454,5 @@ Existing problems: `E1` critical, `E2` low
   refs.
 - **No PR/issue interaction:** no `gh pr`, no `glab mr`, no comments.
 - **Tests, builds, and linters already ran.** Do not run them again.
-- Only filesystem write allowed: review file and its parent dir under `~/.ai/<repo>/reviews/`.
+- Only filesystem writes allowed: the review file and its parent dir under `~/.ai/<repo>/reviews/`,
+  and the files of the `diagram-c4` skill under `~/.ai/<repo>/diagrams/`.

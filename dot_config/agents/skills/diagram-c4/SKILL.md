@@ -18,9 +18,9 @@ The page is only for the user. Do not put it, or its path, in a PR, a ticket, or
    `~/.config/agents/bin/ai-workspace.sh`.
 2. Run `<skill folder>/build.sh <model.c4> <page.html>`, with the page next to the model and the
    same name. It prints the path of the page.
-3. If it fails, fix the lines that it prints and run it again. After 3 failures, stop. Report the
-   last error in the reply and continue with the other work, because the normal diagrams do not
-   depend on this page.
+3. If it exits with 1, fix the lines that it prints and run it again. After 3 failures, or after
+   exit code 4, stop. Report the last error in the reply and continue with the other work, because
+   the normal diagrams do not depend on this page.
 
 If the diagrams of this change are already drawn, use the same units, types, and relationships.
 Build one page for each change. If the change has several diagrams, it still gets one page.

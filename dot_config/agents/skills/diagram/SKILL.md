@@ -47,7 +47,7 @@ The label is the kind of relationship, using the terms from the source. Examples
 
 - Use exactly these colors. The local renderer replaces them with the colors of its dark theme.
 - Added and removed always have the text mark and the color, because some readers cannot tell red
-  from green. Mark the label of a frame too.
+  from green. A frame gets only the text mark.
 - Start: put one `★` on the box where the reader should start, after the mark: `"★ PayUseCase"`,
   `"+ ★ PaymentGateway"`. In a review, it is the box of the first focus file.
 - `linkStyle` and `-.->` are for `flowchart`. In other types, color the boxes with `classDef` where

@@ -7,6 +7,7 @@ set -uo pipefail
 dir="$(cd "$(dirname "$0")" && pwd)"
 tmp="$(mktemp -d)"
 failed=0
+export XDG_STATE_HOME="$tmp/state"
 
 check() {
   if [ "$2" = "$3" ]; then
@@ -29,6 +30,10 @@ check "error has the reason" "$(grep -c "named 'missing'" <<<"$error")" 1
 check "invalid model makes no page" "$([ -e "$tmp/bad.html" ] && echo page || echo none)" none
 
 "$dir/build.sh" "$tmp/none.c4" "$tmp/none.html" 2>/dev/null
-check "missing model is a usage error" "$?" 2
+check "missing model is a usage error" "$?" 1
+
+PATH=/usr/bin:/bin "$BASH" "$dir/build.sh" "$dir/example.c4" "$tmp/none.html" 2>/dev/null
+check "missing likec4 has its own exit code" "$?" 4
+check "failures are in the log" "$(grep -c 'LikeC4 failed' "$tmp/state/diagram-renderer/log")" 2
 
 exit "$failed"
