@@ -8,11 +8,8 @@
 #                            whole stack below the branch
 #   tuicr.sh mr <pane>       review the MR of the current branch, for
 #                            `:submit`
-#   tuicr.sh file <pane> <path> [<line>]
-#                            review one file in a zoomed pane, for questions
-#                            about the code
-#   tuicr.sh send <pane>     from a `branch` or `file` pane: send its comments
-#                            to the agent, clear them, and unzoom the pane
+#   tuicr.sh send <pane>     from a `branch` pane: send its comments to the
+#                            agent, clear them, and unzoom the pane
 #
 # <pane> is the active pane of the multiplexer key binding. `branch` and `mr`
 # open a full-height pane on the right edge of its tab. An `mr` pane runs
@@ -20,12 +17,10 @@
 # when the branch has no MR. A `branch` pane runs
 # `tuicr.sh pane`, which keeps the agent pane ID, the repo and its own PID in a
 # state dir named by its own pane ID. `send` finds that dir from <pane>. It
-# ignores `mr` panes and each tuicr that this script did not open. A `file`
-# pane runs `tuicr.sh file-pane`, which keeps the same state and a `file` marker.
-# `branch` does not restart a `file` pane. From a `file` pane, it opens a
-# `branch` pane for the agent of that pane. A `stack` pane is a `branch` pane
-# with a `stack` marker. `branch` and `stack` set or remove the marker, so the
-# refresh of an open pane switches it to the mode of the key.
+# ignores `mr` panes and each tuicr that this script did not open. A `stack`
+# pane is a `branch` pane with a `stack` marker. `branch` and `stack` set or
+# remove the marker, so the refresh of an open pane switches it to the mode of
+# the key.
 #
 # tuicr resolves `-r` to commit IDs at startup. `diff_watch_interval_ms` does
 # not resolve it again, but `:e` does, and keeps the file and the cursor. So
@@ -67,14 +62,13 @@ state_dir() { printf '%s/%s' "$state_root" "$(printf '%s' "$1" | tr : _)"; }
 branch_pane_dir() {
   # A killed pane skips its EXIT trap and leaves its dir behind.
   dir=$(state_dir "$1")
-  if [ -f "$dir/agent" ] && [ ! -f "$dir/file" ] && kill -0 "$(cat "$dir/pid")" 2>/dev/null; then
+  if [ -f "$dir/agent" ] && kill -0 "$(cat "$dir/pid")" 2>/dev/null; then
     printf '%s' "$dir"
     return
   fi
   for agent_file in "$state_root"/*/agent; do
     [ "$(cat "$agent_file" 2>/dev/null)" = "$1" ] || continue
     dir=${agent_file%/agent}
-    [ ! -f "$dir/file" ] || continue
     if kill -0 "$(cat "$dir/pid")" 2>/dev/null; then
       printf '%s' "$dir"
       return
@@ -107,16 +101,12 @@ unsent_comments() (
     jq -c --slurpfile sent "$sent" '[.[] | select($sent[0][.id] != .content)]'
 )
 
-# The comments $2, a JSON array, of the pane with state dir $1 as a prompt.
+# The comments $1, a JSON array, as a prompt.
 comments_text() {
-  if [ -f "$1/file" ]; then
-    intro="I have the following comments and questions about the code."
-  else
-    intro="I reviewed your code and have the following comments. Please address them."
-  fi
+  intro="I reviewed your code and have the following comments. Please address them."
   # Same layout as the tuicr export. A review comment has location "review"
   # and no anchor.
-  printf '%s' "$2" | jq -r --arg intro "$intro" '
+  printf '%s' "$1" | jq -r --arg intro "$intro" '
     $intro + "\n\n"
     + (to_entries | map("\(.key + 1). "
         + (if .value.location == "review" then "" else "`\(.value.location)` - " end)
@@ -127,7 +117,7 @@ comments_text() {
 send_comments() {
   new=$(unsent_comments "$1") || return 1
   [ -n "$new" ] && [ "$new" != "[]" ] || return 0
-  text=$(comments_text "$1" "$new")
+  text=$(comments_text "$new")
   if ! err=$("$mux" agent-prompt "$(cat "$1/agent")" "$text" 2>&1 >/dev/null); then
     # Also stderr: a Rex action has no terminal for the notification, and shows stderr.
     printf 'tuicr comments not sent: %s\n' "$err" >&2
@@ -183,8 +173,6 @@ case $1 in
     active=${2:-}
     [ -n "$active" ] || exit 0
     if [ "$1" != mr ]; then
-      active_dir=$(state_dir "$active")
-      [ ! -f "$active_dir/file" ] || active=$(cat "$active_dir/agent")
       dir=$(branch_pane_dir "$active")
       if [ -n "$dir" ]; then
         if [ "$1" = stack ]; then touch "$dir/stack"; else rm -f "$dir/stack"; fi
@@ -195,7 +183,7 @@ case $1 in
         fi
         new=$(unsent_comments "$dir") || new=
         if [ -n "$new" ] && [ "$new" != "[]" ]; then
-          comments_text "$dir" "$new" | pbcopy
+          comments_text "$new" | pbcopy
           "$mux" notify "tuicr comments copied" \
             "The new range hides the unsent comments. Paste them in the agent." 2>/dev/null
         fi
@@ -210,25 +198,6 @@ case $1 in
     split=$("$mux" tab-split "$active" "${cwd:-$PWD}" --focus --run "$cmd") || exit 1
     [ "$1" != mr ] || exit 0
     exec "$mux" pane-zoom "$split" on
-    ;;
-
-  file)
-    active=${2:-}
-    [ -n "$active" ] && [ -n "${3:-}" ] || exit 0
-    cwd=$("$mux" pane-cwd "$active")
-    cmd="exec '$0' file-pane '$active' '$3' '${4:-}'"
-    split=$("$mux" tab-split "$active" "${cwd:-$PWD}" --focus --run "$cmd") || exit 1
-    exec "$mux" pane-zoom "$split" on
-    ;;
-
-  file-pane)
-    register_pane "$2"
-    printf '%s\n' "$3" >"$dir/file"
-    if [ -n "${4:-}" ]; then
-      tuicr --file "$3" --line "$4" 2>"$dir/stderr" || fail "$(cat "$dir/stderr")"
-    else
-      tuicr --file "$3" 2>"$dir/stderr" || fail "$(cat "$dir/stderr")"
-    fi
     ;;
 
   pane)
@@ -267,7 +236,7 @@ case $1 in
     ;;
 
   *)
-    echo "usage: tuicr.sh branch | stack | mr | send <pane> | file <pane> <path> [<line>]" >&2
+    echo "usage: tuicr.sh branch | stack | mr | send <pane>" >&2
     exit 2
     ;;
 esac

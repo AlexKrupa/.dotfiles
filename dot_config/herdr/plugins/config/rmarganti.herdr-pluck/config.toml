@@ -35,7 +35,7 @@ regex = '(?:^|\s)(?<match>:(?:[a-zA-Z0-9_.-]+:)+[a-zA-Z0-9_.-]*[a-zA-Z0-9_])'
 priority = 20
 
 # A compiler location, `src/Foo.kt:12` or `src/Foo.kt:12:5`. It beats the built-in path
-# (priority 20), so a `'` review opens tuicr at the line.
+# (priority 20), so a `'` review opens Hunk at the line.
 [[patterns]]
 name = "path-line"
 regex = '(?:[.\w\-~$@]+)?(?:/[.\w\-@]+)+:\d+(?::\d+)?'

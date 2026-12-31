@@ -36,14 +36,14 @@ open_in_yazi() {
   exec herdr pane run "$pane" y "$@"
 }
 
-# A `'` hint. tuicr opens next to the source pane and sends its comments to the agent there.
+# A `'` hint. Hunk opens next to the source pane and sends its comments to the agent there.
 if [ "${HERDR_PLUCK_ACTION:-}" = review ]; then
   if [ ! -f "$match" ]; then
     echo "pluck-open: cannot review $match: not a file" >&2
     exit 1
   fi
   match="$(cd "$(dirname "$match")" && pwd)/$(basename "$match")"
-  HERDR_ENV=1 exec "$HOME/.config/agents/bin/tuicr.sh" file "$HERDR_PLUCK_PANE_ID" "$match" "$line"
+  HERDR_ENV=1 exec "$HOME/.config/agents/bin/hunk.sh" file "$HERDR_PLUCK_PANE_ID" "$match" "$line"
 fi
 
 if [ -f "$match" ]; then

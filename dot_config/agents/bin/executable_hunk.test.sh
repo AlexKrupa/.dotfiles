@@ -52,13 +52,15 @@ case "$1 $2" in
     printf '{"sessions":[{"pid":1,"sessionId":"other"},{"pid":%s,"sessionId":"S1"}]}\n' \
       "$MOCK_HUNK_PID" ;;
   "session comment") printf '%s\n' "$MOCK_COMMENTS" ;;
-  *) printf 'hunk %s\n' "$*" >>"$MOCK_LOG" ;;
+  *) printf 'hunk %s\n' "$*" >>"$MOCK_LOG"
+    [ "$1" != patch ] || cp "$2" "$MOCK_PATCH" ;;
 esac
 EOF2
 chmod +x "$tmp"/script/*.sh "$tmp/bin/hunk"
 ln -s /bin/sleep "$tmp/hunk-bin/hunk"
 
-export PATH="$tmp/bin:$PATH" TMPDIR=$tmp/t MOCK_LOG=$tmp/calls.log MOCK_PROMPT=$tmp/prompt
+export PATH="$tmp/bin:$PATH" TMPDIR=$tmp/t MOCK_LOG=$tmp/calls.log MOCK_PROMPT=$tmp/prompt \
+  MOCK_PATCH=$tmp/patch
 unset MOCK_PARENT
 
 repo=$tmp/repo
@@ -162,5 +164,45 @@ check "after a failed send, the next send has only the edited comment" \
 err=$(MOCK_NO_SESSION=1 "$script" send P 2>&1); code=$?
 check "send with no Hunk session shows an error" \
   "1 Hunk comments not sent: Hunk has no session. The diff can be too large." "$code $err"
+
+: >"$MOCK_LOG"
+"$script" file A /abs/a.kt 42; code=$?
+check "file opens a zoomed pane for the file next to the active pane" "0
+pane-cwd A
+tab-split A /cwd --focus --run exec '$script' file-pane 'A' '/abs/a.kt' '42'
+pane-zoom S on" "$code
+$(cat "$MOCK_LOG")"
+
+mkdir -p "$repo/src"
+printf 'one\n\n  two' >"$repo/src/a b.kt"
+MOCK_PANE=F "$script" file-pane A "$repo/src/a b.kt" '' </dev/null; code=$?
+check "file-pane shows the full file as added lines" "0
+diff --git a/src/a b.kt b/src/a b.kt
+new file mode 100644
+--- /dev/null
++++ b/src/a b.kt	
+@@ -0,0 +1,3 @@
++one
++
++  two" "$code
+$(cat "$MOCK_PATCH")"
+
+err=$(MOCK_PANE=F "$script" file-pane A "$repo/missing.kt" '' </dev/null 2>&1); code=$?
+check "file-pane with no file shows an error" "1 $repo/missing.kt is empty or does not exist" \
+  "$code $(head -n 1 <<<"$err")"
+
+hunk_pane F A "$parent"
+printf '%s\n' /abs/a.kt >"$TMPDIR/hunk-panes/F/file"
+"$script" send F
+check "send from a file pane asks about the code" \
+  "I have the following comments and questions about the code." "$(head -n 1 "$MOCK_PROMPT")"
+
+for pane in A F; do
+  : >"$MOCK_LOG"
+  "$script" branch "$pane"
+  check "branch from $pane, with only a file pane open, opens a branch pane for the agent" \
+    "tab-split A /cwd --focus --run exec '$script' pane 'A' 'branch'" \
+    "$(grep '^tab-split' "$MOCK_LOG")"
+done
 
 exit $fail

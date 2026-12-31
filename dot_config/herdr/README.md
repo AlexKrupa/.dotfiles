@@ -48,10 +48,10 @@ deletes the folder and closes the workspace. `bin/tests/remove-worktree-test.sh`
 `herdr-forks-sync` rebases only the clone. Uppercase hints open the match with `bin/pluck-open`
 instead of copying it.
 
-Type `'` and then a pluck hint to review a file in tuicr. `bin/pluck-open` opens it next to the
-source pane with `tuicr.sh file`, and `ctrl+alt+q` sends the comments to the agent in that pane. The
-`path-line` pattern hints `src/Foo.kt:12`, so tuicr opens at line 12. A lowercase hint copies the
-line number too. `bin/tests/pluck-open-test.sh` tests the review.
+Type `'` and then a pluck hint to review a full file in Hunk. `bin/pluck-open` opens it next to the
+source pane with `hunk.sh file`, and `ctrl+alt+a` in the Hunk pane sends the comments to the agent in
+the source pane. The `path-line` pattern hints `src/Foo.kt:12`, so Hunk opens at line 12. A lowercase
+hint copies the line number too. `bin/tests/pluck-open-test.sh` tests the review.
 
 `~/.config/agents/bin/hunk.sh` opens Hunk (https://hunk.dev) in a zoomed full-height pane on the
 right edge of the tab of an agent pane. `alt+a` reviews the branch against its stack parent, and
