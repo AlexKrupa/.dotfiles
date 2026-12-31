@@ -20,8 +20,8 @@ check() {
 
 page="$("$dir/build.sh" "$dir/example.c4" "$tmp/new folder/page.html")"
 check "example builds" "$?" 0
-check "prints the path of the page" "$page" "$tmp/new folder/page.html"
-check "page selects the change" "$(grep -c '#/view/index/?diff=change' "$page")" 1
+check "prints the link of the page" "$page" "file://$tmp/new%20folder/page.html"
+check "page selects the change" "$(grep -c '#/view/index/?diff=change' "$tmp/new folder/page.html")" 1
 
 sed 's/checkout -\[depends\]-> legacy/checkout -[depends]-> missing/' "$dir/example.c4" >"$tmp/bad.c4"
 error="$("$dir/build.sh" "$tmp/bad.c4" "$tmp/bad.html" 2>&1 >/dev/null)"

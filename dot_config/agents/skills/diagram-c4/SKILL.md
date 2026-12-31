@@ -9,7 +9,7 @@ Builds one local HTML page with LikeC4. The page has two levels: the build units
 inside each changed unit. The user can switch between before, changes, and after, and can open the
 details of each box.
 
-The page is only for the user. Do not put it, or its path, in a PR, a ticket, or a repo file.
+The page is only for the user. Do not put it, or its link, in a PR, a ticket, or a repo file.
 
 ## Steps
 
@@ -17,7 +17,7 @@ The page is only for the user. Do not put it, or its path, in a PR, a ticket, or
    structure of `example.c4` in this skill's folder. Read that file first. `<repo>` is the output of
    `~/.config/agents/bin/ai-workspace.sh`.
 2. Run `<skill folder>/build.sh <model.c4> <page.html>`, with the page next to the model and the
-   same name. It prints the path of the page.
+   same name. It prints the link of the page.
 3. If it exits with 1, fix the lines that it prints and run it again. After 3 failures, or after
    exit code 4, stop. Report the last error in the reply and continue with the other work, because
    the normal diagrams do not depend on this page.
@@ -58,4 +58,6 @@ Build one page for each change. If the change has several diagrams, it still get
 
 Add this line to the reply:
 
-`📄 C4 page: <path of the page>`
+`📄 C4 page: <link that build.sh printed>`
+
+Keep the `file://` prefix, because without it a click opens the HTML source in an editor.

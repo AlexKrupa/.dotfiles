@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: build.sh <model.c4> <page.html>
 # Validates a LikeC4 model and builds it into one HTML file. The page opens the view `index` with the
-# diff `change` selected. Prints the absolute path of the page. Needs `likec4` on PATH.
+# diff `change` selected. Prints the `file://` link of the page. Needs `likec4` on PATH.
 # The work files stay in the temporary folder of the system.
 # Exit codes: 0 ok. 1 wrong arguments, an invalid model, or a failed build, with the errors on
 # stderr. 4 `likec4` is not installed. Errors also go to the log of diagram-renderer.
@@ -43,4 +43,5 @@ START="$start" perl -pe '$done ||= s/<head>/<head>$ENV{START}/' "$work/site/inde
 if ! grep -qF "$start" "$page"; then
   fail "no <head> in the page of LikeC4, so the change is not selected"
 fi
-printf '%s/%s\n' "$(cd "$(dirname "$page")" && pwd)" "$(basename "$page")"
+path="$(cd "$(dirname "$page")" && pwd)/$(basename "$page")"
+printf 'file://%s\n' "${path// /%20}"
