@@ -27,6 +27,8 @@ command -v likec4 >/dev/null || fail "likec4 is not installed" 4
 work="$(mktemp -d)"
 mkdir "$work/model"
 cp "$model" "$work/model/model.c4"
+# Right-angle arrows, as in the pictures of diagram-renderer.
+echo '{"name": "change", "styles": {"defaults": {"view": {"routing": "ortho"}}}}' >"$work/model/likec4.config.json"
 
 run() {
   if NO_COLOR=1 likec4 "$@" >"$work/log" 2>&1; then return; fi

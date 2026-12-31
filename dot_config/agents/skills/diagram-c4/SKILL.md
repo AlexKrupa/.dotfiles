@@ -42,6 +42,8 @@ Build one page for each change. If the change has several diagrams, it still get
   list it in `remove`, with the same source, target, kind, and title as in `model`.
 - Each unit that has its own view needs `include <unit> with { navigateTo <view> }` in `index`.
   Without it, the user cannot zoom in while the changes are shown.
+- Write `autoLayout LeftRight 200 110` in each view. With the default distance, long labels fill the
+  space between two boxes.
 - `include` in `index` must list the added units, because `*` finds only the units in `model`.
 
 ## Details

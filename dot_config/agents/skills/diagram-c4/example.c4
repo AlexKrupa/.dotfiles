@@ -87,18 +87,18 @@ views {
     exclude * -> * where kind is uses
     include checkout with { navigateTo checkoutTypes }
     include payments with { navigateTo paymentsTypes }
-    autoLayout LeftRight
+    autoLayout LeftRight 200 110
   }
   view checkoutTypes of checkout {
     title 'Inside :feature:checkout'
     include checkout, checkout.*, payments, payments.gateway, legacy, legacy.biller
     exclude * -> * where kind is depends
-    autoLayout LeftRight
+    autoLayout LeftRight 200 110
   }
   view paymentsTypes of payments {
     title 'Inside :feature:payments'
     include payments, payments.*, checkout, checkout.pay
     exclude * -> * where kind is depends
-    autoLayout LeftRight
+    autoLayout LeftRight 200 110
   }
 }
