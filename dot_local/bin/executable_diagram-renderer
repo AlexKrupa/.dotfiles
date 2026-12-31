@@ -20,9 +20,9 @@ const LOG = join(process.env.XDG_STATE_HOME || join(homedir(), '.local/state'), 
 
 const WARNING = '#ffb86c'
 const FONT = '/System/Library/Fonts/Menlo.ttc'
-// Claude Code shows a PNG only up to 2 MB. More pixels than a large screen has are of no use.
+// Claude Code refuses larger pictures.
 const MAX_PNG_BYTES = 1.9 * 1024 * 1024
-const MAX_PNG_SIDE = 5000
+const MAX_PNG_SIDE = 4096
 const PNG_SCALES = [2, 1.5, 1, 0.5]
 // Callers stop waiting after 25 seconds. D2 must leave time for Mermaid.
 const TIMEOUT_MS = 20_000
@@ -146,8 +146,10 @@ const drawWithMermaid = (source, failure, format, output, id) => {
     env: chrome ? { PUPPETEER_EXECUTABLE_PATH: chrome } : {},
   })
   if (format === 'png') {
-    const scale = drawPng(output, draw)
-    if (failure) addPngFailure(output, scale, failure)
+    const scale = drawPng(output, scale => {
+      draw(scale)
+      if (failure) addPngFailure(output, scale, failure)
+    })
     setPngDensity(output, scale)
     return
   }

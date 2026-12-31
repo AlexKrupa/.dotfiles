@@ -52,7 +52,7 @@ Build one page for each change. If the change has several diagrams, it still get
   `model`, because `extend` cannot replace it.
 - `metadata` of a changed or added unit: `files_changed`, `lines` (`+86 -41`), and `tests`. For a
   type: `file` and `lines`. Take the numbers from `git diff --numstat`. Leave out what you do not
-  know.
+  know. In an element or an `extend`, write `metadata` before the nested elements.
 
 ## Output
 

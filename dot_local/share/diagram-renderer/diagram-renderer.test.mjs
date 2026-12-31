@@ -46,6 +46,17 @@ const textPosition = (svg, text) => {
   return { x: Number(x), y: Number(y) }
 }
 
+test('keeps each side of a PNG within the limit of Claude Code', () => {
+  // At full scale, some of these pictures are a little wider than the limit.
+  for (const length of [12, 14, 16, 18, 20]) {
+    const chain = Array.from({ length }, (_, index) => `n${index}["Box ${index}"]`).join(' -->|"uses"| ')
+
+    const { stdout } = run([], { stdin: `flowchart LR\n  ${chain}` })
+
+    expect(pngSize(stdout.trim()).width).toBeLessThanOrEqual(4096)
+  }
+}, SLOW)
+
 describe('samples', () => {
   const samples = { types: true, big: true, seq: true, state: true, class: false, er: false }
   for (const [name, usesD2] of Object.entries(samples)) {
