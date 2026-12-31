@@ -16,6 +16,8 @@ reply of the first turn, and the transcript.
   use a temp `XDG_STATE_HOME`, and thus not the real daemon.
 - `shims/git-spice` - `run.py` puts it on PATH. In the fixture repos, `submit` pushes to the local
   bare `origin`, and `log --json` gets `change` objects from `<repo>.changes.json`.
+- `shims/adb`, `shims/emulator`, `shims/android` - report that there is no device and no AVD, so that
+  no eval starts the real adb server.
 - `grade.py` - PR and branch-state check types. Writes `grading.json` for skill-creator's viewer.
 
 `harness.py`, `compare.py`, and the fixture helpers are in `~/.config/agents/evals/`.

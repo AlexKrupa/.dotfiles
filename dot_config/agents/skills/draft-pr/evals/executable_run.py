@@ -59,7 +59,10 @@ def collect(ev, ctx, run_dir):
 
 if __name__ == "__main__":
     # The watch evals need the git-spice shim. For all other commands, it runs the real git-spice.
+    # The Android shims find no device. The SDK variables would point the agent to the real adb.
     os.environ["PATH"] = f"{SHIMS}:{os.environ['PATH']}"
+    for name in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
+        os.environ.pop(name, None)
     harness.use_own_daemon()
     harness.run_main(__doc__, HERE, "dpr-", ALLOWED_TOOLS,
                      [HOME / ".claude", HOME / ".config" / "agents", HOME / ".ai"],
