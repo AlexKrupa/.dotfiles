@@ -33,8 +33,7 @@ programs need `theme sync`, which changes only files that chezmoi does not track
 it at login and when the macOS preferences file changes, so it can take about 10 seconds. If one of
 the files is missing, it creates it. The agent's log is `/tmp/local.theme-sync.log`.
 
-An open tuicr and an open full-file pane of hunk keep their theme until they restart. reviewr always
-has the dark theme.
+An open tuicr and an open full-file pane of hunk keep their theme until they restart.
 
 `active.json` has the theme name, the appearance (`dark` or `light`), the active `palette`, and the
 palettes of both chosen themes under `dark` and `light`. `theme` replaces it before it calls nvim.
@@ -51,10 +50,10 @@ palettes of both chosen themes under `dark` and `light`. `theme` replaces it bef
 5. Install the theme where it is not built in:
    - nvim: add the plugin next to `catppuccin` in `~/.config/nvim/init.lua`, or a file in
      `~/.config/nvim/colors/`.
-   - yazi: run `ya pkg add yazi-rs/flavors:<name>`.
+   - yazi: run `ya pkg add yazi-rs/flavors:<name>`, or put a flavor in `~/.config/yazi/flavors/`.
    - bat and delta: put a `.tmTheme` file in `~/.config/bat/themes/`, then run `bat cache --build`.
    - herdr: use the closest built-in theme, and set the colors in `[herdr_colors]`.
-   - prismantis: use the closest built-in theme. It has no custom themes.
+   - prismantis and hunk: use the closest built-in theme. prismantis has no custom themes.
    - Other programs: put a theme file in the program's own theme folder, for example
      `~/.config/tuicr/themes/`.
 

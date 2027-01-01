@@ -37,7 +37,6 @@ MODES = ("auto", "dark", "light")
 SIDES = ("dark", "light")
 
 # The value to replace is between the two groups.
-# reviewr has only one theme setting. It always gets the dark theme.
 NAME_SETTINGS = {
     "bat": (
         HOME / ".config/bat/config",
@@ -67,10 +66,6 @@ NAME_SETTINGS = {
             "dark": r'("prismantis@[^"]*": \{\s*"options": \{[^{}]*?"theme": ")[^"\n]*(")',
             "light": r'("prismantis@[^"]*": \{\s*"options": \{[^{}]*?"themeLight": ")[^"\n]*(")',
         },
-    ),
-    "reviewr": (
-        HOME / ".config/herdr/plugins/config/persiyanov.reviewr/config.toml",
-        {"dark": r'^(theme = ")[^"\n]*(")'},
     ),
     "tuicr": (
         HOME / ".config/tuicr/config.toml",
@@ -357,22 +352,22 @@ def write_configs(steps: Steps, settings: Settings) -> dict[str, list[Path]]:
     changed: dict[str, list[Path]] = {program: [] for program in [*NAME_SETTINGS, "hunk"]}
     for side in SIDES:
         theme = settings.themes[settings.shown_on(side)]
+        programs = theme["programs"]
         for program, (path, patterns) in NAME_SETTINGS.items():
-            programs = (theme if len(patterns) == len(SIDES) else settings.themes[side])["programs"]
-            if side in patterns and program in programs:
+            if program in programs:
                 changed[program] += steps.attempt(
                     program, set_value, path, patterns[side], programs[program]
                 )
-        if "herdr" in theme["programs"]:
+        if "herdr" in programs:
             changed["herdr"] += steps.attempt(
                 "herdr colors", set_herdr_colors, side, theme.get("herdr_colors", {})
             )
-        if "hunk" in theme["programs"]:
+        if "hunk" in programs:
             changed["hunk"] += steps.attempt(
                 "hunk full-file theme",
                 set_hunk_file_theme,
                 side,
-                theme["programs"]["hunk"],
+                programs["hunk"],
                 theme["palette"]["background"],
             )
     return changed
@@ -397,9 +392,7 @@ def apply(save: bool, changed: list[Path]) -> bool:
     print(f"Mode: {settings.mode}{now}")
     for side, name in settings.names.items():
         programs = settings.themes[side]["programs"]
-        expected = [program for program, (_, patterns) in NAME_SETTINGS.items() if side in patterns]
-        expected += ["delta", "hunk"]
-        if missing := [program for program in expected if program not in programs]:
+        if missing := [p for p in [*NAME_SETTINGS, "delta", "hunk"] if p not in programs]:
             print(f"No entry in {name}, not changed: {', '.join(missing)}")
     if restart := [p for p, process in RESTART.items() if configs[p] and is_running(process)]:
         print(f"Restart to see the theme: {', '.join(restart)}")

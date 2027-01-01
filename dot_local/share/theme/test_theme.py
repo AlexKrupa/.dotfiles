@@ -22,7 +22,6 @@ CONFIGS = [
     ".config/bat/config",
     ".config/ghostty/config",
     ".config/herdr/config.toml",
-    ".config/herdr/plugins/config/persiyanov.reviewr/config.toml",
     ".config/hunk/config.toml",
     ".config/nvim/init.lua",
     ".config/tuicr/config.toml",
@@ -125,7 +124,6 @@ class ThemeTest(unittest.TestCase):
                 ".config/bat/config": '--theme-dark="Catppuccin Mocha"\n--theme-light="Alucard"',
                 ".config/ghostty/config": "\ntheme = light:Alucard,dark:Catppuccin Mocha\n",
                 ".config/herdr/config.toml": 'dark_name = "catppuccin"\nlight_name = "catppuccin-latte"\n',
-                ".config/herdr/plugins/config/persiyanov.reviewr/config.toml": 'theme = "catppuccin"',
                 ".config/hunk/config.toml": 'base = "catppuccin-mocha"\naddedBg = "#1e1e2e"',
                 ".config/nvim/init.lua": "{ dark = 'catppuccin-mocha', light = 'alucard' }",
                 ".config/tuicr/config.toml": 'theme_dark = "catppuccin-mocha"\ntheme_light = "alucard"',
@@ -143,6 +141,14 @@ class ThemeTest(unittest.TestCase):
             result.stdout,
         )
         self.assertNotIn("shows", result.stdout)
+
+    def test_every_theme_sets_every_program(self):
+        for path in sorted((self.home / ".config/theme/themes").iterdir()):
+            with self.subTest(path.stem):
+                result = self.theme(path.stem)
+
+                self.assertEqual((result.returncode, result.stderr), (0, ""))
+                self.assertNotIn("No entry", result.stdout)
 
     def test_saves_a_light_theme_while_dark_is_active(self):
         path = self.home / ".config/theme/themes/latte.toml"
@@ -180,7 +186,6 @@ class ThemeTest(unittest.TestCase):
                 ".config/bat/config": '--theme-dark="Alucard"\n--theme-light="Alucard"',
                 ".config/ghostty/config": "\ntheme = light:Alucard,dark:Alucard\n",
                 ".config/herdr/config.toml": 'dark_name = "catppuccin-latte"\nlight_name = "catppuccin-latte"\n',
-                ".config/herdr/plugins/config/persiyanov.reviewr/config.toml": 'theme = "dracula"',
                 ".config/hunk/config.toml": '[themes.full-file-dark]\nbase = "rose-pine-dawn"\naddedBg = "#fffbeb"',
                 ".config/nvim/init.lua": "{ dark = 'alucard', light = 'alucard' }",
                 ".config/tuicr/config.toml": 'theme_dark = "alucard"\ntheme_light = "alucard"',
@@ -422,7 +427,7 @@ class ThemeTest(unittest.TestCase):
 
         self.assertEqual(result.returncode, 1)
         self.assertIn(
-            "no theme `solarized`. Themes: alucard, catppuccin-mocha, dracula", result.stderr
+            "no theme `solarized`. Themes: alucard, catppuccin-frappe, ", result.stderr
         )
         self.assertEqual(self.files(), before)
 
