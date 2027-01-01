@@ -40,24 +40,28 @@ snapshot() {
 # The foreground program of each tab's focused pane, as {pane_id: name}. A terminal title
 # cannot answer this - lazygit, yazi and nvim leave the pane with none at all - and
 # `api snapshot` holds no process information, so this costs one `pane process-info` per
-# tab. Agent panes are named after their agent, so they are left out.
+# tab. The calls run at the same time. Agent panes are named after their agent, so they are
+# left out.
 #
 # The name is the leader of the foreground process group, which is the program the shell
 # started rather than anything that program then ran itself.
 programs() {
-  local ids id
+  local ids id fd files=()
   ids=$(jq -r '.result.snapshot as $s
     | ($s.panes | map({key: .pane_id, value: .}) | from_entries) as $p
     | $s.layouts[].focused_pane_id
     | select($p[.] != null and $p[.].agent == null)' <<<"$1")
+  # One pipe per call: in a shared pipe, the outputs could mix.
   for id in $ids; do
-    herdr pane process-info --pane "$id"
-  done | jq -sc 'map(.result.process_info | select(type == "object") | . as $i
+    exec {fd}< <(herdr pane process-info --pane "$id")
+    files+=("/dev/fd/$fd")
+  done
+  jq -sc 'map(.result.process_info | select(type == "object") | . as $i
     | { key: $i.pane_id,
         value: (first($i.foreground_processes[]
                       | select(.pid == $i.foreground_process_group_id)
                       | .name) // "") })
-    | from_entries'
+    | from_entries' "${files[@]}" </dev/null
 }
 
 # One call per pane or workspace, with every token that changed. `report-metadata` rejects
