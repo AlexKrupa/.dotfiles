@@ -436,10 +436,21 @@ def login_problem(preflight_path):
     return f"preflight `claude -p` failed ({detail}). See {preflight_path}"
 
 
+# In the format that `theme` writes. Diagrams and C4 pages need a theme.
+DRACULA = {
+    "background": "#282a36", "surface": "#44475a", "foreground": "#f8f8f2", "comment": "#6272a4",
+    "cyan": "#8be9fd", "green": "#50fa7b", "orange": "#ffb86c", "pink": "#ff79c6",
+    "purple": "#bd93f9", "red": "#ff5555", "yellow": "#f1fa8c",
+}
+THEME = {"theme": "dracula", "appearance": "dark", "palette": DRACULA, "dark": DRACULA, "light": DRACULA}
+
+
 def use_own_daemon():
     """Give the runs their own state folder, so that no run joins the real kamaji daemon or writes to
     the real diagram log. At exit, stop the eval daemon and delete the folder."""
     state = Path(tempfile.mkdtemp(prefix="kamaji-"))
+    (state / "theme").mkdir()
+    (state / "theme/active.json").write_text(json.dumps(THEME))
     os.environ["XDG_STATE_HOME"] = str(state)
     # Also ends a daemon that a killed run.py leaves.
     os.environ["KAMAJI_IDLE_SECONDS"] = "60"
