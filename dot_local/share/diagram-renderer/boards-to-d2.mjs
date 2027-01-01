@@ -208,6 +208,16 @@ export const cynefinToD2 = diagram => {
 
 // ---- Event modeling ----
 
+/** A code block of D2 has fixed colors. Here, lines of the same length keep their spaces and start at the left. */
+const codeCell = text => {
+  const lines = text.split('\n')
+  const columnCount = Math.max(...lines.map(line => line.length))
+  return {
+    label: lines.map(line => line.padEnd(columnCount).replaceAll(' ', '\u00a0')).join('\n'),
+    style: { font: 'mono', 'font-size': 14, bold: false, fill: colors().background, stroke: colors().mutedLine },
+  }
+}
+
 const INTERFACES = { lane: 'UI/Automation', order: 0 }
 const MESSAGES = { lane: 'Command/Read Model', order: 1 }
 const EVENTS = { lane: 'Events', order: 2 }
@@ -255,7 +265,7 @@ export const eventModelToD2 = (diagram, { isTurned = false }) => {
     const { namespace, name } = entityParts(frame.entityIdentifier)
     const code = dataOf(frame)
     const cell = { label: textOf(name), style: { stroke: colors()[role] } }
-    if (code) cell.grid = { options: { gap: 10 }, rows: [[{ code }]] }
+    if (code) cell.grid = { options: { gap: 10 }, rows: [[codeCell(code)]] }
     return { frame, cell, order, lane: namespace ? `${lane}\n${namespace}` : lane }
   })
   const boxOf = ({ $refText }) => {

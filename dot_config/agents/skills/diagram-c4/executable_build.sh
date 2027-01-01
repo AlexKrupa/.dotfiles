@@ -4,8 +4,8 @@
 # diff `change` selected. It has the colors of the chosen dark and light theme of `theme`, and follows
 # the mode of the system. Prints the `file://` link of the page. Needs `likec4` and `jq` on PATH.
 # The work files stay in the temporary folder of the system.
-# Exit codes: 0 ok. 1 wrong arguments, an invalid model, a missing or invalid theme file, or a failed
-# build, with the errors on stderr. 4 `likec4` is not installed. Errors also go to the log of
+# Exit codes: 0 ok. 1 wrong arguments, an invalid model, or a failed build, with the errors on stderr.
+# 4 `likec4` is not installed, or the theme file is missing or invalid. Errors also go to the log of
 # diagram-renderer.
 set -euo pipefail
 
@@ -35,7 +35,7 @@ if ! palettes="$(jq -er '
   | [$names[] | "--theme-\(.): \($palette[.] | select(test("^#[0-9a-fA-F]{6}$")) // error("no valid \($mode) color"));"]
   | "[data-mantine-color-scheme=\u0027\($mode)\u0027] { \(join(" ")) }"
 ' "$theme_file" 2>&1)"; then
-  fail "cannot read the theme file $theme_file: $palettes"
+  fail "cannot read the theme file $theme_file: $palettes" 4
 fi
 
 work="$(mktemp -d)"

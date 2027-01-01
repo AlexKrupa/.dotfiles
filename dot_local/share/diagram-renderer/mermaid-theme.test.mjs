@@ -52,8 +52,12 @@ const share = (png, ...operations) => {
 const blackShare = png => 1 - share(png, '-colorspace', 'gray', '-threshold', '6%')
 const colorShare = (png, color) => share(png, '-fuzz', '5%', '-fill', 'black', '+opaque', color, '-fill', 'white', '-opaque', color)
 
+/** Bars behind a line. */
+const PALE_PURPLE = '#5c4f7a'
+
 const KEPT = {
-  'xychart-beta': ['xychart-beta\n  x-axis [Jan, Feb]\n  bar [1, 2]\n  line [2, 1]', [PURPLE, CYAN]],
+  'xychart-beta': ['xychart-beta\n  x-axis [Jan, Feb]\n  bar [1, 2]\n  line [2, 1]', [PALE_PURPLE, CYAN]],
+  'xychart-beta with only bars': ['xychart-beta\n  x-axis [Jan, Feb]\n  bar [1, 2]', [PURPLE]],
   pie: ['pie\n  title Causes\n  "Disk" : 2\n  "Network" : 1', [PURPLE, CYAN]],
   gantt: ['gantt\n  dateFormat YYYY-MM-DD\n  section Build\n    Plan :2024-01-01, 9d\n    API :crit, 2024-01-01, 9d\n    App :active, 2024-01-05, 9d\n    Docs :done, 2024-01-05, 9d', [PURPLE, CYAN]],
   quadrantChart: ['quadrantChart\n  x-axis Low --> High\n  y-axis Few --> Many\n  quadrant-1 Expand\n  Alpha: [0.3, 0.6]', [PURPLE, CYAN]],

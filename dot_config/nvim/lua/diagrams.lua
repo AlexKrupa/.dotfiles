@@ -3,7 +3,8 @@
 local M = {}
 
 local RENDERER = vim.env.HOME .. '/.local/bin/diagram-renderer'
-local THEME_FILE = (vim.env.XDG_STATE_HOME or vim.env.HOME .. '/.local/state') .. '/theme/active.json'
+local STATE = vim.env.XDG_STATE_HOME
+local THEME_FILE = (STATE and STATE ~= '' and STATE or vim.env.HOME .. '/.local/state') .. '/theme/active.json'
 
 local pending, shown
 
@@ -31,10 +32,15 @@ local function report(reason)
   end
 end
 
--- A missing file has an id too, because the renderer reports it.
-local function theme_id()
+-- Empty for a missing file, because the renderer reports it.
+local function read_theme()
   local ok, content = pcall(vim.fn.readblob, THEME_FILE)
-  return vim.fn.sha256(ok and content or ''):sub(1, 8)
+  return ok and content or ''
+end
+
+-- The theme can change before the renderer starts, so it gets the theme that the picture is for.
+local function theme_arguments(theme)
+  return theme == '' and {} or { '--theme', theme }
 end
 
 local function renderer_time()
@@ -46,7 +52,8 @@ local function renderer_time()
   return newest
 end
 
--- snacks keeps a picture as long as the diagram text and the available size stay the same.
+-- snacks keeps a picture as long as the diagram text, the theme, and the available size stay
+-- the same.
 local function delete_old_pictures()
   local newest = renderer_time()
   for _, file in ipairs(vim.fn.glob(Snacks.image.config.cache .. '/*.chart.*png*', false, true)) do
@@ -55,6 +62,9 @@ local function delete_old_pictures()
     end
   end
 end
+
+-- The themes in the names of the pictures, by id.
+local themes = {}
 
 -- snacks makes one picture for each file name, so the name has the theme and the available size. The
 -- height is the one of the editor, because snacks limits pictures to it.
@@ -65,7 +75,10 @@ local function set_picture_name(image, context)
     columns = math.min(columns, info.width - info.textoff)
   end
   local id = vim.fn.sha256(image.content):sub(1, 8)
-  image.content_id = ('%s-%s-%dx%d'):format(id, theme_id(), math.max(columns, 1), vim.o.lines)
+  local theme = read_theme()
+  local theme_id = vim.fn.sha256(theme):sub(1, 8)
+  themes[theme_id] = theme
+  image.content_id = ('%s-%s-%dx%d'):format(id, theme_id, math.max(columns, 1), vim.o.lines)
 end
 
 local function update_pictures()
@@ -85,9 +98,10 @@ function M.setup_snacks()
   function spawn.new(opts)
     if opts.cmd == 'mmdc' then
       opts.cmd = RENDERER
-      local columns, rows = table.concat(opts.args, ' '):match '%-(%d+)x(%d+)%-content%.'
+      local theme_id, columns, rows = table.concat(opts.args, ' '):match '%-(%x+)%-(%d+)x(%d+)%-content%.'
       if columns then
-        opts.args = vim.list_extend({ '--columns', columns, '--rows', rows }, opts.args)
+        local options = vim.list_extend({ '--columns', columns, '--rows', rows }, theme_arguments(themes[theme_id]))
+        opts.args = vim.list_extend(options, opts.args)
       end
     end
     return new(opts)
@@ -140,13 +154,15 @@ local function draw(source, theme, on_done)
       pictures[source] = { svg = vim.fn.readblob(vim.trim(result.stdout)), theme = theme }
       forget()
     else
-      pictures[source] = { theme = theme }
+      -- After a switch, the picture in the colors of the last theme is better than none.
+      pictures[source] = { svg = (pictures[source] or {}).svg, theme = theme }
       report(result.stderr)
     end
     on_done()
   end
+  local command = vim.list_extend({ RENDERER, '--format', 'svg' }, theme_arguments(theme))
   local options = { stdin = source, text = true }
-  local is_started, err = pcall(vim.system, { RENDERER, '--format', 'svg' }, options, vim.schedule_wrap(finish))
+  local is_started, err = pcall(vim.system, command, options, vim.schedule_wrap(finish))
   if not is_started then
     finish { code = 1, stderr = err }
   end
@@ -185,19 +201,32 @@ local function with_pictures(text, theme)
   return table.concat(lines, '\n'), missing
 end
 
+-- All Neovims share one page, so another one can show its document there. Until the first write of
+-- a new text, the page still has an older one.
+local function is_page_ours()
+  if not page then
+    return false
+  end
+  local ok, content = pcall(vim.fn.readblob, page.path)
+  return not page.written or (ok and content == page.written)
+end
+
 -- Drawing takes up to a few seconds, so it runs in the background, one diagram at a time.
 local function update_page()
-  local theme = theme_id()
+  local theme = read_theme()
   local text, missing = with_pictures(page.text, theme)
   -- While the user types in a diagram, the page keeps the last picture until the next one is ready.
   if not missing or not is_typing() then
     page.write(page.path, text)
+    page.written = text
   end
   if missing and not is_drawing then
     is_drawing = true
     draw(missing, theme, function()
       is_drawing = false
-      update_page()
+      if is_page_ours() then
+        update_page()
+      end
     end)
   end
 end
@@ -217,11 +246,17 @@ function M.setup_mdkite()
   vim.api.nvim_create_autocmd('ColorScheme', {
     group = vim.api.nvim_create_augroup('diagrams_preview', {}),
     callback = function()
-      if page then
+      if is_page_ours() then
         update_page()
       end
     end,
   })
+  local mdkite = require 'mdkite'
+  local stop = mdkite.stop
+  function mdkite.stop()
+    page = nil
+    return stop()
+  end
 end
 
 return M

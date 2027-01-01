@@ -21,10 +21,10 @@ import { UnsupportedSyntax, readSource, withThemeColors } from '../share/diagram
 import { railroadPegToD2, railroadToD2 } from '../share/diagram-renderer/railroad-to-d2.mjs'
 import { sequenceToD2 } from '../share/diagram-renderer/sequence-to-d2.mjs'
 import { classToD2, erToD2, readTables, requirementToD2 } from '../share/diagram-renderer/tables-to-d2.mjs'
-import { colors, theme, withColors } from '../share/diagram-renderer/theme.mjs'
+import { colors, theme, useTheme, withColors } from '../share/diagram-renderer/theme.mjs'
 import { ishikawaToD2, mindmapToD2, treeViewToD2 } from '../share/diagram-renderer/trees-to-d2.mjs'
 
-const USAGE = 'usage: diagram-renderer [--format png|svg] [--output <file>] [--columns <n> [--rows <n>]] [<input>]'
+const USAGE = 'usage: diagram-renderer [--format png|svg] [--output <file>] [--columns <n> [--rows <n>]] [--theme <content of the theme file>] [<input>]'
 const SHARE = join(import.meta.dir, '../share/diagram-renderer')
 const CACHE = join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'diagram-renderer')
 const LOG = join(process.env.XDG_STATE_HOME || join(homedir(), '.local/state'), 'diagram-renderer/log')
@@ -433,12 +433,14 @@ const main = async () => {
       output: { type: 'string' },
       columns: { type: 'string' },
       rows: { type: 'string' },
+      theme: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
     allowPositionals: true,
   })
   if (values.help) return console.log(USAGE)
   if (positionals.length > 1 || !['png', 'svg'].includes(values.format)) throw new Error(USAGE)
+  useTheme(values.theme)
   const source = readFileSync(positionals[0] ?? 0, 'utf8')
   const picture = await cachedPicture(source, values.format, paneSize(values))
   if (values.output) copyFileSync(picture, values.output)

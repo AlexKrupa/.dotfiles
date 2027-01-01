@@ -20,8 +20,9 @@ The page is only for the user. Do not put it, or its link, in a PR, a ticket, or
 2. Run `<skill folder>/build.sh <model.c4> <page.html>`, with the page next to the model and the
    same name. It prints the link of the page.
 3. If it exits with 1, fix the lines that it prints and run it again. After 3 failures, or after
-   exit code 4, stop. Report the last error in the reply and continue with the other work, because
-   the normal diagrams do not depend on this page.
+   exit code 4, stop. Exit code 4 means that `likec4` or the theme file is the problem, not the
+   model. Report the last error in the reply and continue with the other work, because the normal
+   diagrams do not depend on this page.
 
 If the diagrams of this change are already drawn, use the same units, types, and relationships.
 Build one page for each change. If the change has several diagrams, it still gets one page.
@@ -45,8 +46,8 @@ Build one page for each change. If the change has several diagrams, it still get
   Without it, the user cannot zoom in while the changes are shown.
 - Write `autoLayout LeftRight 200 110` in each view. With the default distance, long labels fill the
   space between two boxes.
-- Use only the colors `slate` and `muted`, as in the example. `theme.css` sets them for light and dark
-  mode.
+- Use only the colors `slate` and `muted`, as in the example. `theme.css` sets them for light and
+  dark mode.
 - `include` in `index` must list the added units, because `*` finds only the units in `model`.
 
 ## Details

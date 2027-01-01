@@ -30,21 +30,11 @@ export const transpose = rows => {
   return Array.from({ length: columnCount }, (_, column) => rows.map(row => row[column] ?? null))
 }
 
-/** A code block of D2 has fixed colors. Here, lines of the same length keep their spaces and start at the left. */
-const codeCell = text => {
-  const lines = text.split('\n')
-  const columnCount = Math.max(...lines.map(line => line.length))
-  return {
-    label: lines.map(line => line.padEnd(columnCount).replaceAll(' ', '\u00a0')).join('\n'),
-    style: { font: 'mono', 'font-size': 14, bold: false, fill: colors().background, stroke: colors().mutedLine },
-  }
-}
-
 /**
  * `rows` has a cell or null for each place. A cell in several places is one large cell.
  *
- * A cell is `{ label, attributes, style, grid }`. With `grid`, it is a frame around other cells. With
- * `code` in place of `label`, it is text that keeps its spaces. `options` are D2 options of the grid.
+ * A cell is `{ label, attributes, style, grid }`. With `grid`, it is a frame around other cells.
+ * `options` are D2 options of the grid.
  */
 export const gridToD2 = ({ title, options, rows, edges = [] }) => {
   const paths = new Map()
@@ -57,7 +47,7 @@ export const gridToD2 = ({ title, options, rows, edges = [] }) => {
     const names = rows.map(row => Array.from({ length: columnCount }, (_, column) => keys.get(row[column]) ?? '_').join(' '))
     const lines = ['layout: grid {', ...attributeLines(options), 'map: |', ...names, '|', '}']
     for (const [cell, key] of keys) {
-      const { label = '', attributes = {}, style = {}, grid } = cell.code === undefined ? cell : codeCell(cell.code)
+      const { label = '', attributes = {}, style = {}, grid } = cell
       paths.set(cell, prefix + key)
       lines.push(`${key}: ${quoted(label)} {`, ...attributeLines(attributes), ...styleLines(grid ? { ...frameStyle(), bold: true, ...style } : style))
       if (grid) {

@@ -32,10 +32,10 @@ const findDiagrams = (lines: string[]): Block[] => {
   return blocks
 }
 
-const draw = async ($: EngineInterface, source: string, pane: string[]): Promise<Picture> => {
+const draw = async ($: EngineInterface, source: string, options: string[]): Promise<Picture> => {
   try {
     const renderer = `${await $.env.get('HOME')}/.local/bin/diagram-renderer`
-    const { exitCode, stdout, stderr } = await $.process.run([renderer, ...pane], { stdin: source, timeoutMs: RENDER_TIMEOUT_MS })
+    const { exitCode, stdout, stderr } = await $.process.run([renderer, ...options], { stdin: source, timeoutMs: RENDER_TIMEOUT_MS })
     if (exitCode !== 0) return { reason: stderr.trim().replace(/^diagram-renderer: /, '') }
     const path = stdout.trim()
     return { path, sizeBytes: (await $.fs.stat(path)).size }
@@ -44,18 +44,21 @@ const draw = async ($: EngineInterface, source: string, pane: string[]): Promise
   }
 }
 
-// The renderer reports a missing theme file.
 const readTheme = async ($: EngineInterface): Promise<string> => {
   const state = (await $.env.get('XDG_STATE_HOME')) || `${await $.env.get('HOME')}/.local/state`
+  // The renderer reports a missing file.
   return $.fs.read(`${state}/theme/active.json`).catch(() => '')
 }
 
 // A redraw asks for the same picture again.
 const sharedPicture = async ($: EngineInterface, source: string, pane: string[]): Promise<Picture> => {
-  const key = [await readTheme($), ...pane, source].join(' ')
+  const theme = await readTheme($)
+  const key = [theme, ...pane, source].join(' ')
   const known = pictures.get(key)
   if (known && Date.now() < known.retryAtMs) return known.picture
-  const entry = { picture: draw($, source, pane), retryAtMs: Infinity }
+  // The theme can change before the renderer starts.
+  const options = theme ? [...pane, '--theme', theme] : pane
+  const entry = { picture: draw($, source, options), retryAtMs: Infinity }
   pictures.set(key, entry)
   void entry.picture.then(picture => {
     if ('reason' in picture) entry.retryAtMs = picture.isUnfinished ? 0 : Date.now() + RETRY_AFTER_MS

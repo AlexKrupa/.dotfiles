@@ -232,6 +232,72 @@ local tests = {
     end,
   },
   {
+    'draws waiting pictures in the theme of their name after a switch',
+    function()
+      local lines = {}
+      for index = 1, 6 do
+        vim.list_extend(lines, { '```mermaid', 'pie', ('  "Part%d" : 1'):format(index), '```', '' })
+      end
+      vim.fn.writefile(lines, folder .. '/note.md')
+      vim.rpcrequest(child, 'nvim_command', 'edit ' .. folder .. '/note.md')
+      vim.rpcrequest(child, 'nvim_command', 'setfiletype markdown')
+      wait_for('first picture', function()
+        return #snacks_pictures() > 0
+      end)
+      switch_theme(LIGHT)
+      wait_for('all pictures', function()
+        return #snacks_pictures() == 12
+      end)
+      local counts = {}
+      for _, path in ipairs(snacks_pictures()) do
+        local id = vim.fs.basename(path):match '%-(%x+)%-%d+x%d+%-content'
+        local color = vim.system({ 'magick', path, '-format', '%[hex:u.p{0,0}]', 'info:' }):wait().stdout:sub(1, 6)
+        local key = id .. color
+        counts[key] = (counts[key] or 0) + 1
+      end
+      expect({ 6, 6 }, vim.tbl_values(counts))
+    end,
+  },
+  {
+    'leaves the page of another Neovim, and a closed preview, after a switch',
+    function()
+      open(GOOD)
+      start_preview()
+      wait_for('picture', function()
+        return preview_text():find('d2-svg', 1, true) ~= nil
+      end)
+      local page = vim.fn.glob(folder .. '/preview/*.md')
+      local own = vim.fn.readfile(page, 'b')
+      vim.fn.writefile({ 'other document' }, page)
+      switch_theme(LIGHT)
+      vim.wait(2000)
+      expect('other document', preview_text())
+      vim.fn.writefile(own, page, 'b')
+      lua "require('mdkite').stop()"
+      switch_theme(DARK)
+      switch_theme(LIGHT)
+      vim.wait(2000)
+      expect(nil, preview_text():find(LIGHT.palette.purple, 1, true))
+    end,
+  },
+  {
+    'keeps the last picture in the preview when the next one fails',
+    function()
+      open(GOOD)
+      start_preview()
+      wait_for('picture', function()
+        return preview_text():find('d2-svg', 1, true) ~= nil
+      end)
+      vim.fn.writefile({ '{}' }, folder .. '/state/theme/active.json')
+      lua "vim.cmd.colorscheme 'default'"
+      wait_for('message', function()
+        return #notifications() > 0
+      end)
+      vim.wait(500)
+      expect(true, preview_text():find('d2-svg', 1, true) ~= nil)
+    end,
+  },
+  {
     'ignores a color scheme when no diagram is open, also without a theme file',
     function()
       vim.fn.delete(folder .. '/state/theme/active.json')

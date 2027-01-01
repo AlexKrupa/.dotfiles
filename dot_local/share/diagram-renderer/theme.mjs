@@ -64,10 +64,17 @@ const rolesOf = ({ background, surface, foreground, comment, cyan, green, orange
   }
 }
 
+let givenTheme
+
+/** Uses this content of the theme file, so that a switch after the caller read it has no effect. */
+export const useTheme = content => {
+  givenTheme = content
+}
+
 const readTheme = () => {
   let theme
   try {
-    theme = JSON.parse(readFileSync(THEME_FILE, 'utf8'))
+    theme = JSON.parse(givenTheme ?? readFileSync(THEME_FILE, 'utf8'))
   } catch (error) {
     throw new Error(`cannot read the theme file ${THEME_FILE}: ${error.message}`)
   }
@@ -87,7 +94,6 @@ let activeTheme
 /** Reads the file only once, so a switch cannot mix two themes in one picture. */
 export const theme = () => (activeTheme ??= readTheme())
 
-/** The color of each role. */
 export const colors = () => theme().colors
 
 /** Replaces each `$role` in a template. */

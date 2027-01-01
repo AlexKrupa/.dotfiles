@@ -47,12 +47,12 @@ check "missing model is a usage error" "$?" 1
 
 mv "$theme_file" "$tmp/active.json"
 error="$("$dir/build.sh" "$dir/example.c4" "$tmp/none.html" 2>&1 >/dev/null)"
-check "missing theme file fails" "$?" 1
+check "missing theme file is not an error of the model" "$?" 4
 check "error has the path of the theme file" "$(grep -c "cannot read the theme file $theme_file" <<<"$error")" 1
 
 jq 'del(.light.red)' "$tmp/active.json" >"$theme_file"
 "$dir/build.sh" "$dir/example.c4" "$tmp/none.html" 2>/dev/null
-check "theme file without a color fails" "$?" 1
+check "theme file without a color is not an error of the model" "$?" 4
 check "invalid theme file makes no page" "$([ -e "$tmp/none.html" ] && echo page || echo none)" none
 mv "$tmp/active.json" "$theme_file"
 

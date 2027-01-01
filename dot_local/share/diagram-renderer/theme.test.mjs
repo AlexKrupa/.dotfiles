@@ -1,6 +1,6 @@
 // Tests for the colors of the active theme in the pictures. They need `d2`, `mmdc`, Chrome, and ImageMagick.
 //
-// Run: bun test ~/.local/share/diagram-renderer/
+// Run: cd ~/.local/share/diagram-renderer && bun test ./theme.test.mjs
 
 import { afterAll, describe, expect, test } from 'bun:test'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -19,8 +19,8 @@ await Bun.write(join(withoutD2, 'd2'), '#!/bin/sh\necho broken >&2; exit 1\n', {
 
 afterAll(() => rmSync(root, { recursive: true }))
 
-const run = (source, { format = 'svg', path = process.env.PATH } = {}) => {
-  const { exitCode, stdout, stderr } = Bun.spawnSync([TOOL, '--format', format], {
+const run = (source, { format = 'svg', path = process.env.PATH, args = [] } = {}) => {
+  const { exitCode, stdout, stderr } = Bun.spawnSync([TOOL, '--format', format, ...args], {
     stdin: Buffer.from(source),
     env: { ...process.env, PATH: path, XDG_CACHE_HOME: join(root, 'cache'), XDG_STATE_HOME: state },
   })
@@ -124,6 +124,13 @@ test('gives a new picture after a switch, and the first one after switching back
     expect(readFileSync(second, 'utf8')).not.toBe(readFileSync(first, 'utf8'))
     expect(draw(DRACULA, source)).toBe(first)
   }
+}, SLOW)
+
+test('draws with the theme of the caller, also after a switch', () => {
+  const dark = draw(DRACULA, FLOW)
+  writeTheme(state, ALUCARD)
+
+  expect(run(FLOW, { args: ['--theme', JSON.stringify(DRACULA)] }).stdout).toBe(dark)
 }, SLOW)
 
 describe('theme file', () => {
