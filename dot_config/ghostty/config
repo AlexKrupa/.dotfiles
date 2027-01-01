@@ -4,7 +4,7 @@ shell-integration-features = "no-cursor"
 
 auto-update = off
 
-theme = light:TokyoNight Day,dark:Catppuccin Macchiato
+theme = light:TokyoNight Day,dark:Catppuccin Frappe
 
 # window-decoration = none
 window-padding-x = 4
