@@ -29,6 +29,12 @@ export const wrap = (line, columnCount = WRAP_COLUMNS) => {
   return rows.join('\n')
 }
 
+const MARKDOWN = /(\*\*?)(?=\S).*?\S?\1|(?<!\w)(__?)(?=\S).*?\S?\2(?!\w)/
+
+export const checkMarkdown = text => {
+  if (MARKDOWN.test(text)) throw new UnsupportedSyntax(`formatted text: ${text}`)
+}
+
 /** Text that Mermaid does not format, for example code. */
 export const literalText = raw =>
   raw.replace(/[#&]#?(\w+);/g, (entity, name) =>

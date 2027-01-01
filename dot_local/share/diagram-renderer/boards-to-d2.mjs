@@ -2,7 +2,7 @@
 
 import { LANE_COLORS, PLAIN_TEXT, gridToD2, laneColor, textOf, titleOf, transpose } from './d2-grid.mjs'
 import { parseMermaid, parseMermaidCalls, restoreEntities } from './mermaid-parser.mjs'
-import { ADDED, REMOVED, UnsupportedSyntax, literalText, parseStatements, readSource } from './mermaid-source.mjs'
+import { ADDED, REMOVED, UnsupportedSyntax, checkMarkdown, labelText, literalText, parseStatements, readSource, wrap } from './mermaid-source.mjs'
 
 const YELLOW = '#f1fa8c'
 const MUTED = '#6272a4'
@@ -14,18 +14,7 @@ const times = (count, value) => Array(count).fill(value)
 const CARD_COLUMNS = 28
 
 /** Many cells are next to each other, so their text must be narrower than in other diagrams. */
-const narrow = (text, columnCount = CARD_COLUMNS) => {
-  const wrapLine = line => {
-    const rows = ['']
-    for (const word of line.split(/\s/)) {
-      const row = `${rows.at(-1)} ${word}`.trim()
-      if (!rows.at(-1) || row.length <= columnCount) rows[rows.length - 1] = row
-      else rows.push(word)
-    }
-    return rows.join('\n')
-  }
-  return text.split('\n').map(wrapLine).join('\n')
-}
+const narrowText = raw => labelText(restoreEntities(raw), CARD_COLUMNS)
 
 // ---- Packet ----
 
@@ -42,10 +31,8 @@ const longestWord = text => Math.max(0, ...text.split(/\s/).map(word => word.len
 const fieldLabel = (text, width) => {
   const columnCount = Math.floor((width - FIELD_PADDING) / CHARACTER_WIDTH)
   if (longestWord(text) > columnCount) return [...text.replace(/\s/g, '')].join('\n')
-  return narrow(text, columnCount)
+  return text.split('\n').map(line => wrap(line, columnCount)).join('\n')
 }
-
-export const readPacket = parseMermaid
 
 export const packetToD2 = diagram => {
   const words = diagram.db.getPacket().map(word => word.map(({ start, end, label }) => ({ start, end, text: textOf(label) })))
@@ -69,7 +56,8 @@ export const packetToD2 = diagram => {
     return ['bits', 'field'].map(name => cells.flatMap(cell => times(cell.columnCount, cell[name])))
   })
   const widths = times(rowBits / columnBits, 1).join(' ')
-  rows[0] = [...rows[0], ...times(rowBits / columnBits - rows[0].length, null)]
+  const firstRow = rows[0] ?? []
+  rows[0] = [...firstRow, ...times(rowBits / columnBits - firstRow.length, null)]
   return gridToD2({ title: titleOf(diagram), options: { gap: 0, widths }, rows })
 }
 
@@ -87,12 +75,14 @@ export const readKanban = async source => {
 
 export const kanbanToD2 = diagram => {
   const { nodes } = diagram.db.getData()
-  const cardCell = ({ label, ticket, assigned, priority }) => {
-    const details = [ticket, assigned && `@${assigned}`, priority].filter(Boolean).map(textOf).join(' · ')
+  const cardCell = ({ label, ticket, assigned, priority, icon }) => {
+    checkMarkdown(restoreEntities(label))
+    const details = [ticket, assigned && `@${assigned}`, priority, icon && `(${icon})`].filter(Boolean).join(' · ')
     const color = PRIORITY_COLORS[priority]
-    return { label: [narrow(textOf(label)), narrow(details)].filter(Boolean).join('\n'), style: color ? { stroke: color } : {} }
+    return { label: [narrowText(label), narrowText(details)].filter(Boolean).join('\n'), style: color ? { stroke: color } : {} }
   }
   const columns = nodes.filter(({ isGroup }) => isGroup).map(({ id, label }) => {
+    checkMarkdown(restoreEntities(label))
     const cards = nodes.filter(({ parentId }) => parentId === id).map(cardCell)
     return {
       label: textOf(label),
@@ -130,7 +120,6 @@ const sectionRow = sections => sections.flatMap(({ name, tasks }, index) => {
   return times(Math.max(1, tasks.length), name ? cell : null)
 })
 
-/** One list for each column. A section without tasks has an empty column. */
 const taskColumns = (sections, columnOf) =>
   sections.flatMap(({ tasks }, index) => (tasks.length ? tasks.map(task => columnOf(task, laneColor(index))) : [[]]))
 
@@ -146,8 +135,8 @@ export const timelineToD2 = (diagram, { isTurned = false }) => {
   const eventText = text => text.replace(/^:\s/, '')
   const sections = sectionsOf(diagram.calls, (period, _, event) => ({ period, events: event ? [event] : [] }))
   const columns = taskColumns(sections, ({ period, events }, color) => [
-    { label: narrow(textOf(period)), style: { stroke: color, 'stroke-width': 3 } },
-    ...events.map(event => ({ label: narrow(textOf(eventText(event))), style: { bold: false } })),
+    { label: narrowText(period), style: { stroke: color, 'stroke-width': 3 } },
+    ...events.map(event => ({ label: narrowText(eventText(event)), style: { bold: false } })),
   ])
   const rows = withoutEmptyRows([sectionRow(sections), ...transpose(columns)])
   const isVertical = (diagram.db.getDirection() === 'TD') !== isTurned
@@ -171,7 +160,7 @@ const journeyTask = (name, data) => {
 export const journeyToD2 = (diagram, { isTurned = false }) => {
   const sections = sectionsOf(diagram.calls, journeyTask)
   const columns = taskColumns(sections, ({ name, score, people }, color) => [
-    { label: narrow(textOf(name)), style: { stroke: color } },
+    { label: narrowText(name), style: { stroke: color } },
     { label: `${score}`, style: { fill: scoreColor(score), stroke: scoreColor(score), 'font-color': '#282a36' } },
     people.length ? plainText(people.map(textOf).join('\n')) : null,
   ])
@@ -194,8 +183,6 @@ const CYNEFIN_DOMAINS = {
   chaotic: ['Act → Sense → Respond', 'Novel Practices'],
   clear: ['Sense → Categorise → Respond', 'Best Practices'],
 }
-
-export const readCynefin = parseMermaid
 
 export const cynefinToD2 = diagram => {
   const domains = diagram.db.getDomains()
@@ -244,7 +231,6 @@ export const readEventModel = async source => {
   return { ...diagram, model: calls.find(({ name }) => name === 'setAst').args[0] }
 }
 
-/** Removes the braces or the quotes, and the indent that all lines have. */
 const dataText = raw => {
   const lines = literalText(restoreEntities(raw)).trim().slice(1, -1).split('\n').filter(line => line.trim())
   const indent = Math.min(...lines.map(line => /^\s*/.exec(line)[0].length))

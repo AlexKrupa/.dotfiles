@@ -20,7 +20,6 @@ export const keepSize = cell => ({
 
 export const textOf = raw => labelText(restoreEntities(`${raw ?? ''}`))
 
-/** The title is in the diagram or in the frontmatter. */
 export const titleOf = ({ title, db }) =>
   singleLineText(restoreEntities((db.getCommonDb?.() ?? db).getDiagramTitle?.() || title || ''))
 
@@ -32,7 +31,8 @@ export const transpose = rows => {
 const codeLines = text => {
   // D2 ends a block at the same number of bars.
   const bars = '|'.repeat(Math.max(0, ...(text.match(/\|+/g) ?? []).map(run => run.length)) + 1)
-  return [`${bars}txt`, ...text.split('\n').map(line => line.replace(/\$/g, '\\$')), bars]
+  // `${` starts a variable. A block has no escape for it, so an invisible character separates the two.
+  return [`${bars}txt`, text.replace(/\$\{/g, '$\u200b{'), bars]
 }
 
 /**

@@ -7,6 +7,7 @@ const LEGEND_ID = 'legend'
 const TURNED = { right: 'down', left: 'down', down: 'right', up: 'right' }
 export const DIRECTIONS = { LR: 'right', RL: 'left', BT: 'up', TB: 'down', TD: 'down' }
 export const FRAME = { 'font-size': 18, fill: '#21222c', stroke: '#6272a4' }
+export const TRANSPARENT = { 'style.fill': 'transparent', 'style.stroke': 'transparent' }
 const MARK_WIDTH = 3
 const HEADER = '#6272a4'
 const FOREGROUND = '#f8f8f2'
@@ -53,7 +54,6 @@ export class Graph {
     }
   }
 
-  /** Adds a group of a parsed diagram. Its parent must be there already. */
   addGroup(id, label, parent, attributes = {}) {
     this.checkNew(id, parent)
     this.groups.set(id, { id, label, parent, attributes, mentioned: [] })
@@ -65,7 +65,6 @@ export class Graph {
     this.nodes.set(id, { label, attributes, rows, parent })
   }
 
-  /** Adds a line of a parsed diagram. A label with a mark gives it a color. */
   addEdge(edge) {
     for (const id of [edge.source, edge.target]) {
       if (!this.nodes.has(id) && !this.groups.has(id)) throw new UnsupportedSyntax(`a line to ${id}, which does not exist`)
@@ -153,7 +152,8 @@ const tableStyle = ({ fill, stroke, color, 'stroke-dasharray': dash }) => {
   const isVisible = candidate => candidate && contrast(candidate, BACKGROUND) > 1.5
   const header = [stroke, fill].map(toHex).find(isVisible) ?? HEADER
   const isReadable = candidate => candidate && contrast(candidate, header) > 3
-  const text = [toHex(color)].find(isReadable) ?? (contrast(BACKGROUND, header) > contrast(FOREGROUND, header) ? BACKGROUND : FOREGROUND)
+  const readable = contrast(BACKGROUND, header) > contrast(FOREGROUND, header) ? BACKGROUND : FOREGROUND
+  const text = isReadable(toHex(color)) ? toHex(color) : readable
   // In a table, `stroke` is the background of the rows.
   const style = { 'font-size': 16, fill: header, stroke: BACKGROUND, 'font-color': text }
   if (dash && dash !== '0') style['stroke-dash'] = 4

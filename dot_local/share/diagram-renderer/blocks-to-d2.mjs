@@ -2,7 +2,6 @@
 
 import { PLAIN_TEXT, gridToD2, keepSize, textOf, titleOf } from './d2-grid.mjs'
 import { shapeStyle } from './d2-graph.mjs'
-import { parseMermaid } from './mermaid-parser.mjs'
 import { UnsupportedSyntax, styleProperties } from './mermaid-source.mjs'
 
 // ---- Block ----
@@ -37,8 +36,6 @@ const placeBlocks = (blocks, columnSetting, cellOf) => {
   }
   return rows
 }
-
-export const readBlocks = parseMermaid
 
 export const blocksToD2 = diagram => {
   const { db } = diagram
@@ -97,7 +94,6 @@ const iconAddress = name => {
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
 }
 
-/** The name of an unknown icon stays visible. */
 const architectureLabel = ({ title, icon, iconText }) =>
   [textOf(iconText), textOf(title), icon && !ICON_PATHS[icon] ? `(${icon})` : ''].filter(Boolean).join('\n')
 
@@ -172,8 +168,6 @@ const rowsOf = (positions, cells) => {
   }
   return Array.from(rows, row => Array.from(row ?? [], cell => cell ?? null))
 }
-
-export const readArchitecture = parseMermaid
 
 export const architectureToD2 = diagram => {
   const { db } = diagram

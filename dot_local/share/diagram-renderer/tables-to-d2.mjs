@@ -8,7 +8,6 @@ const NOTE = { shape: 'page' }
 
 const quoteAnnotation = text => `«${literalText(text.trim())}»`
 
-/** `names` are the names of the parser for the three ways to set a style. */
 const addStyles = (graph, calls, names, keysOf) => {
   const actions = {
     [names.defineClass]: (classNames, styles) => graph.defineClass(classNames, styleProperties(styles.join(','))),
@@ -231,7 +230,6 @@ const requirementGraph = ({ db, calls }) => {
   return graph
 }
 
-/** The parsed diagram that the functions below draw. */
 export const readTables = async source => {
   checkDirections(source)
   return parseMermaidCalls(source)

@@ -104,6 +104,13 @@ describe('C4', () => {
     expect(texts).toContain('Server [Ubuntu] - Two machines')
   })
 
+  test('prefers the title of the diagram to the one of the frontmatter', () => {
+    const texts = textNames(drawD2Svg('---\ntitle: Outer\n---\nC4Context\n  title Inner\n  System(a, "A")'))
+
+    expect(texts).toContain('Inner')
+    expect(texts).not.toContain('Outer')
+  })
+
   test('applies the colors of elements and lines', () => {
     const svg = drawD2Svg(`C4Context
       System(a, "A")
@@ -246,6 +253,10 @@ describe('mind map', () => {
     expect(strokesOf(svg).sort()).toEqual([ADDED, REMOVED])
   })
 
+  test('shows the name of an icon', () => {
+    expect(textNames(drawD2Svg('mindmap\n  root\n    Books\n    ::icon(fa fa-book)'))).toContain('(fa fa-book)')
+  })
+
   test('leaves formatted text to Mermaid', () => {
     expect(isFromD2(drawSvg('mindmap\n  root\n    a *new* topic'))).toBe(false)
   }, 30_000)
@@ -276,6 +287,12 @@ describe('tree view', () => {
     expect(at('helpers').y).toBe(at('│   └── util.js').y)
     expect(svg).toContain(ADDED)
   })
+})
+
+test('tree view: a file shows the name of its icon', () => {
+  const texts = textNames(drawD2Svg('treeView-beta\n  a.js icon(logos:js)\n  b.js icon(none)'))
+
+  expect(texts).toEqual(['a.js (logos:js)', 'b.js'])
 })
 
 describe('railroad', () => {

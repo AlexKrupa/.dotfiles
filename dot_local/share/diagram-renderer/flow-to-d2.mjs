@@ -2,9 +2,9 @@
 //
 // The three parsers give the same form of nodes and lines with `getData`.
 
-import { DIRECTIONS, Graph, toD2 } from './d2-graph.mjs'
+import { DIRECTIONS, Graph, TRANSPARENT, toD2 } from './d2-graph.mjs'
 import { checkDirections, parseMermaid, restoreEntities } from './mermaid-parser.mjs'
-import { UnsupportedSyntax, labelText, singleLineText, styleProperties } from './mermaid-source.mjs'
+import { UnsupportedSyntax, checkMarkdown, labelText, singleLineText, styleProperties } from './mermaid-source.mjs'
 
 const ROUNDED = { 'style.border-radius': 8 }
 const DOUBLE = { 'style.double-border': true }
@@ -50,11 +50,9 @@ const nameIn = (names, name, kind) => {
   return names[name]
 }
 
-const MARKDOWN = /(\*\*?|`)(?=\S).*?\S?\1|(?<!\w)(__?)(?=\S).*?\S?\2(?!\w)/
-
 const textOf = ({ label = '', labelType }) => {
   const text = restoreEntities(label)
-  if (labelType === 'markdown' && MARKDOWN.test(text)) throw new UnsupportedSyntax(`formatted text: ${text}`)
+  if (labelType === 'markdown') checkMarkdown(text)
   return text
 }
 
@@ -86,7 +84,6 @@ const lineOf = edge => ({
   style: propertiesOf([edge.cssCompiledStyles, edge.style]),
 })
 
-/** Frames in the order of the source, each one after its parent. */
 const sortedFrames = nodes => {
   const frames = nodes.filter(({ isGroup }) => isGroup).sort((left, right) => left.colorIndex - right.colorIndex)
   const sorted = new Set()
@@ -116,7 +113,6 @@ const flowGraph = ({ nodes, edges }, direction) => {
 // ---- Swimlanes ----
 
 const REST = 'rest'
-const INVISIBLE = { 'style.fill': 'transparent', 'style.stroke': 'transparent' }
 
 /** The position of each node in the flow. Lines that go back do not count. */
 const ranksOf = (ids, edges) => {
@@ -135,7 +131,6 @@ const ranksOf = (ids, edges) => {
     states.set(id, 'done')
     order.unshift(id)
   }
-  // A node with no line to it starts the flow.
   const isTarget = new Set(edges.map(({ target }) => target))
   for (const id of [...ids.filter(id => !isTarget.has(id)), ...ids]) if (!states.has(id)) visit(id)
   const sources = Map.groupBy(forward, ({ target }) => target)
@@ -176,7 +171,7 @@ const addLane = (graph, lane, { members, ranks, lengths, flow, gap, contents }) 
     [isRow ? 'horizontal-gap' : 'vertical-gap']: gap,
     [isRow ? 'vertical-gap' : 'horizontal-gap']: 30,
     'label.near': 'top-left',
-    ...(lane.id === REST ? INVISIBLE : {}),
+    ...(lane.id === REST ? TRANSPARENT : {}),
   })
   const addCell = (rank, track) => {
     const id = ranked[rank][track]

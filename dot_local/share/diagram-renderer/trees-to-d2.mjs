@@ -1,12 +1,11 @@
 // Mind maps, Ishikawa diagrams, and tree views: parsed Mermaid diagrams to D2 source.
 
-import { Graph, toD2 } from './d2-graph.mjs'
+import { Graph, TRANSPARENT, toD2 } from './d2-graph.mjs'
 import { restoreEntities } from './mermaid-parser.mjs'
-import { UnsupportedSyntax, labelText, literalText, markColor } from './mermaid-source.mjs'
+import { UnsupportedSyntax, checkMarkdown, labelText, literalText, markColor } from './mermaid-source.mjs'
 
 const ROUNDED = { 'style.border-radius': 8 }
 
-/** Adds the children of a node, with lines that `connect` makes from the parent and the child. */
 const addBranches = (graph, children, parentId, { contentOf, connect }) => {
   for (const child of children) {
     const id = `${graph.nodes.size}`
@@ -21,12 +20,10 @@ const addBranches = (graph, children, parentId, { contentOf, connect }) => {
 
 // ---- Mind map ----
 
-const MARKDOWN = /(\*\*?)(?=\S).*?\S?\1|(?<!\w)(__?)(?=\S).*?\S?\2(?!\w)/
-
-const mindmapLabel = ({ descr }) => {
+const mindmapLabel = ({ descr, icon }) => {
   const text = restoreEntities(descr)
-  if (MARKDOWN.test(text)) throw new UnsupportedSyntax(`formatted text: ${text}`)
-  return labelText(text)
+  checkMarkdown(text)
+  return icon ? `${labelText(text)}\n(${icon})` : labelText(text)
 }
 
 const leafCount = ({ children }) => children.reduce((count, child) => count + leafCount(child), 0) || 1
@@ -84,8 +81,7 @@ const ishikawaGraph = ({ db }) => {
 
 // ---- Tree view ----
 
-const INVISIBLE = { 'style.fill': 'transparent', 'style.stroke': 'transparent' }
-const CELL = { ...INVISIBLE, height: 20, 'style.font-size': 16, 'style.bold': false, 'label.near': 'center-left' }
+const CELL = { ...TRANSPARENT, height: 20, 'style.font-size': 16, 'style.bold': false, 'label.near': 'center-left' }
 const NAME = { ...CELL, 'style.font': 'mono' }
 const DESCRIPTION = { ...CELL, 'style.italic': true, 'style.font-color': '#a4aed0' }
 const HIGHLIGHT = '#f1fa8c'
@@ -105,10 +101,11 @@ const treeViewGraph = ({ db }) => {
   graph.attributes = { 'grid-rows': rows.length, 'grid-columns': hasDescriptions ? 2 : 1, 'grid-gap': 0 }
   for (const [index, { node, guide }] of rows.entries()) {
     const name = literalText(restoreEntities(node.name))
+    const hasIcon = node.icon && node.icon !== 'none'
     const isHighlighted = node.cssClass?.split(/\s+/).includes('highlight')
     const color = markColor(name) ?? (isHighlighted ? HIGHLIGHT : null)
     graph.addNode(`name ${index}`, {
-      label: `${guide}${name}${node.nodeType === 'directory' ? '/' : ''}`,
+      label: `${guide}${name}${node.nodeType === 'directory' ? '/' : ''}${hasIcon ? ` (${node.icon})` : ''}`,
       attributes: { ...NAME, ...(color ? { 'style.font-color': color } : {}) },
     })
     if (hasDescriptions) {
@@ -124,4 +121,4 @@ const treeViewGraph = ({ db }) => {
 export const mindmapToD2 = (diagram, layout) => toD2(mindmapGraph(diagram), diagram.title, { ...layout, isTurned: false })
 export const ishikawaToD2 = (diagram, layout) => toD2(ishikawaGraph(diagram), diagram.title, layout)
 export const treeViewToD2 = (diagram, layout) =>
-  toD2(treeViewGraph(diagram), diagram.title ?? diagram.db.getDiagramTitle(), { ...layout, isTurned: false })
+  toD2(treeViewGraph(diagram), diagram.db.getDiagramTitle() || diagram.title, { ...layout, isTurned: false })

@@ -61,7 +61,6 @@ class RuleTrack {
     return fork
   }
 
-  /** Draws an expression after `source` and returns the last node. */
   draw(expression, source) {
     switch (expression.type) {
       case 'terminal': return this.drawBox(expression.type, expression.value, source)
@@ -88,7 +87,6 @@ class RuleTrack {
     return order
   }
 
-  /** An empty alternative is a line around the other ones. */
   drawChoice(alternatives, source) {
     const fork = this.forkAt(source)
     const startOf = index => (this.isOrdered && !alternatives.includes(null) ? this.addOrder(index + 1, fork) : fork)
@@ -144,7 +142,7 @@ const railroadGraph = ({ db }, isOrdered) => {
 
 // The tracks of a grammar always go from left to right.
 const translate = isOrdered => (diagram, layout) =>
-  toD2(railroadGraph(diagram, isOrdered), diagram.title ?? literalText(restoreEntities(diagram.db.getTitle())), { ...layout, isTurned: false })
+  toD2(railroadGraph(diagram, isOrdered), literalText(restoreEntities(diagram.db.getTitle())) || diagram.title, { ...layout, isTurned: false })
 
 export const railroadToD2 = translate(false)
 /** A PEG parser takes the first alternative that matches, so their order has a meaning. */

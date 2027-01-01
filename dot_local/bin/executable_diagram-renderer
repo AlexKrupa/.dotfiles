@@ -9,7 +9,7 @@ import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { crc32 } from 'node:zlib'
-import { architectureToD2, blocksToD2, readArchitecture, readBlocks } from '../share/diagram-renderer/blocks-to-d2.mjs'
+import { architectureToD2, blocksToD2 } from '../share/diagram-renderer/blocks-to-d2.mjs'
 import * as boards from '../share/diagram-renderer/boards-to-d2.mjs'
 import { gitGraphToD2, readGitGraph } from '../share/diagram-renderer/git-to-d2.mjs'
 import { c4ToD2 } from '../share/diagram-renderer/c4-to-d2.mjs'
@@ -64,9 +64,9 @@ const CHROME_PATHS = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chr
 const flowchart = { read: readSource, toD2: flowchartToD2 }
 const stateDiagram = { read: readSource, toD2: stateDiagramToD2 }
 const classDiagram = { read: readTables, toD2: classToD2, engine: 'tala' }
-const block = { read: readBlocks, toD2: blocksToD2, engine: 'tala' }
-const architecture = { read: readArchitecture, toD2: architectureToD2, engine: 'tala' }
-const packet = { read: boards.readPacket, toD2: boards.packetToD2, engine: 'tala' }
+const block = { read: parseMermaid, toD2: blocksToD2, engine: 'tala' }
+const architecture = { read: parseMermaid, toD2: architectureToD2, engine: 'tala' }
+const packet = { read: parseMermaid, toD2: boards.packetToD2, engine: 'tala' }
 const c4 = { read: parseMermaidCalls, toD2: c4ToD2 }
 const swimlane = { read: readFlow, toD2: swimlaneToD2, engine: 'tala' }
 const agentflow = { read: readFlow, toD2: flowToD2 }
@@ -113,7 +113,7 @@ const D2_TRANSLATORS = {
   timeline: { read: boards.readTimeline, toD2: boards.timelineToD2, engine: 'tala' },
   journey: { read: boards.readJourney, toD2: boards.journeyToD2, engine: 'tala' },
   eventmodeling: { read: boards.readEventModel, toD2: boards.eventModelToD2, engine: 'tala' },
-  'cynefin-beta': { read: boards.readCynefin, toD2: boards.cynefinToD2, engine: 'tala' },
+  'cynefin-beta': { read: parseMermaid, toD2: boards.cynefinToD2, engine: 'tala' },
   gitGraph: { read: readGitGraph, toD2: gitGraphToD2, engine: 'tala' },
 }
 
@@ -239,7 +239,7 @@ const drawWithD2 = async (source, { read, toD2, engine = 'elk' }, format, output
 
 /** Draws the code that fits best into the pane. */
 const drawCodes = (codes, engine, timeoutMs, format, output, id, pane) => {
-  const args = ['--theme', '200', ...ENGINES[engine], '--pad', '20', '--omit-version', '--no-xml-tag', '--salt', id]
+  const args = ['--theme', '200', ...ENGINES[engine], '--pad', '20', '--omit-version', '--no-xml-tag', '--allow-local-files=false', '--salt', id]
   const drawCode = (code, scale, path, codeTimeoutMs = timeoutMs) => {
     run('d2', [...args, '--scale', String(scale), '-', path], { stdin: code, timeoutMs: codeTimeoutMs })
     if (!existsSync(path)) throw new DrawingFailure('the diagram is empty')
@@ -334,7 +334,7 @@ const drawPicture = async (source, format, output, id, pane) => {
       await drawWithD2(source, translator, format, output, id, pane)
       return false
     } catch (error) {
-      if (!(error instanceof UnsupportedSyntax || error instanceof DrawingFailure)) throw error
+      // An update of Mermaid can change the parsed data, so a translator can fail with any error.
       failure = `D2 failed: ${d2Reason(error)}`
       isTemporary = error instanceof DrawingFailure
       log(source, failure)

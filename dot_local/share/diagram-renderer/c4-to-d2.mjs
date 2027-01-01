@@ -113,4 +113,4 @@ const c4Graph = ({ db, calls }) => {
 }
 
 export const c4ToD2 = (diagram, layout) =>
-  toD2(c4Graph(diagram), diagram.title ?? singleLineText(restoreEntities(diagram.db.getTitle())), layout)
+  toD2(c4Graph(diagram), singleLineText(restoreEntities(diagram.db.getTitle())) || diagram.title, layout)

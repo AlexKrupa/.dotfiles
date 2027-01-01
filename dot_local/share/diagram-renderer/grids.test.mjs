@@ -144,12 +144,21 @@ test('packet: the fields have bit numbers and widths in proportion', () => {
   expect(type).toBeDefined()
 })
 
+test('packet: a diagram without fields shows its title', () => {
+  expect(textsOf(drawD2Svg('packet\n  title Empty'))).toEqual(['Empty'])
+})
+
 test('kanban: a card shows its ticket, person, and priority', () => {
   const svg = drawD2Svg('kanban\n  Todo\n    a[Docs]@{ ticket: "T-1", assigned: "alex", priority: "Very High" }\n  Done')
 
   expect(textsOf(svg)).toEqual(expect.arrayContaining(['Todo', 'Docs T-1 · @alex · Very High', 'Done']))
   expect(svg).toContain(`stroke="${RED}"`)
 })
+
+test('kanban: a card shows the name of its icon, and formatted text goes to Mermaid', () => {
+  expect(textsOf(drawD2Svg('kanban\n  Todo\n    a[Docs]@{ icon: "bug" }'))).toContain('Docs (bug)')
+  expect(failureOf(drawSvg('kanban\n  Todo\n    a[Some **bold** text]'))).toContain('formatted text')
+}, 20_000)
 
 describe('timeline', () => {
   const source = direction => `timeline${direction}\n  title History\n  section Early\n  2002 : Aa : Bb\n  section Early\n  2004 : Cc`
@@ -202,6 +211,13 @@ describe('event modeling', () => {
 
     for (const text of ['Command/Read Model Shop', 'id: 1', 'n: 7', 'Once', 'given Cart then Added']) expect(texts).toContain(text)
   })
+})
+
+test('event modeling: data with dollar signs and bars stays as it is', () => {
+  const data = 'price: $5 ${d2-config.theme-overrides.N7} \\${x} |||'
+  const texts = textsOf(drawD2Svg(`eventmodeling\ntf 01 ui Cart { ${data} }`))
+
+  expect(texts.join('\n').replace(/\u00a0/g, ' ').replace(/\u200b/g, '')).toContain(data)
 })
 
 test('cynefin: the domains have their places, items, and lines', () => {

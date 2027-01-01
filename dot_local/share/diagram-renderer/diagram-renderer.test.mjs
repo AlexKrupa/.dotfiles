@@ -522,6 +522,13 @@ describe('failures', () => {
     for (const reason of Object.keys(sources)) expect(log).toContain(reason)
   }, SLOW)
 
+  test('draws with Mermaid after an unexpected error in a translator', () => {
+    const svg = drawSvg('flowchart LR\n  a["#9999999999;"] --> b\n')
+
+    expect(isFromD2(svg)).toBe(false)
+    expect(svg).toContain('D2 failed: ')
+  }, SLOW)
+
   test('draws with Mermaid when its parsers cannot be loaded', () => {
     const bin = mkdtempSync(join(root, 'mmdc-'))
     const cli = join(dirname(realpathSync(Bun.which('mmdc'))), 'index.js')
