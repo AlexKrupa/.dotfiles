@@ -6,6 +6,12 @@
 #
 # Usage: restart-watchers.sh <plugin folder>...
 
+# `ensure` starts nothing there, so a stopped watcher would stay stopped.
+if [ -n "${HERDR_SESSION:-}" ]; then
+  echo "restart-watchers.sh: run it in the default herdr session, not in '$HERDR_SESSION'" >&2
+  exit 0
+fi
+
 for folder in "$@"; do
   pattern="$folder/watch.sh watch"
   pids=$(pgrep -f "$pattern") || continue

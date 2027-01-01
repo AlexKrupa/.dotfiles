@@ -63,4 +63,23 @@ check "a dead hold pid still asks for one" "hold" "$(run)"
 check "empty agent output decides nothing" "" \
   "$(CAFFEINATE_AGENTS="$tmp/empty.json" ../watch.sh decide 2>/dev/null)"
 
+# Fake lockf: logs its arguments, and if it leads its own process group. Starts nothing.
+mkdir -p "$tmp/bin"
+cat >"$tmp/bin/lockf" <<EOF
+#!/bin/sh
+[ "\$(ps -o pgid= -p \$\$ | tr -d ' ')" = \$\$ ] && group=own || group=shared
+echo "\$group \$*" >>"$tmp/lockf.log"
+EOF
+chmod +x "$tmp/bin/lockf"
+# ensure_log <env argument>...: what `ensure` starts.
+ensure_log() {
+  : >"$tmp/lockf.log"
+  env -u HERDR_SESSION PATH="$tmp/bin:$PATH" "$@" ../watch.sh ensure
+  for _ in $(seq 10); do [ -s "$tmp/lockf.log" ] || sleep 0.1; done
+  cat "$tmp/lockf.log"
+}
+check "ensure starts a watcher that outlives the pane of its caller" \
+  "own -s -k -t 0 $tmp/watch.lock ../watch.sh watch" "$(ensure_log)"
+check "ensure starts nothing in a named herdr session" "" "$(ensure_log HERDR_SESSION=other)"
+
 exit $fail

@@ -32,6 +32,7 @@ wait_for_child() { # wait_for_child <name>
 cleanup() { for name in running stopped; do pkill -f "$tmp/$name/watch.sh watch"; done; rm -rf "$tmp"; }
 trap cleanup EXIT
 
+unset HERDR_SESSION
 plugin running
 plugin stopped
 "$tmp/running/watch.sh" ensure
@@ -48,5 +49,9 @@ check "a running watcher gets new processes" new \
 check "the child of the old watcher stops" stopped \
   "$(kill -0 "$old_child" 2>/dev/null || echo stopped)"
 check "a stopped watcher stays stopped" '' "$(watcher stopped)"
+
+new_watcher=$(watcher running)
+HERDR_SESSION=other "$bin/restart-watchers.sh" "$tmp/running" 2>/dev/null
+check "a call in a named herdr session keeps the watcher" "$new_watcher" "$(watcher running)"
 
 exit "$fail"

@@ -101,8 +101,14 @@ watch() {
 
 # The watcher holds the lock while it lives, so a second `ensure` fails at once. Two
 # watchers could each take a hold, and the one not in the hold file would keep sleep off.
+#
+# Only in the default herdr session: there is one lock, and a watcher of a named session keeps it
+# after that session ends. The process session of its own lets the watcher outlive the pane that
+# runs this. macOS has no setsid command.
 ensure() {
-  nohup lockf -s -k -t 0 "$state_dir/watch.lock" "$0" watch >/dev/null 2>&1 &
+  [ -z "${HERDR_SESSION:-}" ] || return 0
+  perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or die' \
+    lockf -s -k -t 0 "$state_dir/watch.lock" "$0" watch </dev/null >/dev/null 2>&1 &
 }
 
 case ${1:-} in

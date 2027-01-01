@@ -25,6 +25,10 @@ the group the pane joined or left. `bin/balance.jq` has the functions that walk 
 `bin/tests/test.sh` tests them. The close key does not close the last pane of a workspace, because a
 CLI close skips `ui.confirm_close`. `prefix+shift+d` closes the workspace.
 
+The watchers of `labels` and `caffeinate` run only for the default herdr session, so a session of
+`herdr --session <name>` gets no labels and does not keep the Mac awake. After a change of their
+files, run `bin/restart-watchers.sh <plugin folder>...`.
+
 `alt+1..9` run `plugins/labels/switch.sh`. It counts only the top-level rows of the spaces panel, so
 a worktree under its checkout gets no number. `plugins/labels/spaces.jq` has the rule, and the slot
 numbers in the sidebar use it too.
