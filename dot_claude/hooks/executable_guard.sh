@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 
+# No `-e`: if one rule fails, the others must still run.
 # No `pipefail`: `grep -q` stops early, so the command before it can fail on a match.
-set -eu
+set -u
 
 input=$(cat)
 cmd=$(jq -r '.tool_input.command // ""' <<<"$input")
+here=${BASH_SOURCE[0]%/*}
 
 decide() {
   jq -nc --arg d "$1" --arg r "$2" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:$d,permissionDecisionReason:$r}}'
@@ -27,12 +29,18 @@ ask() {
   asks+=("$1${safer:+$'\n'Safer: $safer}")
 }
 
-if printf '%s' "$cmd" | grep -Eq '(curl|wget)[^|]*\|[[:space:]]*(sudo[[:space:]]+)?(/[^[:space:]]*/)?(ba|z|fi)?sh([[:space:]]|$)|((ba|z|fi)?sh([[:space:]]+-[[:alpha:]]*c)?|eval|source)[[:space:]]+["'"'"']?(\$|<)\([[:space:]]*(curl|wget)[[:space:]]'; then
+shell_end="([][:space:];&|)\"'\`]|\$)"
+if printf '%s' "${cmd//\\$'\n'/ }" | grep -Eq "(curl|wget)[^|]*\|[[:space:]]*(sudo[[:space:]]+)?(/[^[:space:]]*/)?(ba|z|fi)?sh$shell_end|((ba|z|fi)?sh([[:space:]]+-[[:alpha:]]*c)?|eval|source)[[:space:]]+[\"']?(\\$|<)\([[:space:]]*(curl|wget)[[:space:]]"; then
   deny "running a remote download in a shell" "download it to a file, read it, then run it"
 fi
 
-# Put each command on its own line.
-segments=$(printf '%s' "$cmd" | tr ';&|' '\n')
+# One simple command per line, then a tab and the command that reads its output.
+parsed=$(/usr/bin/perl "$here/guard-commands.pl" <<<"$cmd") \
+  || ask "The guard hook cannot parse this command, so it did not check all of it."
+commands=$(cut -f 1 <<<"$parsed")
+
+# Rules for secrets. They also match text inside a word, e.g. `ssh host "cat .env"`.
+segments=$(tr '\037' ' ' <<<"$commands")
 b='[^[:alnum:]_-]'
 
 if grep -E "(^|$b)(gh|glab)$b" <<<"$segments" | grep -E "${b}auth$b" | grep -E "${b}status($b|$)" \
@@ -55,27 +63,40 @@ if grep -E "(^|$b)git$b" <<<"$segments" | grep -Eq "${b}credential${b}+fill($b|$
 fi
 
 readers='cat|head|tail|less|more|bat|grep|rg|awk|sed|cut|sort|strings|xxd|od|base64|cp|scp|source'
-# `ssh -i` and `ssh-add` use the key without printing it.
-if grep -E "(^|$b)($readers)$b|<" <<<"$segments" \
+# `<` is an input redirection.
+read_lines=$(grep -E "(^|$b)($readers)$b|^<" <<<"$segments")
+
+# `-i <key>` uses the key without printing it.
+if sed -E 's/ -i ?[^ ]*\.ssh\/id_[^ ]*//g' <<<"$read_lines" \
   | grep -Eq '\.ssh/id_[[:alnum:]_-]+([^[:alnum:]_.-]|$)'; then
   deny_secret "reading an SSH private key" "the \`.pub\` file, or \`ssh-add -l\`"
 fi
 
 secret_files='\.config/glab-cli/config\.yml|\.config/gh/hosts\.yml|\.netrc|\.aws/credentials|\.git-credentials|\.docker/config\.json|\.npmrc'
-if grep -E "(^|$b)($readers)$b|<" <<<"$segments" \
-  | grep -Eq "(~|\\\$HOME|\\\$\\{HOME\\}|$HOME)/($secret_files)([^[:alnum:]_.-]|$)"; then
+if grep -Eq "(~|\\\$HOME|\\\$\\{HOME\\}|$HOME)/($secret_files)([^[:alnum:]_.-]|$)" <<<"$read_lines"; then
   deny_secret "reading a credential file in the home directory" \
     "\`gh auth status\` or \`glab auth status\` to check a login"
 fi
 
-secret_names='token|secret|passw(or)?d|api_?key|credential'
+# Templates have no secrets. The last word of `cp` is the target, not a read.
+if sed -E 's/\.env\.(example|sample)//g; s/^(cp .*) [^ ]+$/\1/' <<<"$read_lines" \
+  | grep -Eq "(^|[[:space:]/'\"])\.env(\.[^[:space:]/'\"]+)?([[:space:]'\"]|$)"; then
+  deny_secret "reading a \`.env\` file" "\`.env.example\`"
+fi
+
 # `env | cut -d= -f1` prints only the names.
-if sed -E 's/env[[:space:]]*\|[[:space:]]*cut -d= -f1([^[:digit:],-]|$)/\1/g' <<<"$cmd" | tr ';&|' '\n' \
-  | grep -Eq "^[[:space:]({]*(env|printenv|export[[:space:]]+-p|set|declare[[:space:]]+-[[:alpha:]]*x)[[:space:]]*$"; then
+if grep -E $'^(env|printenv|export -p|set|declare -[[:alpha:]]*x)\t' <<<"$parsed" \
+  | grep -Evq $'\tcut -d ?= -f ?1$'; then
   deny_secret "printing all environment variables" \
     "\`printenv NAME\` for one value, \`env | cut -d= -f1\` for the names"
 fi
-if grep -E "(^|$b)(echo|printf|printenv|declare|typeset)$b" <<<"$segments" \
+
+secret_names='token|secret|passw(or)?d|api_?key|credential'
+# A login command reads the secret from the pipe and does not print it.
+# `${NAME:+set}` does not print the value.
+if grep -Ev $'\t(.* --(password-stdin|with-token)|gh secret set)( |$)' <<<"$parsed" \
+  | cut -f 1 | tr '\037' ' ' | sed -E 's/\$\{[[:alnum:]_]+:?\+[^}]*\}//g' \
+  | grep -E "(^|$b)(echo|printf|printenv|declare|typeset)$b" \
   | grep -Eiq "(\\\$\\{?|printenv[[:space:]]+|-p[[:space:]]+)[[:alnum:]_]*($secret_names)"; then
   deny_secret "printing a secret environment variable" \
     "\`[ -n \"\$NAME\" ] && echo set\` to check that it is set"
@@ -90,39 +111,6 @@ if grep -Eq '\.gnupg/private-keys-v1\.d' <<<"$segments"; then
   deny_secret "reading GPG private key files" "\`gpg --list-secret-keys\`"
 fi
 
-# Templates have no secrets. The last word of `cp` is the target, not a read.
-if grep -E "(^|$b)($readers)$b" <<<"$segments" \
-  | sed -E 's/\.env\.(example|sample)//g; s/^([[:space:]({]*cp[[:space:]].*)[[:space:]][^[:space:]]+$/\1/' \
-  | grep -Eq "(^|[[:space:]/'\"])\.env(\.[^[:space:]/'\"]+)?([[:space:]'\"]|$)"; then
-  deny_secret "reading a \`.env\` file" "\`.env.example\`"
-fi
-
-git_lines=$(grep -E "(^|$b)git$b" <<<"$segments" || true)
-# `git restore --staged` without `--worktree` only unstages.
-restore_lines=$(grep -E "${b}restore$b" <<<"$git_lines" || true)
-discard="${b}(checkout|switch)[[:space:]](.*[[:space:]])?(\.|--|-f|--force|--discard-changes)([[:space:]]|$)"
-discard+="|${b}reset[[:space:]](.*[[:space:]])?--hard($b|$)"
-if grep -Eq "$discard" <<<"$git_lines" \
-  || grep -Ev "[[:space:]](--staged|-S)([[:space:]]|$)" <<<"$restore_lines" | grep -q . \
-  || grep -Eq "[[:space:]](--worktree|-W)([[:space:]]|$)" <<<"$restore_lines"; then
-  deny "discarding uncommitted changes" \
-    "commit them or use \`git stash push\`, or ask the user to run the command"
-fi
-
-if grep -E "${b}push$b" <<<"$git_lines" \
-  | grep -Eq "[[:space:]](-[[:alpha:]]*f[[:alpha:]]*|--force|\+[^[:space:]]+)([[:space:]]|$)"; then
-  deny "force push" "\`--force-with-lease\` on your own branch, or ask the user"
-fi
-
-if grep -E "(^|$b)git$b" <<<"$segments" | grep -E "${b}clean($b|$)" \
-  | grep -Eq "[[:space:]](-[[:alpha:]]*f|--force)"; then
-  deny "\`git clean\` with \`-f\`" "\`git clean -n\` to list the files, then \`rm\` with the paths"
-fi
-
-if grep -E "(^|$b)xargs$b" <<<"$segments" | grep -Eq "$b(/bin/)?rm([[:space:]]|$)"; then
-  deny "rm through xargs, because the hook cannot see the targets" "\`rm\` with the paths"
-fi
-
 if grep -E "(^|$b)security$b" <<<"$segments" | grep -E "${b}find-(generic|internet)-password($b|$)" \
   | grep -Eq "$b-[[:alpha:]]*[wg]"; then
   deny "printing a Keychain secret" "the same command without \`-w\` and \`-g\`"
@@ -133,72 +121,77 @@ if grep -E "(^|$b)security$b" <<<"$segments" | grep -E "${b}dump-keychain($b|$)"
   deny "printing all Keychain secrets" "the same command without \`-d\`"
 fi
 
-# `(` and `{` start a subshell or a group.
-start='^[[:space:]({]*((do|then|else)[[:space:]]+)?([[:alpha:]_][[:alnum:]_]*=[^[:space:]]*[[:space:]]+)*'
-wrappers='((sudo|command|env|nohup|time|nice|exec|eval)[[:space:]]+|(ba|z)?sh[[:space:]]+-c[[:space:]]+)*'
-
-# An ask interrupts the user, so these rules match a command only where it starts, not in text.
-run="$start$wrappers[\"']?([^[:space:]\"'=]*/)?"
+# The other rules match a command from its start, so they do not match text.
 # Options before a subcommand can have values, e.g. `git -C <dir>`.
-opts="([[:space:]]+-[^[:space:]]+([[:space:]]+('[^']*'|\"[^\"]*\"|[^-[:space:]][^[:space:]]*))?)*[[:space:]]+"
-end="([[:space:]\"')]|$)"
-args="[[:space:]](.*[[:space:]])?"
-commands=${cmd//'$('/$'\n'}
-commands=$(tr ';&|' '\n' <<<"$commands" | grep -Ev '[[:space:]](--help|-h)([[:space:]]|$)' || true)
+opts='( (-[CcRSD]|--(repo|git-dir|work-tree|dir|source|destination|config)) [^ ]+| -[^ ]+)* '
+end='( |$)'
 
 runs() {
-  grep -Eq "$run$1$end" <<<"$commands"
+  grep -Eq "^$1$end" <<<"$commands"
 }
 
-if runs "git${opts}branch${args}(-[[:alpha:]]*D|(-d|--delete)${args}(-f|--force)|(-f|--force)${args}(-d|--delete))"; then
-  ask "Deletes a branch even if it is not merged." "\`git branch -d\`"
+# `git restore --staged` without `--worktree` only unstages.
+restore_lines=$(grep -E "^git${opts}restore$end" <<<"$commands")
+if runs "git${opts}(checkout|switch) (.* )?(\./?|--|-[[:alpha:]]*f|--force|--discard-changes)" \
+  || runs "git${opts}reset (.* )?--hard" \
+  || grep -Ev " (--staged|-S)$end" <<<"$restore_lines" | grep -q . \
+  || grep -Eq " (--worktree|-W)$end" <<<"$restore_lines"; then
+  deny "discarding uncommitted changes" \
+    "commit them or use \`git stash push\`, or ask the user to run the command"
 fi
 
-if runs "git-spice${opts}(branch|b|stack|s|upstack|us)${opts}(delete|d|rm)${args}--force"; then
-  ask "Deletes branches even if they are not merged." "the same command without \`--force\`"
+if runs "git${opts}push (.* )?(-[[:alpha:]]*f[[:alpha:]]*|--force|\+[^ ]+)"; then
+  deny "force push" "\`--force-with-lease\` on your own branch, or ask the user"
 fi
 
-if runs "git${opts}stash[[:space:]]+(drop|clear)"; then
-  ask "Permanently deletes stashed changes."
+spice="git-spice${opts}(branch|b|stack|s|upstack|us|downstack|ds)${opts}"
+if runs "$spice(submit|s) (.* )?--force"; then
+  deny "force push without safety checks" "the same command without \`--force\`, or ask the user"
 fi
 
-if runs "git${opts}push${args}(--delete|-d|[\"']?:[^[:space:]]+)"; then
-  ask "Deletes a branch or a tag on the remote."
+if runs "git${opts}clean (.* )?(-[[:alpha:]]*f[[:alpha:]]*|--force)"; then
+  deny "\`git clean\` with \`-f\`" "\`git clean -n\` to list the files, then \`rm\` with the paths"
 fi
 
-if grep -E "${run}git${opts}push[[:space:]]" <<<"$commands" \
-  | grep -E '[[:space:]]--force-with-lease([=[:space:]]|$)' \
-  | grep -Eq "([[:space:]:\"']|refs/heads/)(main|master)$end"; then
-  ask "Force-pushes the main branch." "a new commit and a normal push"
+if runs "xargs rm" || grep -Eq "^xargs (ba|z)?sh .*[^[:alnum:]_-]rm"$'\x1f' <<<"$commands"; then
+  deny "rm through xargs, because the hook cannot see the targets" "\`rm\` with the paths"
 fi
 
-if runs "gh${opts}repo${opts}delete"; then
-  ask "Permanently deletes a GitHub repo." "\`gh repo archive\`"
+if runs "fd (.* )?(-[xX]|--exec(-batch)?) ([^ ]*/)?rm"; then
+  deny "rm through fd, because the hook cannot see the targets" \
+    "\`find -delete\`, or \`rm\` with the paths"
 fi
 
-if runs "glab${opts}(repo|project)${opts}delete"; then
-  ask "Permanently deletes a GitLab project." "\`glab repo update --archive\`"
-fi
+asks_for() {
+  local pattern=$1
+  shift
+  grep -E "^$pattern$end" <<<"$commands" | grep -Evq " (--help|-h)$end" && ask "$@"
+}
 
-if runs "gh${opts}pr${opts}merge"; then
-  ask "Merges a GitHub PR."
-fi
-
-if runs "glab${opts}mr${opts}(merge|accept)"; then
-  ask "Merges a GitLab MR."
-fi
-
-if runs "glab${opts}mr${opts}(delete|del)"; then
-  ask "Permanently deletes a GitLab MR." "\`glab mr close\`"
-fi
-
-if runs "chezmoi${opts}destroy"; then
-  ask "Permanently deletes dotfiles and their chezmoi source." "\`chezmoi forget\`"
-fi
-
-if runs "chezmoi${opts}purge"; then
-  ask "Permanently deletes the chezmoi source directory, config, and state."
-fi
+asks_for "git${opts}branch (.* )?(-[[:alpha:]]*D[[:alpha:]]*|(-d|--delete) (.* )?(-f|--force)|(-f|--force) (.* )?(-d|--delete))" \
+  "Deletes a branch even if it is not merged." "\`git branch -d\`"
+asks_for "git-spice${opts}(branch|b)${opts}(delete|d|rm) (.* )?--force" \
+  "Deletes branches even if they are not merged." "the same command without \`--force\`"
+asks_for "git-spice${opts}(stack|s|upstack|us)${opts}(delete|d) (.* )?--force" \
+  "Deletes several branches of a stack, even if they are not merged." \
+  "\`git-spice branch delete\` for each branch"
+asks_for "$spice(merge|m)" "Merges branches into trunk with git-spice."
+asks_for "git${opts}stash (drop|clear)" "Permanently deletes stashed changes."
+asks_for "git${opts}push (.* )?(--delete|-d|:[^ ]+)" "Deletes a branch or a tag on the remote."
+lease='--force-with-lease(=[^ ]*)?'
+trunk='([^ ]*:)?(refs/heads/)?(main|master)'
+asks_for "git${opts}push (.* )?($lease (.* )?$trunk|$trunk (.* )?$lease)" \
+  "Force-pushes the main branch." "a new commit and a normal push"
+asks_for "gh${opts}repo${opts}delete" "Permanently deletes a GitHub repo." "\`gh repo archive\`"
+asks_for "glab${opts}(repo|project)${opts}delete" \
+  "Permanently deletes a GitLab project." "\`glab repo update --archive\`"
+asks_for "gh${opts}pr${opts}merge" "Merges a GitHub PR."
+asks_for "glab${opts}mr${opts}(merge|accept)" "Merges a GitLab MR."
+asks_for "glab${opts}mr${opts}(delete|del)" "Permanently deletes a GitLab MR." "\`glab mr close\`"
+asks_for "chezmoi${opts}destroy" \
+  "Permanently deletes dotfiles and their chezmoi source." "\`chezmoi forget\`"
+asks_for "chezmoi${opts}purge" \
+  "Permanently deletes the chezmoi source directory, config, and state."
 
 # rm: allow only targets inside the session start directory, the temp directories, and `~/.ai`.
 # Return codes: 1 - outside, 2 - expansion, 3 - `cd` not resolved, 4 - no parent dir,
@@ -252,8 +245,8 @@ rm_target_ok() {
     . | .. | '') dir=$(resolve_dir "$t") || return 4 ;;
     *)
       # Resolve only the parent: `rm` removes a symlink, not its target.
-      parent=${t%/*}
-      dir=$(resolve_dir "$parent")/${t##*/} || return 4
+      parent=$(resolve_dir "${t%/*}") || return 4
+      dir=$parent/${t##*/}
       ;;
   esac
   inside "$dir" "$equal_ok"
@@ -261,6 +254,7 @@ rm_target_ok() {
 
 # A target that rm cannot resolve gets no decision: the permission mode decides.
 # find gets a block, because the `Bash(find *)` allow rule skips the permission mode.
+outside=''
 check_target() {
   local target=$1 label=$2 strict=${3:-} equal_ok=${4:-} rc=0
   rm_target_ok "$target" "$equal_ok" || rc=$?
@@ -268,26 +262,53 @@ check_target() {
   [[ -n $strict ]] || return 0
   case $rc in
     2) deny "$label on \`$target\`" "a path without variables or command substitution" ;;
-    3) deny "$label on \`$target\`, because the command also uses \`cd\`" "an absolute path" ;;
+    3) deny "$label on \`$target\`, because the hook cannot resolve the \`cd\` before it" "an absolute path" ;;
     4) deny "$label on \`$target\`, because the parent directory does not exist" "an existing path" ;;
     5) deny "$label on \`$target\`, because the session start directory is not known" \
       "ask the user to run the command" ;;
   esac
 }
 
-rm_lines=$(grep -E "$start$wrappers"'["'"'"']?\\?(/usr)?(/bin/)?rm([[:space:]]|$)' \
-  <<<"$segments" || true)
-find_lines=$(grep -E "(^|$b)find[[:space:]]" <<<"$segments" \
-  | grep -E "[[:space:]](-delete|-exec(dir)?[[:space:]]+(/bin/)?rm)([[:space:]]|$)" || true)
-worktree_lines=$(grep -E "${run}git${opts}worktree[[:space:]]+remove${args}(-f|-ff|--force)$end" \
-  <<<"$commands" || true)
-if grep -E "(^|$b)fd$b" <<<"$segments" \
-  | grep -Eq "[[:space:]](-[xX]|--exec(-batch)?)[[:space:]]+(/bin/)?rm([[:space:]]|$)"; then
-  deny "rm through fd, because the hook cannot see the targets" \
-    "\`find -delete\`, or \`rm\` with the paths"
-fi
-outside=''
-if [[ -n $rm_lines || -n $find_lines || -n $worktree_lines ]]; then
+check_rm() {
+  local options=1 word
+  for word; do
+    if [[ -n $options && $word == -- ]]; then options=''; continue; fi
+    [[ -n $options && $word == -* ]] || check_target "$word" rm
+  done
+}
+
+# The start paths come before the first expression. macOS `-f` takes a path.
+check_find() {
+  local next_path='' paths=() word
+  for word; do
+    if [[ -n $next_path ]]; then paths+=("$word"); next_path=''; continue; fi
+    if [[ ${#paths[@]} -eq 0 && $word =~ ^-[HLPEXdsx]+$ ]]; then continue; fi
+    if [[ $word == -f ]]; then next_path=1; continue; fi
+    [[ $word == -* || $word == '(' || $word == '!' ]] && break
+    paths+=("$word")
+  done
+  [[ ${#paths[@]} -eq 0 ]] && paths=(.)
+  # find deletes only the entries below a start path, so the project itself is fine.
+  for word in "${paths[@]}"; do
+    check_target "$word" "find -delete" 1 1
+  done
+}
+
+# The base of relative paths. It is empty if the directory is not known.
+change_base() {
+  local target=${2-$HOME}
+  [[ $target == '~' || $target == '~/'* ]] && target=$HOME${target#\~}
+  [[ $target == /* || -z $base ]] || target=$base/$target
+  if [[ $1 != popd && $target == /* && ${2-} != -* && $target != *['$`~*?[{']* ]]; then
+    base=$(resolve_dir "$target") || base=''
+  else
+    base=''
+  fi
+}
+
+worktree_lines=$(grep -E "^git${opts}worktree remove (.* )?(-f|-ff|--force)$end" <<<"$commands")
+path_lines=$(grep -E "^(rm|cd|pushd|popd|[()])$end|^find (.* )?(-delete|-exec(dir)? ([^ ]*/)?rm)$end" <<<"$commands")
+if [[ -n $worktree_lines ]] || grep -Eq '^(rm|find)' <<<"$path_lines"; then
   project=$(resolve_dir "${CLAUDE_PROJECT_DIR:-/nonexistent}") || project=''
   temp_roots=()
   for root in /tmp "${TMPDIR:-}"; do
@@ -297,63 +318,18 @@ if [[ -n $rm_lines || -n $find_lines || -n $worktree_lines ]]; then
   root=$(resolve_dir "$HOME/.ai") && roots+=("$root")
   cwd=$(jq -r '.cwd // empty' <<<"$input")
   base=${cwd:-$PWD}
-  # Relative paths after one leading `cd` with a literal path use that path as the base.
-  cd_lines=$(grep -E "$start(cd|pushd)([[:space:]]|$)" <<<"$segments" || true)
-  if [[ -n $cd_lines ]]; then
-    read -ra words <<<"${cd_lines//[\'\"(\{]/}"
-    first=$(head -n 1 <<<"$segments")
-    target=${words[1]:-}
-    [[ $target == '~' || $target == '~/'* ]] && target=$HOME${target#\~}
-    [[ $target == /* ]] || target=$base/$target
-    if [[ $(wc -l <<<"$cd_lines") -eq 1 && $first =~ ^[[:space:]\(\{]*(cd|pushd)[[:space:]] \
-      && -n ${words[1]:-} && ${words[1]} != -* && $target != *['$`~']* ]]; then
-      base=$(resolve_dir "$target") || base=''
-    else
-      base=''
-    fi
-  fi
-fi
-
-if [[ -n $rm_lines ]]; then
-  while read -r line; do
-    read -ra words <<<"$line"
-    started='' options=1
-    for w in "${words[@]}"; do
-      w=${w//[\'\"\)\}]/}
-      if [[ -z $started ]]; then
-        [[ ${w##*[/\\(\{]} == rm ]] && started=1
-        continue
-      fi
-      if [[ -n $options && $w == -- ]]; then options=''; continue; fi
-      [[ -n $options && $w == -* ]] && continue
-      check_target "$w" rm
-    done
-  done <<<"$rm_lines"
-fi
-
-# find: the start paths come before the first expression. macOS `-f` takes a path.
-if [[ -n $find_lines ]]; then
-  while read -r line; do
-    read -ra words <<<"$line"
-    started='' next_path='' paths=()
-    for w in "${words[@]}"; do
-      w=${w//[\'\"\)\}]/}
-      if [[ -z $started ]]; then
-        [[ ${w##*[/(\{]} == find ]] && started=1
-        continue
-      fi
-      if [[ -n $next_path ]]; then paths+=("$w"); next_path=''; continue; fi
-      if [[ ${#paths[@]} -eq 0 && $w =~ ^-[HLPEXdsx]+$ ]]; then continue; fi
-      if [[ $w == -f ]]; then next_path=1; continue; fi
-      [[ $w == -* || $w == '(' || $w == '\(' || $w == '!' ]] && break
-      paths+=("$w")
-    done
-    [[ ${#paths[@]} -eq 0 ]] && paths=(.)
-    # find deletes only the entries below a start path, so the project itself is fine.
-    for w in "${paths[@]}"; do
-      check_target "$w" "find -delete" 1 1
-    done
-  done <<<"$find_lines"
+  # `(` and `)` are a subshell. After it, the directory is the same as before.
+  bases=()
+  while read -ra words; do
+    words=("${words[@]//$'\x1f'/ }")
+    case ${words[0]-} in
+      '(') bases+=("$base") ;;
+      ')') base=${bases[-1]}; unset 'bases[-1]' ;;
+      cd | pushd | popd) change_base "${words[@]}" ;;
+      rm) check_rm "${words[@]:1}" ;;
+      find) check_find "${words[@]:1}" ;;
+    esac
+  done <<<"$path_lines"
 fi
 
 if [[ -n $outside ]]; then
@@ -363,13 +339,12 @@ fi
 # A target with a variable gets no decision, as for rm.
 if [[ -n $worktree_lines ]]; then
   while read -r line; do
-    read -ra words <<<"${line#*[[:space:]]remove[[:space:]]}"
-    for w in "${words[@]}"; do
-      w=${w//[\'\"\)\}]/}
-      [[ $w == -* ]] && continue
-      if [[ $w != *['$`']* ]] \
-        && ! { [[ $w == /* && $w != *..* ]] && in_temp "$(resolve_dir "${w%/*}")/${w##*/}"; }; then
-        ask "Deletes a worktree and its uncommitted changes:"$'\n'"  - $w" \
+    read -ra words <<<"${line#* remove }"
+    for word in "${words[@]//$'\x1f'/ }"; do
+      [[ $word == -* ]] && continue
+      if [[ $word != *['$`']* ]] \
+        && ! { [[ $word == /* && $word != *..* ]] && in_temp "$(resolve_dir "${word%/*}")/${word##*/}"; }; then
+        ask "Deletes a worktree and its uncommitted changes:"$'\n'"  - $word" \
           "the same command without \`--force\`"
       fi
       break
