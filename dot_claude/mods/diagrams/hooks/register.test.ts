@@ -48,23 +48,13 @@ test('puts a picture in place of a diagram', async ($, on) => {
   expect(session.texts).toEqual(['Before.\n\n\n![Diagram](/cache/a.png)\n\nAfter.'])
 })
 
-test('draws each diagram type that prismantis draws as text', async ($, on) => {
+test('draws every Mermaid block', async ($, on) => {
   const session = fakeSession(on, drawn)
-  const headers = ['graph TD', 'sequenceDiagram', 'stateDiagram-v2', 'classDiagram', 'erDiagram', '%% note\nflowchart LR', '---\ntitle: T\n---\nflowchart LR']
+  const sources = ['classDiagram\n  x', 'xychart-beta\n  bar [1]', 'mindmap\n  x', '---\ntitle: T\n---\npie\n  "a": 1', 'unknown-beta\n  x']
 
-  await $.ui.mount(reply(headers.map(header => fence(`${header}\n  x`)).join('\n\n')))
+  await $.ui.mount(reply(sources.map(source => fence(source)).join('\n\n')))
 
-  expect(session.sources).toEqual(headers.map(header => `${header}\n  x`))
-})
-
-test('leaves charts to prismantis', async ($, on) => {
-  const session = fakeSession(on, drawn)
-  const text = ['xychart-beta\n  bar [1]', 'pie\n  "a": 1', 'gantt\n  x', 'mindmap\n  x'].map(source => fence(source)).join('\n\n')
-
-  await $.ui.mount(reply(text))
-
-  expect(session.sources).toEqual([])
-  expect(session.texts).toEqual([text])
+  expect(session.sources).toEqual(sources)
 })
 
 test('keeps the text version of a diagram that nothing can draw, with the reason', async ($, on) => {

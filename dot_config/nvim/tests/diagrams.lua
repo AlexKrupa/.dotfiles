@@ -5,8 +5,8 @@ local config = vim.fs.dirname(vim.fs.dirname(vim.fs.abspath(debug.getinfo(1, 'S'
 local data = vim.fn.stdpath 'data'
 
 local GOOD = { 'flowchart LR', '  one["+ One"] --> two["Two"]' }
--- Mermaid needs more than a second for a class diagram. The name makes it miss the cache.
-local SLOW = { 'classDiagram', ('  class Cart%d'):format(vim.uv.hrtime()) }
+-- Mermaid, which draws pie charts, is much slower than D2. The name makes it miss the cache.
+local SLOW = { 'pie', ('  "Cart%d" : 1'):format(vim.uv.hrtime()) }
 local BAD = { 'flowchart LR', '  one --> --> two' }
 
 local child, folder

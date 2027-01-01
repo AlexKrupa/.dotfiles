@@ -1,9 +1,6 @@
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
-// The other Mermaid types are charts, which prismantis draws well as text.
-const DIAGRAM = /^(graph|flowchart|sequenceDiagram|stateDiagram|classDiagram|erDiagram)\b/
 const FENCE = /^ {0,3}(`{3,}|~{3,})\s*(.*?)\s*$/
-const PREAMBLE = /^\s*(---\n[\s\S]*?\n---\n|%%.*\n|\n)/
 // Claude Code limits the pictures of one message to 2 MiB together.
 const MAX_REPLY_BYTES = 2 * 1024 * 1024
 // Prismantis draws a picture with at most this many rows (`imageSize: large`).
@@ -16,12 +13,6 @@ type Block = { firstLine: number; lastLine: number; source: string }
 
 const pictures = new Map<string, { picture: Promise<Picture>; retryAtMs: number }>()
 
-const isDiagram = (source: string): boolean => {
-  let rest = source
-  while (PREAMBLE.test(rest)) rest = rest.replace(PREAMBLE, '')
-  return DIAGRAM.test(rest.trimStart())
-}
-
 const findDiagrams = (lines: string[]): Block[] => {
   const blocks: Block[] = []
   let open: { marker: string; language: string; line: number } | undefined
@@ -33,8 +24,9 @@ const findDiagrams = (lines: string[]): Block[] => {
       return
     }
     if (info || !marker.startsWith(open.marker)) return
-    const source = lines.slice(open.line + 1, index).join('\n')
-    if (open.language === 'mermaid' && isDiagram(source)) blocks.push({ firstLine: open.line, lastLine: index, source })
+    if (open.language === 'mermaid') {
+      blocks.push({ firstLine: open.line, lastLine: index, source: lines.slice(open.line + 1, index).join('\n') })
+    }
     open = undefined
   })
   return blocks

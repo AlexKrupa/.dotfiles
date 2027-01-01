@@ -171,13 +171,10 @@ flowchart LR
   values are hidden.
 - If a chart has two or more lines, name each one: `line "p95" [150, 160]`.
 - Calculate each number in the title and the text from the data.
-- Do not add config frontmatter (`---`) in a terminal reply or a local note, because the terminal
-  cannot draw charts that have it.
+- Do not add config frontmatter (`---`) in a terminal reply or a local note. The local renderer sets
+  the colors.
 
-|                                           | Terminal reply                                                                          | Markdown file      |
-| ----------------------------------------- | --------------------------------------------------------------------------------------- | ------------------ |
-| Finding, for example "p95 doubled in 2.3" | in the sentence above the chart                                                         | in the chart title |
-| Chart title                               | short, with the unit, because long titles are cut off and the y-axis title is not shown | the finding        |
+The chart title is the finding, for example "p95 doubled in 2.3". The unit is in the y-axis title.
 
 If an `xychart-beta` goes in a repo file or a PR description, start the block with these colors. The
 default first color is almost invisible on white:
