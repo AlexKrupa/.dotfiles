@@ -14,7 +14,7 @@ gui:
   filterMode: fuzzy # default: "substring"
 git:
   diffRenderers:
-    - command: "delta --dark --paging=never"
+    - command: "delta --paging=never"
   mainBranches:
     - master
     - main
