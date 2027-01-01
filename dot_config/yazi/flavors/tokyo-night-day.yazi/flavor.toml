@@ -2,10 +2,6 @@
 [mgr]
 cwd = { fg = "#6172b0", italic = true }
 
-# Hovered
-hovered         = { bg = "#c4c8da" }
-preview_hovered = { bg = "#c4c8da" }
-
 # Find
 find_keyword  = { fg = "#d0d5e3", bg = "#b15c00", bold = true }
 find_position = { fg = "#07879d", bg = "#cbd9e0", bold = true }
@@ -24,6 +20,12 @@ count_selected = { fg = "#d0d5e3", bg = "#2e7de9" }
 # Border
 border_symbol = "│"
 border_style  = { fg = "#4094a3" }
+
+# Hovered
+[indicator]
+parent  = { bg = "#c4c8da" }
+current = { bg = "#c4c8da" }
+preview = { bg = "#c4c8da" }
 
 # Tab
 [tabs]
