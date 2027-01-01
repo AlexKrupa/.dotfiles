@@ -1,0 +1,26 @@
+# Palette: https://github.com/folke/tokyonight.nvim
+appearance = "dark"
+
+[programs]
+bat = "Tokyo Night"
+delta = "Tokyo Night"
+ghostty = "TokyoNight Night"
+herdr = "tokyo-night"
+hunk = "tokyo-night"
+nvim = "tokyonight-night"
+prismantis = "tokyo-night"
+tuicr = "tokyo-night"
+yazi = "tokyo-night"
+
+[palette]
+background = "#1a1b26"
+surface = "#292e42"
+foreground = "#c0caf5"
+comment = "#565f89"
+cyan = "#7dcfff"
+green = "#9ece6a"
+orange = "#ff9e64"
+pink = "#bb9af7"
+purple = "#9d7cd8"
+red = "#f7768e"
+yellow = "#e0af68"

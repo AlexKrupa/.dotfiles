@@ -1,0 +1,54 @@
+# Rose Pine Dawn for tuicr, with the same roles as dracula.toml.
+# Palette: https://rosepinetheme.com/palette
+# Syntax: rose-pine-dawn-syntax.tmTheme from https://github.com/rose-pine/tm-theme
+
+panel_bg = "#faf4ed"
+bg_highlight = "#dfdad9"
+fg_primary = "#575279"
+fg_secondary = "#797593"
+fg_dim = "#797593"
+
+diff_add = "#56949f"
+diff_add_bg = "#d9e1dd"
+diff_del = "#b4637a"
+diff_del_bg = "#ecd7d6"
+diff_context = "#575279"
+diff_hunk_header = "#907aa9"
+expanded_context_fg = "#797593"
+
+syntax_add_bg = "#d9e1dd"
+syntax_del_bg = "#ecd7d6"
+syntax_theme = "rose-pine-dawn-syntax.tmTheme"
+
+file_added = "#56949f"
+file_modified = "#286983"
+file_deleted = "#b4637a"
+file_renamed = "#907aa9"
+
+reviewed = "#56949f"
+pending = "#ea9d34"
+
+comment_note = "#286983"
+comment_suggestion = "#907aa9"
+comment_issue = "#b4637a"
+comment_praise = "#56949f"
+
+border_focused = "#907aa9"
+border_unfocused = "#dfdad9"
+status_bar_bg = "#f2e9e1"
+cursor_color = "#575279"
+cursor_line_bg = "#f4ede8"
+branch_name = "#d7827e"
+help_indicator = "#797593"
+
+message_info_fg = "#faf4ed"
+message_info_bg = "#286983"
+message_warning_fg = "#faf4ed"
+message_warning_bg = "#ea9d34"
+message_error_fg = "#faf4ed"
+message_error_bg = "#b4637a"
+update_badge_fg = "#faf4ed"
+update_badge_bg = "#d7827e"
+
+mode_fg = "#faf4ed"
+mode_bg = "#907aa9"

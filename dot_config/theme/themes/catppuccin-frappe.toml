@@ -1,0 +1,47 @@
+# Palette: https://catppuccin.com/palette
+appearance = "dark"
+
+[programs]
+bat = "Catppuccin Frappe"
+delta = "Catppuccin Frappe"
+ghostty = "Catppuccin Frappe"
+herdr = "catppuccin"
+hunk = "catppuccin-frappe"
+nvim = "catppuccin-frappe"
+prismantis = "catppuccin-mocha"
+tuicr = "catppuccin-frappe"
+yazi = "catppuccin-frappe"
+
+[palette]
+background = "#303446"
+surface = "#51576d"
+foreground = "#c6d0f5"
+comment = "#949cbb"
+cyan = "#99d1db"
+green = "#a6d189"
+orange = "#ef9f76"
+pink = "#f4b8e4"
+purple = "#ca9ee6"
+red = "#e78284"
+yellow = "#e5c890"
+
+# herdr has no Catppuccin Frappe. These colors replace the ones of its theme above.
+[herdr_colors]
+accent = "#8caaee"
+panel_bg = "#292c3c"
+active_row_bg = "#303446"
+selection_bg = "#414559"
+surface0 = "#414559"
+surface1 = "#51576d"
+surface_dim = "#303446"
+overlay0 = "#737994"
+overlay1 = "#838ba7"
+text = "#c6d0f5"
+subtext0 = "#a5adce"
+mauve = "#ca9ee6"
+green = "#a6d189"
+yellow = "#e5c890"
+red = "#e78284"
+blue = "#8caaee"
+teal = "#81c8be"
+peach = "#ef9f76"

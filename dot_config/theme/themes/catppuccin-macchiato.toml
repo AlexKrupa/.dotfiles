@@ -1,0 +1,47 @@
+# Palette: https://catppuccin.com/palette
+appearance = "dark"
+
+[programs]
+bat = "Catppuccin Macchiato"
+delta = "Catppuccin Macchiato"
+ghostty = "Catppuccin Macchiato"
+herdr = "catppuccin"
+hunk = "catppuccin-macchiato"
+nvim = "catppuccin-macchiato"
+prismantis = "catppuccin-mocha"
+tuicr = "catppuccin-macchiato"
+yazi = "catppuccin-macchiato"
+
+[palette]
+background = "#24273a"
+surface = "#494d64"
+foreground = "#cad3f5"
+comment = "#939ab7"
+cyan = "#91d7e3"
+green = "#a6da95"
+orange = "#f5a97f"
+pink = "#f5bde6"
+purple = "#c6a0f6"
+red = "#ed8796"
+yellow = "#eed49f"
+
+# herdr has no Catppuccin Macchiato. These colors replace the ones of its theme above.
+[herdr_colors]
+accent = "#8aadf4"
+panel_bg = "#1e2030"
+active_row_bg = "#24273a"
+selection_bg = "#363a4f"
+surface0 = "#363a4f"
+surface1 = "#494d64"
+surface_dim = "#24273a"
+overlay0 = "#6e738d"
+overlay1 = "#8087a2"
+text = "#cad3f5"
+subtext0 = "#a5adcb"
+mauve = "#c6a0f6"
+green = "#a6da95"
+yellow = "#eed49f"
+red = "#ed8796"
+blue = "#8aadf4"
+teal = "#8bd5ca"
+peach = "#f5a97f"

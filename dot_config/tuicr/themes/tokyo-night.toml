@@ -1,0 +1,54 @@
+# Tokyo Night for tuicr, with the same roles as dracula.toml.
+# Palette: https://github.com/folke/tokyonight.nvim
+# Syntax: tokyo-night-syntax.tmTheme from https://github.com/folke/tokyonight.nvim, extras/sublime
+
+panel_bg = "#1a1b26"
+bg_highlight = "#292e42"
+fg_primary = "#c0caf5"
+fg_secondary = "#565f89"
+fg_dim = "#565f89"
+
+diff_add = "#9ece6a"
+diff_add_bg = "#343f34"
+diff_del = "#f7768e"
+diff_del_bg = "#462d3b"
+diff_context = "#c0caf5"
+diff_hunk_header = "#9d7cd8"
+expanded_context_fg = "#565f89"
+
+syntax_add_bg = "#343f34"
+syntax_del_bg = "#462d3b"
+syntax_theme = "tokyo-night-syntax.tmTheme"
+
+file_added = "#9ece6a"
+file_modified = "#7dcfff"
+file_deleted = "#f7768e"
+file_renamed = "#9d7cd8"
+
+reviewed = "#9ece6a"
+pending = "#ff9e64"
+
+comment_note = "#7dcfff"
+comment_suggestion = "#9d7cd8"
+comment_issue = "#f7768e"
+comment_praise = "#9ece6a"
+
+border_focused = "#9d7cd8"
+border_unfocused = "#292e42"
+status_bar_bg = "#16161e"
+cursor_color = "#c0caf5"
+cursor_line_bg = "#292e42"
+branch_name = "#bb9af7"
+help_indicator = "#565f89"
+
+message_info_fg = "#1a1b26"
+message_info_bg = "#7dcfff"
+message_warning_fg = "#1a1b26"
+message_warning_bg = "#ff9e64"
+message_error_fg = "#1a1b26"
+message_error_bg = "#f7768e"
+update_badge_fg = "#1a1b26"
+update_badge_bg = "#bb9af7"
+
+mode_fg = "#1a1b26"
+mode_bg = "#9d7cd8"

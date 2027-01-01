@@ -1,0 +1,26 @@
+# Palette: https://rosepinetheme.com/palette
+appearance = "light"
+
+[programs]
+bat = "Rose Pine Dawn"
+delta = "Rose Pine Dawn"
+ghostty = "Rose Pine Dawn"
+herdr = "rose-pine-dawn"
+hunk = "rose-pine-dawn"
+nvim = "rose-pine-dawn"
+prismantis = "rose-pine-dawn"
+tuicr = "rose-pine-dawn"
+yazi = "rose-pine-dawn"
+
+[palette]
+background = "#faf4ed"
+surface = "#dfdad9"
+foreground = "#575279"
+comment = "#797593"
+cyan = "#56949f"
+green = "#286983"
+orange = "#ea9d34"
+pink = "#d7827e"
+purple = "#907aa9"
+red = "#b4637a"
+yellow = "#ea9d34"

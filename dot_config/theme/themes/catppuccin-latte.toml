@@ -1,0 +1,26 @@
+# Palette: https://catppuccin.com/palette
+appearance = "light"
+
+[programs]
+bat = "Catppuccin Latte"
+delta = "Catppuccin Latte"
+ghostty = "Catppuccin Latte"
+herdr = "catppuccin-latte"
+hunk = "catppuccin-latte"
+nvim = "catppuccin-latte"
+prismantis = "catppuccin-latte"
+tuicr = "catppuccin-latte"
+yazi = "catppuccin-latte"
+
+[palette]
+background = "#eff1f5"
+surface = "#ccd0da"
+foreground = "#4c4f69"
+comment = "#7c7f93"
+cyan = "#04a5e5"
+green = "#40a02b"
+orange = "#fe640b"
+pink = "#ea76cb"
+purple = "#8839ef"
+red = "#d20f39"
+yellow = "#df8e1d"
