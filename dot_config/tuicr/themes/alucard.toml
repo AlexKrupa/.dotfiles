@@ -1,0 +1,60 @@
+# Dracula Alucard for tuicr, with the same roles as dracula.toml.
+# Palette: https://draculatheme.com/spec
+# Role choices follow the official VS Code theme (dracula/visual-studio-code, src/dracula.yml).
+# Syntax: alucard-syntax.tmTheme, a recolored dracula-syntax.tmTheme
+
+# Background, Selection, Foreground, Comment
+panel_bg = "#fffbeb"
+bg_highlight = "#cfcfde"
+fg_primary = "#1f1f1f"
+fg_secondary = "#6c664b"
+fg_dim = "#6c664b"
+
+# VS Code diffEditor uses Green at alpha 0x20 and Red at alpha 0x50, here 0x33.
+# tuicr needs opaque colors, so the *_bg values are those blended over Background.
+diff_add = "#14710a"
+diff_add_bg = "#e2eacf"
+diff_del = "#cb3a2a"
+diff_del_bg = "#f5d4c4"
+diff_context = "#1f1f1f"
+diff_hunk_header = "#644ac9"
+expanded_context_fg = "#6c664b"
+
+syntax_add_bg = "#e2eacf"
+syntax_del_bg = "#f5d4c4"
+syntax_theme = "alucard-syntax.tmTheme"
+
+# VS Code gitDecoration: untracked Green, modified Cyan, deleted Red
+file_added = "#14710a"
+file_modified = "#036a96"
+file_deleted = "#cb3a2a"
+file_renamed = "#644ac9"
+
+reviewed = "#14710a"
+pending = "#a34d14"
+
+comment_note = "#036a96"
+comment_suggestion = "#644ac9"
+comment_issue = "#cb3a2a"
+comment_praise = "#14710a"
+
+# VS Code: editorGroup.border Purple, statusBar.background Background Darker
+border_focused = "#644ac9"
+border_unfocused = "#cfcfde"
+status_bar_bg = "#dedccf"
+cursor_color = "#1f1f1f"
+cursor_line_bg = "#e2deca"
+branch_name = "#a3144d"
+help_indicator = "#6c664b"
+
+message_info_fg = "#fffbeb"
+message_info_bg = "#036a96"
+message_warning_fg = "#fffbeb"
+message_warning_bg = "#a34d14"
+message_error_fg = "#fffbeb"
+message_error_bg = "#cb3a2a"
+update_badge_fg = "#fffbeb"
+update_badge_bg = "#a3144d"
+
+mode_fg = "#fffbeb"
+mode_bg = "#644ac9"

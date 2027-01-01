@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- run_onchange_after_theme.sh in the chezmoi repo installs it and replaces @HOME@. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>local.theme-sync</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>@HOME@/.local/bin/theme</string>
+        <string>sync</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>@HOME@/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <!-- macOS writes this file when it switches between light and dark. -->
+    <key>WatchPaths</key>
+    <array>
+        <string>@HOME@/Library/Preferences/.GlobalPreferences.plist</string>
+    </array>
+    <key>StandardErrorPath</key>
+    <string>/tmp/local.theme-sync.log</string>
+</dict>
+</plist>
