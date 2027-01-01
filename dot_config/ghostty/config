@@ -4,7 +4,7 @@ shell-integration-features = "no-cursor"
 
 auto-update = off
 
-theme = light:Alucard,dark:Alucard
+theme = light:Alucard,dark:TokyoNight Night
 
 # window-decoration = none
 window-padding-x = 4
