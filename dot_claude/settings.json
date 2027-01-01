@@ -295,7 +295,7 @@
         "diagramOpen": true,
         "imageSize": "large",
         "theme": "dracula",
-        "themeLight": "dracula",
+        "themeLight": "rose-pine-dawn",
         "promptStyle": "wide",
         "replyStyle": "auto",
         "tableStyle": "minimal",
