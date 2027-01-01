@@ -1,3 +1,5 @@
+appearance = "dark"
+
 [programs]
 bat = "Catppuccin Mocha"
 delta = "Catppuccin Mocha"

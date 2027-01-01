@@ -1,2 +1,5 @@
-# The active theme, a file name from themes/. Change it with `theme <name>`.
-theme = "dracula"
+# The dark and the light theme are file names from themes/. In the mode `auto`, macOS chooses between
+# them. Change all three with `theme`.
+dark = "dracula"
+light = "dracula"
+mode = "dark" # auto, dark, light

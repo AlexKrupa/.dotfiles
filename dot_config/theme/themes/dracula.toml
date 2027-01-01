@@ -1,3 +1,5 @@
+appearance = "dark"
+
 [programs]
 bat = "Dracula"
 delta = "Dracula"

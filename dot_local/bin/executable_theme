@@ -4,9 +4,11 @@
 # ///
 """Switches the theme of all terminal programs.
 
-Usage: theme           pick a theme from a list
-       theme <name>    switch to a theme
-       theme apply     apply the active theme again, without `chezmoi re-add`
+Usage: theme                     pick a mode or a theme from a list
+       theme <name>              set the dark or the light theme
+       theme auto | dark | light follow macOS, or force a mode
+       theme apply               apply the settings again, without `chezmoi re-add`
+       theme sync                follow a macOS switch. launchd runs this
 
 Themes: ~/.config/theme/themes/<name>.toml. See ~/.config/theme/README.md.
 """
@@ -18,35 +20,70 @@ import socket
 import subprocess
 import sys
 import tomllib
+from dataclasses import dataclass
 from pathlib import Path
 
 HOME = Path.home()
 CONFIG = HOME / ".config/theme/config.toml"
 THEMES = HOME / ".config/theme/themes"
+# The files in STATE and the next two files change on a macOS switch, so chezmoi must not track
+# their content.
+STATE = HOME / ".local/state/theme"
 CLAUDE_THEME = HOME / ".claude/themes/current.json"
 MD_PROMPT_COLORS = HOME / ".claude/mods/md-prompt/hooks/lib/colors.ts"
 HUNK_CONFIG = HOME / ".config/hunk/config.toml"
 
+MODES = ("auto", "dark", "light")
+SIDES = ("dark", "light")
+
 # The value to replace is between the two groups.
-THEME_LINE = r'^(theme = ")[^"\n]*(")'
+# reviewr has only one theme setting. It always gets the dark theme.
 NAME_SETTINGS = {
-    "bat": (HOME / ".config/bat/config", r'^(--theme=")[^"\n]*(")'),
-    "delta": (HOME / ".config/git/config-base", r"^(\s*syntax-theme = )[^\n]*()$"),
-    "ghostty": (HOME / ".config/ghostty/config", r"^(theme = )[^\n]*()$"),
-    "herdr": (HOME / ".config/herdr/config.toml", r'^(\[theme\]\nname = ")[^"\n]*(")'),
-    "hunk": (HUNK_CONFIG, THEME_LINE),
-    "nvim": (HOME / ".config/nvim/init.lua", r"^(\s*vim\.cmd\.colorscheme ')[^'\n]*(')"),
+    "bat": (
+        HOME / ".config/bat/config",
+        {"dark": r'^(--theme-dark=")[^"\n]*(")', "light": r'^(--theme-light=")[^"\n]*(")'},
+    ),
+    "ghostty": (
+        HOME / ".config/ghostty/config",
+        {
+            "dark": r"^(theme = light:[^,\n]*,dark:)[^\n]*()$",
+            "light": r"^(theme = light:)[^,\n]*(,dark:)",
+        },
+    ),
+    "herdr": (
+        HOME / ".config/herdr/config.toml",
+        {"dark": r'^(dark_name = ")[^"\n]*(")', "light": r'^(light_name = ")[^"\n]*(")'},
+    ),
+    "nvim": (
+        HOME / ".config/nvim/init.lua",
+        {
+            "dark": r"^(\s*local colorschemes = \{ dark = ')[^'\n]*(')",
+            "light": r"^(\s*local colorschemes = \{ dark = '[^'\n]*', light = ')[^'\n]*(')",
+        },
+    ),
     "prismantis": (
         HOME / ".claude/settings.json",
-        r'("prismantis@[^"]*": \{\s*"options": \{[^{}]*?"theme": ")[^"\n]*(")',
+        {
+            "dark": r'("prismantis@[^"]*": \{\s*"options": \{[^{}]*?"theme": ")[^"\n]*(")',
+            "light": r'("prismantis@[^"]*": \{\s*"options": \{[^{}]*?"themeLight": ")[^"\n]*(")',
+        },
     ),
-    "reviewr": (HOME / ".config/herdr/plugins/config/persiyanov.reviewr/config.toml", THEME_LINE),
-    "tuicr": (HOME / ".config/tuicr/config.toml", THEME_LINE),
-    "yazi": (HOME / ".config/yazi/theme.toml", r'^(dark = ")[^"\n]*(")'),
+    "reviewr": (
+        HOME / ".config/herdr/plugins/config/persiyanov.reviewr/config.toml",
+        {"dark": r'^(theme = ")[^"\n]*(")'},
+    ),
+    "tuicr": (
+        HOME / ".config/tuicr/config.toml",
+        {"dark": r'^(theme_dark = ")[^"\n]*(")', "light": r'^(theme_light = ")[^"\n]*(")'},
+    ),
+    "yazi": (
+        HOME / ".config/yazi/theme.toml",
+        {"dark": r'^(dark = ")[^"\n]*(")', "light": r'^(light = ")[^"\n]*(")'},
+    ),
 }
 
-# Programs that read their theme only at startup, with their process names.
-RESTART = {"hunk": "hunk", "reviewr": "herdr-reviewr", "tuicr": "tuicr", "yazi": "yazi"}
+# Programs that read their config only at startup, with their process names.
+RESTART = {"tuicr": "tuicr", "yazi": "yazi"}
 
 # Claude Code color tokens: https://code.claude.com/docs/en/terminal-config
 CLAUDE_TOKENS = {
@@ -75,6 +112,20 @@ class ThemeError(Exception):
     pass
 
 
+@dataclass(frozen=True)
+class Settings:
+    """The content of config.toml, with the loaded themes."""
+
+    names: dict[str, str]
+    themes: dict[str, dict]
+    mode: str
+    active_side: str
+
+    def shown_on(self, side: str) -> str:
+        """The side whose theme a program shows when it uses `side`. A forced mode fills both."""
+        return side if self.mode == "auto" else self.mode
+
+
 def run(*command: str, timeout_seconds: int = 60) -> str:
     try:
         result = subprocess.run(command, capture_output=True, text=True, timeout=timeout_seconds)
@@ -99,6 +150,16 @@ def write(path: Path, text: str) -> list[Path]:
     return [path]
 
 
+def replace(path: Path, text: str) -> list[Path]:
+    """Like `write`, but a reader never sees a part of the file."""
+    if path.exists() and path.read_text() == text:
+        return []
+    new = path.with_name(f"{path.name}.{os.getpid()}")
+    write(new, text)
+    new.rename(path)
+    return [path]
+
+
 def set_value(path: Path, pattern: str, value: str) -> list[Path]:
     if not path.exists():
         raise ThemeError(f"{path} does not exist")
@@ -110,9 +171,23 @@ def set_value(path: Path, pattern: str, value: str) -> list[Path]:
     return write(path, text)
 
 
-def write_claude_theme(palette: dict[str, str]) -> list[Path]:
+def write_active(settings: Settings) -> list[Path]:
+    """Other programs read this file, for example the diagram renderer."""
+    palettes = {side: theme["palette"] for side, theme in settings.themes.items()}
+    side = settings.active_side
+    active = {"theme": settings.names[side], "appearance": side, "palette": palettes[side]}
+    return replace(STATE / "active.json", json.dumps(active | palettes, indent=2) + "\n")
+
+
+def write_delta_theme(side: str, name: str) -> list[Path]:
+    light = "true" if side == "light" else "false"
+    text = f'# Generated by `theme`.\n[delta]\n  syntax-theme = "{name}"\n  light = {light}\n'
+    return replace(STATE / "delta.gitconfig", text)
+
+
+def write_claude_theme(side: str, palette: dict[str, str]) -> list[Path]:
     overrides = {token: palette[color] for token, color in CLAUDE_TOKENS.items()}
-    theme = {"name": "Current", "base": "dark", "overrides": overrides}
+    theme = {"name": "Current", "base": side, "overrides": overrides}
     return write(CLAUDE_THEME, json.dumps(theme, indent=2) + "\n")
 
 
@@ -122,10 +197,17 @@ def write_md_prompt_colors(palette: dict[str, str]) -> list[Path]:
     return write(MD_PROMPT_COLORS, f"{header}export const COLORS = {{\n{colors}}} as const\n")
 
 
-def set_hunk_file_colors(base: str, palette: dict[str, str]) -> list[Path]:
-    changed = set_value(HUNK_CONFIG, r'^(base = ")[^"\n]*(")', base)
+def set_herdr_colors(side: str, colors: dict[str, str]) -> list[Path]:
+    path, _ = NAME_SETTINGS["herdr"]
+    lines = "".join(f'{token} = "{color}"\n' for token, color in colors.items())
+    return set_value(path, rf'^(\[theme\.custom\.{side}\]\n)(?:\w+ = "[^"\n]*"\n)*()', lines)
+
+
+def set_hunk_file_theme(side: str, base: str, background: str) -> list[Path]:
+    table = rf"^(\[themes\.full-file-{side}\]\n(?:\w+ = .*\n)*?"
+    changed = set_value(HUNK_CONFIG, rf'{table}base = ")[^"\n]*(")', base)
     for key in ("addedBg", "addedContentBg", "addedSignColor"):
-        changed += set_value(HUNK_CONFIG, rf'^({key} = ")[^"\n]*(")', palette["background"])
+        changed += set_value(HUNK_CONFIG, rf'{table}{key} = ")[^"\n]*(")', background)
     return changed
 
 
@@ -141,7 +223,10 @@ def reload_herdr() -> None:
         run("herdr", "server", "reload-config")
 
 
-def reload_nvim(colorscheme: str) -> None:
+def reload_nvim(settings: Settings) -> None:
+    colorscheme = settings.themes[settings.active_side]["programs"].get("nvim")
+    if colorscheme is None:
+        return
     sockets = Path(os.environ.get("TMPDIR", "/tmp")).glob(f"nvim.{os.environ['USER']}/*/nvim.*.0")
     expression = f"execute('colorscheme {colorscheme}')"
     errors: list[str] = []
@@ -165,27 +250,46 @@ def is_listening(path: Path) -> bool:
     return True
 
 
-def load_theme(name: str) -> dict[str, dict[str, str]]:
+def load_theme(name: str) -> dict:
     path = THEMES / f"{name}.toml"
     if name not in theme_names():
         raise ThemeError(f"no theme `{name}`. Themes: {', '.join(theme_names())}")
-    return tomllib.loads(path.read_text())
+    theme = tomllib.loads(path.read_text())
+    if theme.get("appearance") not in SIDES:
+        raise ThemeError(f"{path} needs `appearance`, either dark or light")
+    return theme
 
 
 def theme_names() -> list[str]:
     return sorted(path.stem for path in THEMES.glob("*.toml"))
 
 
-def active_theme() -> str:
-    return tomllib.loads(CONFIG.read_text())["theme"]
-
-
-def pick_theme() -> str | None:
-    header = f"Active: {active_theme()}"
+def macos_appearance() -> str:
+    # The key exists only in dark mode.
     result = subprocess.run(
-        ["fzf", "--header", header], input="\n".join(theme_names()), stdout=subprocess.PIPE, text=True
+        ["defaults", "read", "-g", "AppleInterfaceStyle"], capture_output=True, text=True
     )
-    return result.stdout.strip() or None
+    return "dark" if result.stdout.strip() == "Dark" else "light"
+
+
+def load_settings() -> Settings:
+    config = tomllib.loads(CONFIG.read_text())
+    names = {side: config[side] for side in SIDES}
+    themes = {side: load_theme(name) for side, name in names.items()}
+    mode = config["mode"]
+    return Settings(names, themes, mode, macos_appearance() if mode == "auto" else mode)
+
+
+def pick_name() -> str | None:
+    config = tomllib.loads(CONFIG.read_text())
+    rows = [(mode, "mode", mode == config["mode"]) for mode in MODES]
+    for name in theme_names():
+        side = load_theme(name)["appearance"]
+        rows.append((name, f"{side} theme", name == config[side]))
+    width = max(len(name) for name, _, _ in rows)
+    lines = [f"{'●' if chosen else '○'} {name:{width}}  {kind}" for name, kind, chosen in rows]
+    result = subprocess.run(["fzf"], input="\n".join(lines), stdout=subprocess.PIPE, text=True)
+    return result.stdout.split()[1] if result.stdout.strip() else None
 
 
 def save_dotfiles(paths: list[Path]) -> None:
@@ -199,64 +303,125 @@ def save_dotfiles(paths: list[Path]) -> None:
             raise ThemeError(f"{error}. To save the theme, run: {' '.join(command)}") from error
 
 
-def switch(name: str, save: bool) -> bool:
-    """Returns whether every program switched."""
-    theme = load_theme(name)
-    programs, palette = theme["programs"], theme["palette"]
-    changed: list[Path] = []
-    errors: list[str] = []
-    restart: list[str] = []
+class Steps:
+    """Runs each step, also if an earlier one failed."""
 
-    def attempt(label: str, action, *arguments) -> list[Path]:
+    def __init__(self) -> None:
+        self.errors: list[str] = []
+
+    def attempt(self, label: str, action, *arguments) -> list[Path]:
         try:
-            paths = action(*arguments) or []
+            return action(*arguments) or []
         except (ThemeError, OSError, KeyError) as error:
-            errors.append(f"{label}: {error!r}" if isinstance(error, KeyError) else f"{label}: {error}")
+            reason = repr(error) if isinstance(error, KeyError) else error
+            self.errors.append(f"{label}: {reason}")
             return []
-        changed.extend(path for path in paths if path not in changed)
-        return paths
 
-    attempt("config", set_value, CONFIG, THEME_LINE, name)
-    for program, (path, pattern) in NAME_SETTINGS.items():
-        if program not in programs:
-            continue
-        paths = attempt(program, set_value, path, pattern, programs[program])
-        if paths and program in RESTART and is_running(RESTART[program]):
-            restart.append(program)
-    attempt("claude", write_claude_theme, palette)
-    attempt("md-prompt", write_md_prompt_colors, palette)
-    if "hunk" in programs:
-        attempt("hunk full-file theme", set_hunk_file_colors, programs["hunk"], palette)
+    def report(self) -> bool:
+        """Returns whether every step worked."""
+        for error in self.errors:
+            print(f"Failed: {error}", file=sys.stderr)
+        return not self.errors
 
-    attempt("ghostty reload", reload_ghostty)
-    attempt("herdr reload", reload_herdr)
-    if "nvim" in programs:
-        attempt("nvim reload", reload_nvim, programs["nvim"])
+
+def write_state(steps: Steps, settings: Settings) -> list[Path]:
+    side = settings.active_side
+    theme = settings.themes[side]
+    programs, palette = theme["programs"], theme["palette"]
+    changed = steps.attempt("active.json", write_active, settings)
+    if "delta" in programs:
+        changed += steps.attempt("delta", write_delta_theme, side, programs["delta"])
+    changed += steps.attempt("claude", write_claude_theme, side, palette)
+    changed += steps.attempt("md-prompt", write_md_prompt_colors, palette)
+    return changed
+
+
+def write_configs(steps: Steps, settings: Settings) -> dict[str, list[Path]]:
+    """Returns the changed files of each program."""
+    changed: dict[str, list[Path]] = {program: [] for program in [*NAME_SETTINGS, "hunk"]}
+    for side in SIDES:
+        theme = settings.themes[settings.shown_on(side)]
+        for program, (path, patterns) in NAME_SETTINGS.items():
+            programs = (theme if len(patterns) == len(SIDES) else settings.themes[side])["programs"]
+            if side in patterns and program in programs:
+                changed[program] += steps.attempt(
+                    program, set_value, path, patterns[side], programs[program]
+                )
+        if "herdr" in theme["programs"]:
+            changed["herdr"] += steps.attempt(
+                "herdr colors", set_herdr_colors, side, theme.get("herdr_colors", {})
+            )
+        if "hunk" in theme["programs"]:
+            changed["hunk"] += steps.attempt(
+                "hunk full-file theme",
+                set_hunk_file_theme,
+                side,
+                theme["programs"]["hunk"],
+                theme["palette"]["background"],
+            )
+    return changed
+
+
+def apply(save: bool, changed: list[Path]) -> bool:
+    """Applies config.toml. `changed` has the files that the caller changed before."""
+    settings = load_settings()
+    steps = Steps()
+    configs = write_configs(steps, settings)
+    write_state(steps, settings)
+    steps.attempt("ghostty reload", reload_ghostty)
+    steps.attempt("herdr reload", reload_herdr)
+    steps.attempt("nvim reload", reload_nvim, settings)
+    changed = list(dict.fromkeys(sum(configs.values(), changed)))
     if save and changed:
-        attempt("chezmoi", save_dotfiles, list(changed))
+        steps.attempt("chezmoi", save_dotfiles, changed)
 
-    print(f"Theme: {name}")
-    if missing := [program for program in NAME_SETTINGS if program not in programs]:
-        print(f"No entry in the theme, not changed: {', '.join(missing)}")
-    if restart:
+    print(f"Dark theme: {settings.names['dark']}")
+    print(f"Light theme: {settings.names['light']}")
+    now = f" ({settings.active_side} now)" if settings.mode == "auto" else ""
+    print(f"Mode: {settings.mode}{now}")
+    for side, name in settings.names.items():
+        programs = settings.themes[side]["programs"]
+        expected = [program for program, (_, patterns) in NAME_SETTINGS.items() if side in patterns]
+        expected += ["delta", "hunk"]
+        if missing := [program for program in expected if program not in programs]:
+            print(f"No entry in {name}, not changed: {', '.join(missing)}")
+    if restart := [p for p, process in RESTART.items() if configs[p] and is_running(process)]:
         print(f"Restart to see the theme: {', '.join(restart)}")
-    for error in errors:
-        print(f"Failed: {error}", file=sys.stderr)
-    return not errors
+    return steps.report()
+
+
+def choose(name: str) -> bool:
+    key = "mode" if name in MODES else load_theme(name)["appearance"]
+    saved = apply(save=True, changed=set_value(CONFIG, rf'^({key} = ")[^"\n]*(")', name))
+    settings = load_settings()
+    if key not in ("mode", settings.active_side):
+        when = f"when macOS is {key}" if settings.mode == "auto" else f"after `theme {key}`"
+        print(f"`{name}` shows {when}.")
+    return saved
+
+
+def sync() -> bool:
+    steps = Steps()
+    settings = load_settings()
+    if write_state(steps, settings):
+        steps.attempt("nvim reload", reload_nvim, settings)
+    return steps.report()
 
 
 def main() -> int:
     match sys.argv[1:]:
         case []:
-            name = pick_theme()
-            return 0 if name is None or switch(name, save=True) else 1
+            name = pick_name()
+            return 0 if name is None or choose(name) else 1
         case ["-h" | "--help"]:
             print(__doc__.strip())
             return 0
         case ["apply"]:
-            return 0 if switch(active_theme(), save=False) else 1
+            return 0 if apply(save=False, changed=[]) else 1
+        case ["sync"]:
+            return 0 if sync() else 1
         case [name]:
-            return 0 if switch(name, save=True) else 1
+            return 0 if choose(name) else 1
         case _:
             print(__doc__.strip(), file=sys.stderr)
             return 2

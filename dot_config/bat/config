@@ -1,2 +1,4 @@
---theme="Dracula"
+--theme="auto:system"
+--theme-dark="Dracula"
+--theme-light="Dracula"
 --style="numbers,changes,header"

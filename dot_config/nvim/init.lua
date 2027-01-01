@@ -216,7 +216,8 @@ require('lazy').setup({
       vim.api.nvim_create_autocmd('ColorScheme', { command = 'highlight Comment gui=none' })
 
       -- `theme` changes this line. lazy.nvim loads the plugin of the color scheme.
-      vim.cmd.colorscheme 'dracula'
+      local colorschemes = { dark = 'dracula', light = 'dracula' }
+      vim.cmd.colorscheme(colorschemes[vim.o.background])
     end,
   },
 

@@ -24,7 +24,8 @@
 # `hunk open <file>` has no comments. So a file pane shows a patch that adds the
 # full file, and `follow_file` writes it again after an edit. Hunk moves comments
 # with their lines only in added lines, not in a patch of unchanged lines. The
-# theme `full-file` in ~/.config/hunk/config.toml shows them with no green.
+# themes `full-file-dark` and `full-file-light` in ~/.config/hunk/config.toml show
+# them with no green.
 #
 # Hunk drops its comments when it closes. The extension
 # ~/.config/hunk/extensions/save-comments.ts writes them to a file.
@@ -108,6 +109,12 @@ write_file_patch() {
   } >"$1/new.patch"
   if cmp -s "$1/new.patch" "$1/file.patch"; then rm "$1/new.patch"
   else mv "$1/new.patch" "$1/file.patch"; fi
+}
+
+# The theme of a file pane: dark or light, as written by `theme`.
+file_theme() {
+  appearance=$(jq -r .appearance "$HOME/.local/state/theme/active.json" 2>/dev/null)
+  printf 'full-file-%s' "${appearance:-dark}"
 }
 
 # Shows line $2, if any, when Hunk has started. Then follows the edits of the file.
@@ -216,7 +223,7 @@ case $1 in
     follow_file "$dir" "${4:-}" >/dev/null 2>&1 &
     follower=$!
     hunk patch "$dir/file.patch" --watch --mode unified --no-sidebar --no-hunk-headers \
-      --theme full-file 2>"$dir/stderr" || fail "$(cat "$dir/stderr")"
+      --theme "$(file_theme)" 2>"$dir/stderr" || fail "$(cat "$dir/stderr")"
     ;;
 
   pane)

@@ -6,7 +6,14 @@ shell_mode = "login"
 new_cwd = "follow"
 
 [theme]
-name = "dracula"
+auto_switch = true
+dark_name = "dracula"
+light_name = "dracula"
+
+# `theme` writes the colors of a theme that herdr does not have to these two tables.
+[theme.custom.dark]
+
+[theme.custom.light]
 
 [update]
 manifest_check = true

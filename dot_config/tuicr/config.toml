@@ -1,4 +1,5 @@
-theme = "dracula"
+theme_dark = "dracula"
+theme_light = "dracula"
 leader = "'"
 
 diff_view = "side-by-side"
