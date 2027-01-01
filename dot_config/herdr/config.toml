@@ -8,7 +8,7 @@ new_cwd = "follow"
 [theme]
 auto_switch = true
 dark_name = "catppuccin"
-light_name = "catppuccin-latte"
+light_name = "rose-pine-dawn"
 
 # `theme` writes the colors of a theme that herdr does not have to these two tables.
 [theme.custom.dark]

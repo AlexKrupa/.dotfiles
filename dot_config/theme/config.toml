@@ -1,5 +1,5 @@
 # The dark and the light theme are file names from themes/. In the mode `auto`, macOS chooses between
 # them. Change all three with `theme`.
 dark = "catppuccin-frappe"
-light = "catppuccin-latte"
+light = "rose-pine-dawn"
 mode = "auto" # auto, dark, light
