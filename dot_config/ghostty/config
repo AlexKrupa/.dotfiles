@@ -4,7 +4,7 @@ shell-integration-features = "no-cursor"
 
 auto-update = off
 
-theme = Catppuccin Mocha
+theme = Dracula
 
 # window-decoration = none
 window-padding-x = 4
