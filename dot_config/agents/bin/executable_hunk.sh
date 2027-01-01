@@ -24,7 +24,7 @@
 # `hunk open <file>` has no comments. So a file pane shows a patch that adds the
 # full file, and `follow_file` writes it again after an edit. Hunk moves comments
 # with their lines only in added lines, not in a patch of unchanged lines. The
-# theme `dracula-file` in ~/.config/hunk/config.toml shows them with no green.
+# theme `full-file` in ~/.config/hunk/config.toml shows them with no green.
 #
 # Hunk drops its comments when it closes. The extension
 # ~/.config/hunk/extensions/save-comments.ts writes them to a file.
@@ -216,7 +216,7 @@ case $1 in
     follow_file "$dir" "${4:-}" >/dev/null 2>&1 &
     follower=$!
     hunk patch "$dir/file.patch" --watch --mode unified --no-sidebar --no-hunk-headers \
-      --theme dracula-file 2>"$dir/stderr" || fail "$(cat "$dir/stderr")"
+      --theme full-file 2>"$dir/stderr" || fail "$(cat "$dir/stderr")"
     ;;
 
   pane)

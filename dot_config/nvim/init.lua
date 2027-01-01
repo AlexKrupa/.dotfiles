@@ -213,11 +213,14 @@ require('lazy').setup({
     lazy = false,
     priority = 1000,
     config = function()
-      vim.cmd.colorscheme 'dracula'
+      vim.api.nvim_create_autocmd('ColorScheme', { command = 'highlight Comment gui=none' })
 
-      vim.cmd.hi 'Comment gui=none'
+      -- `theme` changes this line. lazy.nvim loads the plugin of the color scheme.
+      vim.cmd.colorscheme 'dracula'
     end,
   },
+
+  { 'catppuccin/nvim', name = 'catppuccin', lazy = true },
 
   {
     'folke/todo-comments.nvim',

@@ -234,8 +234,8 @@
     "swift-lsp@claude-plugins-official": false,
     "typescript-lsp@claude-plugins-official": false,
     "prismantis@local-pins": true,
-    "kamaji@agents": true,
-    "kotlin-lsp-android@kotlin-lsp-android": true
+    "kotlin-lsp-android@kotlin-lsp-android": true,
+    "kamaji@agents": true
   },
   "extraKnownMarketplaces": {
     "simple-english": {
@@ -337,7 +337,7 @@
   "tui": "fullscreen",
   "prefersReducedMotion": false,
   "showThinkingSummaries": true,
-  "theme": "dark",
+  "theme": "custom:current",
   "preferredNotifChannel": "notifications_disabled",
   "idleCompaction": false,
   "inputNeededNotifEnabled": true,

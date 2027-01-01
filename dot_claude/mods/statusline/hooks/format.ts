@@ -19,9 +19,9 @@ const USAGE_MIN_COLUMNS = 80
 const CACHE_ICON = '⏱'
 const CACHE_EXPIRED = '∅'
 
-// Dracula palette as truecolor, no bold: the status line over-brightens bold.
-const C_PATH = '\x1b[38;2;139;233;253m'
-const C_GIT = '\x1b[38;2;189;147;249m'
+// Terminal palette colors, so they follow the terminal theme. No bold: the status line over-brightens it.
+const C_PATH = '\x1b[36m'
+const C_GIT = '\x1b[34m'
 const C_RED = '\x1b[31m'
 const C_YELLOW = '\x1b[33m'
 const C_GREEN = '\x1b[32m'

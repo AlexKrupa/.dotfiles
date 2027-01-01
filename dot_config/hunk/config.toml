@@ -11,7 +11,7 @@ prompt_save_view_preferences = false
 "hunk.app.openInBrowser" = "o"
 
 # hunk.sh shows a full file as added lines. This theme shows them with no green and no `+`.
-[themes.dracula-file]
+[themes.full-file]
 base = "dracula"
 addedBg = "#282a36"
 addedContentBg = "#282a36"

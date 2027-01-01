@@ -1,0 +1,7 @@
+#!/bin/sh
+# active theme: {{ include "dot_config/theme/config.toml" | sha256sum }}
+# themes: {{ range glob (joinPath .chezmoi.sourceDir "dot_config/theme/themes/*.toml") }}{{ include . | sha256sum }} {{ end }}
+# A new computer does not have uv yet. Its configs already have the theme.
+command -v uv >/dev/null || exit 0
+# A failed reload must not stop the rest of `chezmoi apply`.
+"$HOME/.local/bin/theme" apply || true

@@ -37,3 +37,8 @@ hash = "87472b05a8c420100f6a2b9cde1e7746"
 use = "yazi-rs/flavors:dracula"
 rev = "20b47bf"
 hash = "40136c9a02e166067a36d9ad618887f2"
+
+[[flavor.deps]]
+use = "yazi-rs/flavors:catppuccin-mocha"
+rev = "875233e"
+hash = "57d33c9c6107017bf8afc8df186356c5"

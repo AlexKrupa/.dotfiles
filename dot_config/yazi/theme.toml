@@ -1,3 +1,3 @@
 [flavor]
-# ya pkg add yazi-rs/flavors:dracula
+# `theme` changes this line. Install a flavor: ya pkg add yazi-rs/flavors:<name>
 dark = "dracula"

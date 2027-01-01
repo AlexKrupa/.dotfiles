@@ -1,30 +1,26 @@
-#  Dracula
-#  ┬  ┌─┐┌┬┐
-#  │  └─┐ ││
-#  ┴─┘└─┘─┴┘
-# urrick hunt
+# Terminal palette numbers, so the colors follow the terminal theme.
 
-user: 159                           # cyan
-group: 231                          # foreground
+user: 6                             # cyan
+group: 7                            # foreground
 permission:
-  read: 183                         # blue
-  write: 212                        # magenta
-  exec: 159                         # cyan
-  exec-sticky: 159                  # cyan
-  no-access: 210                    # red
+  read: 4                           # blue
+  write: 5                          # magenta
+  exec: 6                           # cyan
+  exec-sticky: 6                    # cyan
+  no-access: 1                      # red
 date:
-  hour-old: 146                     # comment 20% lighter
-  day-old: 103                      # comment
-  older: 60                         # current line
+  hour-old: 7                       # foreground
+  day-old: 8                        # comment
+  older: 8                          # comment
 size:
-  none: 60                          # current line
-  small: 120                        # green
-  medium: 215                       # orange
-  large: 210                        # red
+  none: 8                           # comment
+  small: 2                          # green
+  medium: 3                         # yellow
+  large: 1                          # red
 inode:
-  valid: 231                        # foreground
-  invalid: 210                      # red
+  valid: 7                          # foreground
+  invalid: 1                        # red
 links:
-  valid: 159                        # cyan
-  invalid: 210                      # red
-tree-edge: 183                      # blue
+  valid: 6                          # cyan
+  invalid: 1                        # red
+tree-edge: 4                        # blue

@@ -1,0 +1,24 @@
+{
+  "name": "Current",
+  "base": "dark",
+  "overrides": {
+    "claude": "#bd93f9",
+    "text": "#f8f8f2",
+    "inverseText": "#282a36",
+    "subtle": "#6272a4",
+    "suggestion": "#8be9fd",
+    "permission": "#ffb86c",
+    "remember": "#ff79c6",
+    "success": "#50fa7b",
+    "error": "#ff5555",
+    "warning": "#f1fa8c",
+    "promptBorder": "#6272a4",
+    "planMode": "#8be9fd",
+    "autoAccept": "#bd93f9",
+    "bashBorder": "#ff79c6",
+    "userMessageBackground": "#44475a",
+    "bashMessageBackgroundColor": "#44475a",
+    "memoryBackgroundColor": "#44475a",
+    "selectionBg": "#44475a"
+  }
+}
