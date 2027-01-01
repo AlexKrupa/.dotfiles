@@ -135,7 +135,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/guard.sh"
+            "command": "~/.claude/hooks/guard.pl"
           },
           {
             "type": "command",
