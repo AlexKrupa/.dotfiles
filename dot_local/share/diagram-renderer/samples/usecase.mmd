@@ -1,0 +1,16 @@
+usecase-beta
+  actor Customer
+  actor Clerk("Shop clerk")
+  systemBoundary shop("Online shop")
+    buy("Buy a product")
+    pay("Pay by card")
+    refund("+ Refund an order"):::added
+    report("Read the sales report")
+  end
+  Customer --> buy
+  Customer -- "+ asks for" --> refund
+  buy ..> : include pay
+  Clerk --> report
+  Clerk --> refund
+  note for buy "Only for signed-in customers"
+  classDef added stroke:#2da44e,stroke-width:2px

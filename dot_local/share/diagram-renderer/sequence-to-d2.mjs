@@ -1,12 +1,10 @@
-import { ADDED, REMOVED, UnsupportedSyntax, isInvisibleText, labelText, parseStatements } from './mermaid-source.mjs'
+import { UnsupportedSyntax, isInvisibleText, labelText, markColor, parseStatements } from './mermaid-source.mjs'
 import { quoted, titleLines } from './d2-source.mjs'
 
 const ACTOR = String.raw`[\p{L}\p{N}_.](?:[\p{L}\p{N}_. ]*[\p{L}\p{N}_.])?`
 const MESSAGE = new RegExp(String.raw`^(${ACTOR})\s*(<<-->>|<<->>|-->>|->>|-->|->|--x|-x|--\)|-\))\s*([+-])?\s*(${ACTOR})\s*:(.*)$`, 'u')
 const HEADS = { x: 'cross', ')': 'arrow' }
 const BRANCHES = { alt: 'else', par: 'and', critical: 'option' }
-
-const markColor = label => (label.startsWith('+ ') ? ADDED : label.startsWith('- ') ? REMOVED : null)
 
 export const sequenceToD2 = ({ title, statements }) => {
   const actors = new Map()

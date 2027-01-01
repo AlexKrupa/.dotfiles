@@ -1,0 +1,16 @@
+block-beta
+  columns 3
+  web["Web app"] space mobile("Mobile app")
+  arrow<["requests"]>(down) space:2
+  block:services:2
+    columns 2
+    orders["Orders"] payments{{"Payments"}}
+    audit["Audit log"]:2
+  end
+  db[("Database")]
+  web -- "+ reads" --> db
+  orders --> db
+  orders -- "- charges" --> payments
+  classDef added stroke:#2da44e
+  class mobile added
+  style audit fill:#ffffff,color:#000000

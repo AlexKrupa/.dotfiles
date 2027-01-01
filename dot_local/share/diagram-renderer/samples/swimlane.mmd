@@ -1,0 +1,20 @@
+swimlane-beta LR
+  subgraph customer["Customer"]
+    order["Place order"]
+    receive(["Receive parcel"])
+  end
+  subgraph shop["Shop"]
+    check{"In stock?"}
+    pack["+ Pack items"]:::added
+    refund["Send refund"]
+  end
+  subgraph carrier["Carrier"]
+    deliver["Deliver parcel"]
+  end
+  order --> check
+  check -->|"yes"| pack
+  check -->|"no"| refund
+  pack -->|"+ hand over"| deliver
+  deliver --> receive
+  refund -.-> receive
+  classDef added stroke:#2da44e,stroke-width:2px

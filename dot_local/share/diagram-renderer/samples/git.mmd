@@ -1,0 +1,17 @@
+gitGraph
+  commit id: "init"
+  commit id: "config" tag: "v1.0"
+  branch develop
+  commit id: "feature A"
+  commit type: HIGHLIGHT id: "feature B"
+  checkout main
+  commit id: "hotfix" type: REVERSE
+  checkout develop
+  branch spike
+  commit
+  commit id: "idea"
+  checkout develop
+  cherry-pick id: "hotfix"
+  checkout main
+  merge develop id: "release" tag: "v2.0" tag: "stable"
+  commit id: "docs"

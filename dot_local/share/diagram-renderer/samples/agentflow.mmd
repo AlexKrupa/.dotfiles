@@ -1,0 +1,17 @@
+agentflow-beta LR
+  question[/"Question"/]
+  flow research["Research flow"]
+    plan["Plan the search"]@{ shape: task }
+    search[["Web search"]]
+    enough{"Enough sources?"}
+    plan --> search
+    search --> enough
+    enough -->|"no"| plan
+  end
+  guide@{ shape: refdoc, label: "Style guide" }
+  connector github["GitHub"]
+  write["+ Write the report"]
+  question --> plan
+  enough -->|"yes"| write
+  guide -.- write
+  write --x github

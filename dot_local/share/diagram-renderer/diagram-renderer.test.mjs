@@ -3,9 +3,9 @@
 // Run: bun test ~/.local/share/diagram-renderer/
 
 import { afterAll, describe, expect, test } from 'bun:test'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 const TOOL = join(homedir(), '.local/bin/diagram-renderer')
 const SAMPLES = join(import.meta.dir, 'samples')
@@ -103,7 +103,7 @@ describe('pane size', () => {
 })
 
 describe('samples', () => {
-  const samples = { types: true, big: true, seq: true, state: true, class: false, er: false }
+  const samples = { types: true, big: true, seq: true, state: true, class: true, er: true, requirement: true }
   for (const [name, usesD2] of Object.entries(samples)) {
     test(`draws ${name} with ${usesD2 ? 'D2' : 'Mermaid'}`, () => {
       const file = join(SAMPLES, `${name}.mmd`)
@@ -282,6 +282,206 @@ describe('sequence diagram', () => {
   })
 })
 
+describe('tables', () => {
+  const ENTITIES = { '&lt;': '<', '&gt;': '>', '&amp;': '&' }
+  const plain = text => text.replace(/&\w+;/g, entity => ENTITIES[entity]).replace(/\u200b/g, '')
+  /** The texts of each row, from left to right. */
+  const rowsOf = svg => {
+    const texts = [...svg.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)"[^>]*>([^<]*)<\/text>/g)]
+      .map(([, x, y, text]) => ({ x: Number(x), y, text: plain(text) })).filter(({ text }) => text)
+    return [...Map.groupBy(texts, ({ y }) => y).values()]
+      .map(row => row.toSorted((left, right) => left.x - right.x).map(({ text }) => text))
+  }
+  /** The line with this label, and its markers as `<number of points> <fill>`. */
+  const lineOf = (svg, label) => {
+    const path = svg.slice(0, svg.indexOf(`>${label}<`)).match(/<path [^>]*class="connection[^>]*>/g).at(-1)
+    const markerOf = side => {
+      const id = path.match(new RegExp(`marker-${side}="url\\(#([^)]*)`))?.[1]
+      if (!id) return null
+      const marker = svg.match(new RegExp(`<marker id="${id}".*?</marker>`, 's'))[0]
+      const [, points, rest] = marker.match(/<polygon points="([^"]*)"([^>]*)/)
+      return `${points.trim().split(/\s+/).length} ${rest.includes('fill="none"') ? 'hollow' : 'filled'}`
+    }
+    return {
+      color: path.match(/stroke="([^"]*)"/)[1],
+      isDashed: path.includes('stroke-dasharray'),
+      start: markerOf('start'),
+      end: markerOf('end'),
+    }
+  }
+
+  test('keeps the text of class members and splits it into name, type, and marker', () => {
+    const rows = rowsOf(drawD2Svg(`classDiagram
+      class Gateway~T~ {
+        <<sealed interface>>
+        +suspend charge(money: Money) Receipt
+        +override val name: String
+        -HttpClient client
+        +create()$ Foo
+        +run()*
+        #onClick(callback: (Int) -> Unit): Map~String, List~T~~
+        ~std::string path
+        @get:Rule val rule: TestRule
+      }`))
+
+    expect(rows).toEqual([
+      ['Gateway<T> «sealed interface»'],
+      ['+ suspend charge(money: Money)', 'Receipt'],
+      ['+ override val name', 'String'],
+      ['- HttpClient client'],
+      ['+ create()', 'Foo', 'static'],
+      ['+ run()', 'abstract'],
+      ['# onClick(callback: (Int) -> Unit)', 'Map<String, List<T>>'],
+      ['~ std::string path'],
+      ['@get:Rule val rule', 'TestRule'],
+    ])
+  })
+
+  test('keeps equal members, and names that differ only in case or are words of D2', () => {
+    const rows = rowsOf(drawD2Svg(`classDiagram
+      class Cart {
+        get(x) A
+        get(x) B
+        GET(x) C
+        label
+        shape: Int
+      }`))
+
+    expect(rows.slice(1)).toEqual([['get(x)', 'A'], ['get(x)', 'B'], ['GET(x)', 'C'], ['label'], ['shape', 'Int']])
+  })
+
+  test('shows the columns of an entity with the keys and the comment', () => {
+    const rows = rowsOf(drawD2Svg(`erDiagram
+      p[Person] {
+        int id PK, FK "the buyer"
+        string email "unique"
+        List~String~ tags
+      }`))
+
+    expect(rows).toEqual([
+      ['Person'], ['id', 'int', 'PK, FK - the buyer'], ['email', 'string', 'unique'], ['tags', 'List<String>'],
+    ])
+  })
+
+  test('shows all fields of a requirement, and a long text in several rows', () => {
+    const rows = rowsOf(drawD2Svg(readFileSync(join(SAMPLES, 'requirement.mmd'), 'utf8')))
+
+    for (const row of [
+      ['pay_once «Functional Requirement»'], ['ID', 'PAY-1'],
+      ['Text', 'A customer pays once for each order, also if the'], ['app restarts during the payment'],
+      ['Risk', 'High'], ['Verification', 'Test'], ['«contains»'],
+    ]) expect(rows).toContainEqual(row)
+    for (const text of ['Doc Ref', 'docs/payments.md', '«satisfies»']) expect(rows.flat()).toContain(text)
+  })
+
+  test('draws the UML marker of each relation, the cardinalities, and the colors of marked lines', () => {
+    const svg = drawD2Svg(`classDiagram
+      A <|.. B : "+ implements"
+      C "1" *-- "0..*" D : - has
+      E o-- F : collects
+      G --> H : calls
+      I ..> J : needs
+      K -- L : knows`)
+
+    const normal = lineOf(svg, 'calls').color
+    expect(lineOf(svg, '+ implements')).toEqual({ color: '#50fa7b', isDashed: true, start: '3 hollow', end: null })
+    expect(lineOf(svg, '- has')).toEqual({ color: '#ff5555', isDashed: false, start: '4 filled', end: null })
+    expect(lineOf(svg, 'collects')).toEqual({ color: normal, isDashed: false, start: '4 hollow', end: null })
+    expect(lineOf(svg, 'calls')).toEqual({ color: normal, isDashed: false, start: null, end: '4 filled' })
+    expect(lineOf(svg, 'needs')).toEqual({ color: normal, isDashed: true, start: null, end: '4 filled' })
+    expect(lineOf(svg, 'knows')).toEqual({ color: normal, isDashed: false, start: null, end: null })
+    for (const text of ['1', '0..*']) expect(svg).toContain(`>${text}<`)
+  })
+
+  test('connects tables at their sides if the direction is horizontal', () => {
+    const connection = direction => {
+      const svg = drawD2Svg(`classDiagram
+        direction ${direction}
+        class Cart { +items: List }
+        class Shop { +name: String }
+        Cart --> Shop : uses`)
+      const [, path] = svg.match(/<path d="([^"]*)"[^>]*class="connection/)
+      const points = path.match(/-?[\d.]+ -?[\d.]+/g).map(point => point.split(' ').map(Number))
+      const isHorizontal = ([from, to]) => Math.abs(from[1] - to[1]) < 1
+      return { start: isHorizontal(points.slice(0, 2)), end: isHorizontal(points.slice(-2)), goesRight: points.at(-1)[0] > points[0][0] }
+    }
+
+    expect(connection('LR')).toEqual({ start: true, end: true, goesRight: true })
+    expect(connection('RL')).toEqual({ start: true, end: true, goesRight: false })
+    expect(connection('TB')).toMatchObject({ start: false, end: false })
+  })
+
+  test('draws tables with ELK if TALA fails', () => {
+    const bin = mkdtempSync(join(root, 'tala-'))
+    writeFileSync(join(bin, 'd2'), `#!/bin/sh\ncase "$*" in *tala*) exit 1;; esac\nexec ${Bun.which('d2')} "$@"\n`, { mode: 0o755 })
+    const env = { PATH: `${bin}:${process.env.PATH}` }
+
+    const picture = run(['--format', 'svg'], { stdin: 'classDiagram\n  Left --> Right\n', env }).stdout.trim()
+
+    const svg = readFileSync(picture, 'utf8')
+    expect(isFromD2(svg)).toBe(true)
+    expect(svg).not.toContain('D2 failed')
+  })
+
+  test('draws crow feet at both ends of an ER line', () => {
+    const svg = drawD2Svg(`erDiagram
+      A ||--o{ B : "+ has"
+      B }|..o| C : may`)
+
+    const markers = svg.match(/marker-(start|end)="/g)
+    expect(markers).toHaveLength(4)
+    expect(new Set(svg.match(/<marker id="[^"]*"/g)).size).toBe(4)
+  })
+
+  test('draws notes, nested namespaces, and ER subgraphs', () => {
+    const classes = drawD2Svg(`classDiagram
+      note "Free note"
+      namespace core.pay {
+        class Cart["The cart"]
+      }
+      note for Cart "Look<br/>here"`)
+    const entities = drawD2Svg(`erDiagram
+      subgraph outer [The shop]
+        subgraph inner [The stock]
+          ITEM
+        end
+      end
+      outer ||--o{ LOG : writes`)
+
+    for (const text of ['Free note', 'core', 'pay', 'The cart', 'Look', 'here']) expect(classes).toContain(`>${text}<`)
+    for (const text of ['The shop', 'The stock', 'ITEM', 'LOG', 'writes']) expect(entities).toContain(`>${text}<`)
+  })
+
+  test('colors the header and the border, and keeps the header readable', () => {
+    const headerOf = (svg, name) => {
+      const before = svg.slice(0, svg.indexOf(`>${name}<`))
+      return {
+        fill: before.match(/<rect [^>]*class="class_header[^>]*/g).at(-1).match(/fill="([^"]*)"/)[1],
+        text: before.slice(before.lastIndexOf('<text ')).match(/fill="([^"]*)"/)[1],
+      }
+    }
+    const svg = drawD2Svg(`classDiagram
+      class Added:::added
+      class Affected
+      class White
+      class Plain
+      class Dark
+      class Affected:::affected
+      classDef added stroke:#2da44e,stroke-width:2px
+      classDef affected stroke:#e16f24,stroke-dasharray:6 4
+      style White fill:white,stroke:#333,color:#eee
+      style Dark fill:#111`)
+
+    const normal = { fill: '#6272a4', text: '#f8f8f2' }
+    expect(headerOf(svg, 'Added')).toEqual({ fill: '#50fa7b', text: '#282a36' })
+    expect(headerOf(svg, 'Affected')).toEqual({ fill: '#ffb86c', text: '#282a36' })
+    expect(headerOf(svg, 'White')).toEqual({ fill: '#ffffff', text: '#282a36' })
+    expect(headerOf(svg, 'Plain')).toEqual(normal)
+    expect(headerOf(svg, 'Dark')).toEqual(normal)
+    expect(svg.match(/stroke-dasharray/g)).toHaveLength(1)
+  })
+})
+
 describe('failures', () => {
   const OUTSIDE_D2 = 'flowchart LR\n  a@{ shape: delay, label: "Wait" } --> b["B"]\n'
   const INVALID = 'flowchart LR\n  a --> --> b\n'
@@ -307,6 +507,35 @@ describe('failures', () => {
     for (const source of Object.values(sources)) expect(drawSvg(source)).toContain('D2 failed: cannot translate line')
     const log = readFileSync(join(root, 'state/diagram-renderer/log'), 'utf8')
     for (const reason of Object.keys(sources)) expect(log).toContain(reason)
+  }, SLOW)
+
+  test('leaves parts of parsed diagrams to Mermaid that the tables cannot show', () => {
+    const sources = {
+      'lollipop interface': 'classDiagram\n  Api ()-- Shop\n',
+      'different type parameters': 'classDiagram\n  A~T~ --> B\n  A~U~ --> C\n',
+      'reads only the direction': 'classDiagram\n  A --> B : direction LR\n',
+      'formatted text': 'erDiagram\n  A["<b>x</b>"]\n',
+      'two elements with the name r': 'requirementDiagram\n  element r {\n type: a\n }\n  element r {\n type: b\n }\n',
+    }
+    for (const source of Object.values(sources)) expect(drawSvg(source)).toContain('D2 failed: ')
+    const log = readFileSync(join(root, 'state/diagram-renderer/log'), 'utf8')
+    for (const reason of Object.keys(sources)) expect(log).toContain(reason)
+  }, SLOW)
+
+  test('draws with Mermaid when its parsers cannot be loaded', () => {
+    const bin = mkdtempSync(join(root, 'mmdc-'))
+    const cli = join(dirname(realpathSync(Bun.which('mmdc'))), 'index.js')
+    writeFileSync(join(bin, 'mmdc'), '', { mode: 0o755 })
+    writeFileSync(join(bin, 'index.js'), `export * from '${cli}'\n`)
+    writeFileSync(join(bin, 'package.json'), '{ "type": "module" }')
+    const env = { PATH: `${bin}:${process.env.PATH}` }
+
+    const picture = run(['--format', 'svg'], { stdin: 'classDiagram\n  class Lonely\n', env }).stdout.trim()
+
+    const svg = readFileSync(picture, 'utf8')
+    expect(isFromD2(svg)).toBe(false)
+    expect(svg).toContain('Lonely')
+    expect(svg).toContain('cannot load the parsers of Mermaid')
   }, SLOW)
 
   test('gives one line with the reason when nothing can draw', () => {
@@ -407,7 +636,7 @@ describe('output', () => {
   })
 
   test('gives a PNG two pixels for each SVG pixel, from both tools', () => {
-    for (const source of [SOURCE, 'classDiagram\n  class Cart\n']) {
+    for (const source of [SOURCE, 'pie\n  "Cart" : 1\n']) {
       const { width } = pngSize(run([], { stdin: source }).stdout.trim())
       const svgWidth = Number(/<svg[^>]*\swidth="([\d.]+)"/.exec(drawSvg(source))[1])
 

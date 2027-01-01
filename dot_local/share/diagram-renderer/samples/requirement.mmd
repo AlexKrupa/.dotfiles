@@ -1,0 +1,25 @@
+requirementDiagram
+  functionalRequirement pay_once {
+    id: "PAY-1"
+    text: "A customer pays once for each order, also if the app restarts during the payment"
+    risk: high
+    verifymethod: test
+  }
+  performanceRequirement fast_receipt {
+    id: "PAY-2"
+    text: "The receipt appears in two seconds"
+    risk: medium
+    verifymethod: demonstration
+  }
+  element PayUseCase {
+    type: "use case"
+    docref: docs/payments.md
+  }
+  element PayUseCaseTest {
+    type: "integration test"
+  }
+  pay_once - contains -> fast_receipt
+  PayUseCase - satisfies -> pay_once
+  PayUseCaseTest - verifies -> pay_once
+  classDef added stroke:#2da44e,stroke-width:2px
+  class PayUseCaseTest added

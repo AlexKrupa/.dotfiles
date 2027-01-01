@@ -16,27 +16,35 @@ export const toDarkPalette = source =>
   source.replace(/^[ \t]*(classDef|style|linkStyle)\b.*$/gm, line =>
     line.replace(/#[0-9a-f]{6}\b/gi, color => PORTABLE_COLORS[color.toLowerCase()] ?? color))
 
-const ENTITIES = { quot: '"', amp: '&', lt: '<', gt: '>', nbsp: ' ', apos: "'" }
+const ENTITIES = { quot: '"', equals: '=', amp: '&', lt: '<', gt: '>', nbsp: ' ', apos: "'" }
 const FORMATTING = /<\/?(b|i|u|em|strong|small|sub|sup|span|div|p|code|pre|img|a|font|hr)(\s[^>]*)?>|\bfa[bsrlk]?:fa-|\$\$|^`[^]*`$/i
 
-const wrap = line => {
+export const wrap = (line, columnCount = WRAP_COLUMNS) => {
   const rows = ['']
   for (const word of line.split(' ')) {
     const row = rows.at(-1)
-    if (row && row.length + 1 + word.length > WRAP_COLUMNS) rows.push(word)
+    if (row && row.length + 1 + word.length > columnCount) rows.push(word)
     else rows[rows.length - 1] = row ? `${row} ${word}` : word
   }
   return rows.join('\n')
 }
 
-export const labelText = raw => {
+/** Text that Mermaid does not format, for example code. */
+export const literalText = raw =>
+  raw.replace(/[#&]#?(\w+);/g, (entity, name) =>
+    /^\d+$/.test(name) ? String.fromCodePoint(Number(name)) : (ENTITIES[name] ?? entity))
+
+const textLines = raw => {
   if (FORMATTING.test(raw)) throw new UnsupportedSyntax(`formatted text: ${raw}`)
-  return raw
-    .replace(/<br\s*\/?>|\\n/gi, '\n')
-    .replace(/[#&]#?(\w+);/g, (entity, name) =>
-      /^\d+$/.test(name) ? String.fromCodePoint(Number(name)) : (ENTITIES[name] ?? entity))
-    .split('\n').map(line => wrap(line.trim())).join('\n')
+  return literalText(raw.replace(/<br\s*\/?>|\\n/gi, '\n')).split('\n').map(line => line.trim())
 }
+
+export const labelText = (raw, columnCount) => textLines(raw).map(line => wrap(line, columnCount)).join('\n')
+
+/** For places that cannot have line breaks. */
+export const singleLineText = raw => textLines(raw).join(' ')
+
+export const markColor = label => (label.startsWith('+ ') ? ADDED : label.startsWith('- ') ? REMOVED : null)
 
 /** Text for screen readers, which no picture shows. */
 export const isInvisibleText = text => /^(accTitle|accDescr)\s*:/.test(text)

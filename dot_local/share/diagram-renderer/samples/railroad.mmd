@@ -1,0 +1,4 @@
+railroad-ebnf-beta
+  number = [ "-" ] , digit , { digit } , [ "." , digit , { digit } ] ;
+  list = "[" , [ value , { "," , value } ] , "]" ;
+  value = number | list | "null" | ? any string ? ;

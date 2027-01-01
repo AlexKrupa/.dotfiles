@@ -1,0 +1,19 @@
+architecture-beta
+  title Order service
+  group cloud(cloud)[Production]
+  group data(disk)[Storage] in cloud
+
+  service users(internet)[Users]
+  service gateway(server)[Gateway] in cloud
+  service orders(server)[Orders] in cloud
+  service queue(logos:kafka)[Events] in cloud
+  service db(database)[Orders DB] in data
+  service backup(disk)[Backup] in data
+  junction split in cloud
+
+  users:R --> L:gateway
+  gateway:R -- L:split
+  split:R --> L:orders
+  split:B --> T:queue
+  orders:B -[+ writes]-> T:db
+  db:R --> L:backup

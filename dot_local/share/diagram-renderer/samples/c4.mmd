@@ -1,0 +1,16 @@
+C4Container
+  title Online shop
+  Person(customer, "Customer", "Buys products with a phone or a computer")
+  System_Boundary(shop, "Online shop") {
+    Container(web, "Web app", "TypeScript, React", "Shows the products and the cart")
+    Container(api, "API", "Kotlin, Ktor", "Handles orders and payments")
+    ContainerDb(db, "Database", "PostgreSQL", "Stores orders")
+    ContainerQueue(events, "Order events", "Kafka")
+  }
+  System_Ext(bank, "Bank", "Accepts card payments")
+  Rel(customer, web, "Uses", "HTTPS")
+  Rel(web, api, "Calls", "JSON, HTTPS")
+  Rel(api, db, "Reads and writes", "JDBC")
+  Rel(api, events, "+ publishes")
+  Rel(api, bank, "- pays with", "SOAP")
+  UpdateElementStyle(events, $borderColor="#50fa7b")
