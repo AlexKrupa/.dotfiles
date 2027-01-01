@@ -21,6 +21,6 @@ addedSignColor = "#303446"
 
 [themes.full-file-light]
 base = "rose-pine-dawn"
-addedBg = "#faf4ed"
-addedContentBg = "#faf4ed"
-addedSignColor = "#faf4ed"
+addedBg = "#fffbeb"
+addedContentBg = "#fffbeb"
+addedSignColor = "#fffbeb"

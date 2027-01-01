@@ -8,7 +8,7 @@ new_cwd = "follow"
 [theme]
 auto_switch = true
 dark_name = "catppuccin"
-light_name = "rose-pine-dawn"
+light_name = "catppuccin-latte"
 
 # `theme` writes the colors of a theme that herdr does not have to these two tables.
 [theme.custom.dark]
@@ -32,6 +32,25 @@ teal = "#81c8be"
 peach = "#ef9f76"
 
 [theme.custom.light]
+accent = "#644ac9"
+panel_bg = "#fffbeb"
+sidebar_bg = "#efeddc"
+active_row_bg = "#dedccf"
+selection_bg = "#cfcfde"
+surface0 = "#dedccf"
+surface1 = "#cfcfde"
+surface_dim = "#ece9df"
+overlay0 = "#6c664b"
+overlay1 = "#6c664b"
+text = "#1f1f1f"
+subtext0 = "#2c2b31"
+mauve = "#644ac9"
+green = "#14710a"
+yellow = "#846e15"
+red = "#cb3a2a"
+blue = "#036a96"
+teal = "#036a96"
+peach = "#a34d14"
 
 [update]
 manifest_check = true
