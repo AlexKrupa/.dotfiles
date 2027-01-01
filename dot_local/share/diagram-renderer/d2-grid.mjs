@@ -1,12 +1,14 @@
 // A diagram whose elements have fixed places in a grid, and its D2 source.
 
 import { UnsupportedSyntax, labelText, markColor, singleLineText } from './mermaid-source.mjs'
-import { FRAME, attributeLines, edgeLine, styleLines } from './d2-graph.mjs'
+import { attributeLines, edgeLine, frameStyle, styleLines } from './d2-graph.mjs'
 import { quoted, titleLines } from './d2-source.mjs'
 import { restoreEntities } from './mermaid-parser.mjs'
+import { colors } from './theme.mjs'
 
-export const LANE_COLORS = ['#8be9fd', '#ffb86c', '#ff79c6', '#bd93f9', '#f1fa8c']
-export const laneColor = index => LANE_COLORS[index % LANE_COLORS.length]
+// The color of normal lines is not the first one, so that a lane does not look like a box without a lane.
+const LANE_ROLES = ['series2', 'series3', 'series5', 'series1', 'series6']
+export const laneColor = index => colors()[LANE_ROLES[index % LANE_ROLES.length]]
 
 /** Text without a box, which fills a cell and has its middle there. */
 export const PLAIN_TEXT = { fill: 'transparent', stroke: 'transparent', bold: false }
@@ -28,11 +30,14 @@ export const transpose = rows => {
   return Array.from({ length: columnCount }, (_, column) => rows.map(row => row[column] ?? null))
 }
 
-const codeLines = text => {
-  // D2 ends a block at the same number of bars.
-  const bars = '|'.repeat(Math.max(0, ...(text.match(/\|+/g) ?? []).map(run => run.length)) + 1)
-  // `${` starts a variable. A block has no escape for it, so an invisible character separates the two.
-  return [`${bars}txt`, text.replace(/\$\{/g, '$\u200b{'), bars]
+/** A code block of D2 has fixed colors. Here, lines of the same length keep their spaces and start at the left. */
+const codeCell = text => {
+  const lines = text.split('\n')
+  const columnCount = Math.max(...lines.map(line => line.length))
+  return {
+    label: lines.map(line => line.padEnd(columnCount).replaceAll(' ', '\u00a0')).join('\n'),
+    style: { font: 'mono', 'font-size': 14, bold: false, fill: colors().background, stroke: colors().mutedLine },
+  }
 }
 
 /**
@@ -52,10 +57,9 @@ export const gridToD2 = ({ title, options, rows, edges = [] }) => {
     const names = rows.map(row => Array.from({ length: columnCount }, (_, column) => keys.get(row[column]) ?? '_').join(' '))
     const lines = ['layout: grid {', ...attributeLines(options), 'map: |', ...names, '|', '}']
     for (const [cell, key] of keys) {
-      const { label = '', code, attributes = {}, style = {}, grid } = cell
+      const { label = '', attributes = {}, style = {}, grid } = cell.code === undefined ? cell : codeCell(cell.code)
       paths.set(cell, prefix + key)
-      lines.push(...(code === undefined ? [`${key}: ${quoted(label)}`] : [`${key}: ${codeLines(code).join('\n')}`]))
-      lines.push(`${key}: {`, ...attributeLines(attributes), ...styleLines(grid ? { ...FRAME, bold: true, ...style } : style))
+      lines.push(`${key}: ${quoted(label)} {`, ...attributeLines(attributes), ...styleLines(grid ? { ...frameStyle(), bold: true, ...style } : style))
       if (grid) {
         const content = gridLines(grid, `${prefix}${key}.`)
         lines.push(...(content.length ? content : ['label.near: top-center']))

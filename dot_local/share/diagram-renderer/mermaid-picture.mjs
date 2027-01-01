@@ -4,18 +4,18 @@
 // its license into an SVG.
 //
 // Usage: node mermaid-picture.mjs <index.js of mermaid-cli> <output> <scale> <id> <background> <type>
+//          <settings of Mermaid> <style sheet for Wardley maps>
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const [, , module, output, scale, svgId, backgroundColor, type] = process.argv
+const [, , module, output, scale, svgId, backgroundColor, type, settingsPath, wardleyCssPath] = process.argv
 const { run } = await import(pathToFileURL(module).href)
 const pathOf = name => join(import.meta.dirname, name)
-const settings = name => JSON.parse(readFileSync(pathOf(name), 'utf8'))
+const readJson = path => JSON.parse(readFileSync(path, 'utf8'))
 
 const FONT_CSS = pathOf('font/source-sans.css')
-const WARDLEY_CSS = pathOf('wardley.css')
 const isWardley = /^wardley/.test(type)
 
 /** The module puts a font only into an SVG that has a style sheet. */
@@ -24,7 +24,7 @@ const addStyleSheet = path => {
   const css = [
     `/* ${readFileSync(pathOf('font/LICENSE.txt'), 'utf8')} */`,
     readFileSync(FONT_CSS, 'utf8').replace(/url\("[^"]*"\)/, `url("data:font/woff2;base64,${font}")`),
-    readFileSync(WARDLEY_CSS, 'utf8'),
+    readFileSync(wardleyCssPath, 'utf8'),
   ].join('\n').replace(/&/g, '&amp;').replace(/</g, '&lt;')
   writeFileSync(path, readFileSync(path, 'utf8').replace(/<svg[^>]*>/, root => `${root}<style>${css}</style>`))
 }
@@ -32,10 +32,10 @@ const addStyleSheet = path => {
 try {
   await run(undefined, output, {
     quiet: true,
-    puppeteerConfig: { headless: 'shell', ...settings('puppeteer.json') },
+    puppeteerConfig: { headless: 'shell', ...readJson(pathOf('puppeteer.json')) },
     parseMMDOptions: {
-      mermaidConfig: settings('mermaid.json'),
-      customFontCSS: [FONT_CSS, ...(isWardley ? [WARDLEY_CSS] : [])].map(path => ({ cssUrl: pathToFileURL(path) })),
+      mermaidConfig: readJson(settingsPath),
+      customFontCSS: [FONT_CSS, ...(isWardley ? [wardleyCssPath] : [])].map(path => ({ cssUrl: pathToFileURL(path) })),
       fontEmbed: !isWardley,
       viewport: { width: 0, height: 0, deviceScaleFactor: Number(scale) },
       backgroundColor,

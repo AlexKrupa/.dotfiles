@@ -2,7 +2,8 @@
 
 import { gridToD2, keepSize, laneColor, textOf, titleOf, transpose } from './d2-grid.mjs'
 import { parseMermaidCalls } from './mermaid-parser.mjs'
-import { BACKGROUND, UnsupportedSyntax } from './mermaid-source.mjs'
+import { UnsupportedSyntax } from './mermaid-source.mjs'
+import { colors } from './theme.mjs'
 
 const COMMIT_CALLS = ['commit', 'merge', 'cherryPick']
 const COMMIT_SIZE = { width: 26, height: 26 }
@@ -26,9 +27,9 @@ const commitCell = ({ type, customType }, color, { NORMAL, REVERSE, HIGHLIGHT, M
   const circle = { attributes: { shape: 'circle', ...COMMIT_SIZE } }
   const cells = {
     [NORMAL]: { ...circle, style: filled },
-    [REVERSE]: { ...circle, label: '✕', style: { fill: BACKGROUND, stroke: color, 'font-size': 16 } },
+    [REVERSE]: { ...circle, label: '✕', style: { fill: colors().background, stroke: color, 'font-size': 16 } },
     [HIGHLIGHT]: { attributes: { shape: 'square', ...COMMIT_SIZE }, style: filled },
-    [MERGE]: { ...circle, style: { fill: BACKGROUND, stroke: color, 'double-border': true } },
+    [MERGE]: { ...circle, style: { fill: colors().background, stroke: color, 'double-border': true } },
     [CHERRY_PICK]: { attributes: { shape: 'diamond', ...COMMIT_SIZE }, style: filled },
   }
   return cells[customType ?? type]
@@ -53,7 +54,7 @@ export const gitGraphToD2 = (diagram, { isTurned = false }) => {
     const tags = row(null, commit => textCell({
       label: commit.tags.map(textOf).join('\n'),
       attributes: { height: 'fit', width: 'fit' },
-      style: { 'font-size': 14, bold: false, fill: '#44475a', stroke: '#6272a4' },
+      style: { 'font-size': 14, bold: false, fill: colors().strongBox, stroke: colors().mutedLine },
     }))
     const texts = row(null, commit => textCell({ label: commitText(commit), attributes: { shape: 'text' }, style: { 'font-size': 16 } }))
     const circles = row(cell, commit => [keepSize(cells.get(commit.id)), null])

@@ -4,16 +4,19 @@
 
 import { afterAll, describe, expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DRACULA, writeTheme } from './fixtures/themes.mjs'
 
-const TOOL = join(homedir(), '.local/bin/diagram-renderer')
+const TOOL = join(import.meta.dir, '../../bin/diagram-renderer')
 const root = mkdtempSync(join(tmpdir(), 'mermaid-theme-'))
 const SLOW = 30_000
-const [PURPLE, CYAN, ORANGE] = ['#cba6f7', '#8be9fd', '#ffb86c']
+const { purple: PURPLE, cyan: CYAN, orange: ORANGE } = DRACULA.palette
 
 // Types that D2 draws come to Mermaid only when D2 fails.
 writeFileSync(join(root, 'd2'), '#!/bin/sh\necho broken >&2; exit 1\n', { mode: 0o755 })
+
+writeTheme(join(root, 'state'), DRACULA)
 
 afterAll(() => rmSync(root, { recursive: true }))
 

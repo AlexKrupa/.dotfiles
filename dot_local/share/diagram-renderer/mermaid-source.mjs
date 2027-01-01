@@ -1,20 +1,15 @@
+import { colors } from './theme.mjs'
+
 export class UnsupportedSyntax extends Error {}
 
 const WRAP_COLUMNS = 48
 
-export const BACKGROUND = '#282a36'
-export const ADDED = '#50fa7b'
-export const REMOVED = '#ff5555'
-const PORTABLE_COLORS = {
-  '#2da44e': ADDED,
-  '#cf222e': REMOVED,
-  '#d4a72c': '#f1fa8c', // changed
-  '#e16f24': '#ffb86c', // affected
-}
+/** The colors of changes in Mermaid sources, which are readable in each viewer, and their roles. */
+const CHANGE_COLORS = { '#2da44e': 'added', '#cf222e': 'removed', '#d4a72c': 'changed', '#e16f24': 'affected' }
 
-export const toDarkPalette = source =>
+export const withThemeColors = source =>
   source.replace(/^[ \t]*(classDef|style|linkStyle)\b.*$/gm, line =>
-    line.replace(/#[0-9a-f]{6}\b/gi, color => PORTABLE_COLORS[color.toLowerCase()] ?? color))
+    line.replace(/#[0-9a-f]{6}\b/gi, color => colors()[CHANGE_COLORS[color.toLowerCase()]] ?? color))
 
 const ENTITIES = { quot: '"', equals: '=', amp: '&', lt: '<', gt: '>', nbsp: ' ', apos: "'" }
 const FORMATTING = /<\/?(b|i|u|em|strong|small|sub|sup|span|div|p|code|pre|img|a|font|hr)(\s[^>]*)?>|\bfa[bsrlk]?:fa-|\$\$|^`[^]*`$/i
@@ -50,7 +45,7 @@ export const labelText = (raw, columnCount) => textLines(raw).map(line => wrap(l
 /** For places that cannot have line breaks. */
 export const singleLineText = raw => textLines(raw).join(' ')
 
-export const markColor = label => (label.startsWith('+ ') ? ADDED : label.startsWith('- ') ? REMOVED : null)
+export const markColor = label => (label.startsWith('+ ') ? colors().added : label.startsWith('- ') ? colors().removed : null)
 
 /** Text for screen readers, which no picture shows. */
 export const isInvisibleText = text => /^(accTitle|accDescr)\s*:/.test(text)

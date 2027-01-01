@@ -1,11 +1,9 @@
 // Packet, kanban, timeline, journey, event modeling, and Cynefin diagrams to D2 grids.
 
-import { LANE_COLORS, PLAIN_TEXT, gridToD2, laneColor, textOf, titleOf, transpose } from './d2-grid.mjs'
+import { PLAIN_TEXT, gridToD2, laneColor, textOf, titleOf, transpose } from './d2-grid.mjs'
 import { parseMermaid, parseMermaidCalls, restoreEntities } from './mermaid-parser.mjs'
-import { ADDED, REMOVED, UnsupportedSyntax, checkMarkdown, labelText, literalText, parseStatements, readSource, wrap } from './mermaid-source.mjs'
-
-const YELLOW = '#f1fa8c'
-const MUTED = '#6272a4'
+import { UnsupportedSyntax, checkMarkdown, labelText, literalText, parseStatements, readSource, wrap } from './mermaid-source.mjs'
+import { colors, textOn } from './theme.mjs'
 
 const plainText = (label, style = {}) => ({ label, style: { ...PLAIN_TEXT, ...style } })
 
@@ -63,7 +61,7 @@ export const packetToD2 = diagram => {
 
 // ---- Kanban ----
 
-const PRIORITY_COLORS = { 'Very High': REMOVED, High: '#ffb86c', Low: '#8be9fd', 'Very Low': MUTED }
+const PRIORITY_ROLES = { 'Very High': 'removed', High: 'affected', Low: 'series2', 'Very Low': 'mutedLine' }
 
 export const readKanban = async source => {
   const diagram = await parseMermaid(source)
@@ -78,7 +76,7 @@ export const kanbanToD2 = diagram => {
   const cardCell = ({ label, ticket, assigned, priority, icon }) => {
     checkMarkdown(restoreEntities(label))
     const details = [ticket, assigned && `@${assigned}`, priority, icon && `(${icon})`].filter(Boolean).join(' · ')
-    const color = PRIORITY_COLORS[priority]
+    const color = colors()[PRIORITY_ROLES[priority]]
     return { label: [narrowText(label), narrowText(details)].filter(Boolean).join('\n'), style: color ? { stroke: color } : {} }
   }
   const columns = nodes.filter(({ isGroup }) => isGroup).map(({ id, label }) => {
@@ -116,7 +114,7 @@ const sectionsOf = (calls, taskOf) => {
 }
 
 const sectionRow = sections => sections.flatMap(({ name, tasks }, index) => {
-  const cell = { label: textOf(name), style: { stroke: laneColor(index), fill: '#44475a' } }
+  const cell = { label: textOf(name), style: { stroke: laneColor(index), fill: colors().strongBox } }
   return times(Math.max(1, tasks.length), name ? cell : null)
 })
 
@@ -148,7 +146,7 @@ export const readJourney = source => {
   return parseMermaidCalls(source)
 }
 
-const scoreColor = score => (score > 3 ? ADDED : score < 3 ? REMOVED : YELLOW)
+const scoreColor = score => colors()[score > 3 ? 'added' : score < 3 ? 'removed' : 'changed']
 
 const journeyTask = (name, data) => {
   const [score, people = '', ...rest] = data.slice(1).split(':')
@@ -161,7 +159,7 @@ export const journeyToD2 = (diagram, { isTurned = false }) => {
   const sections = sectionsOf(diagram.calls, journeyTask)
   const columns = taskColumns(sections, ({ name, score, people }, color) => [
     { label: narrowText(name), style: { stroke: color } },
-    { label: `${score}`, style: { fill: scoreColor(score), stroke: scoreColor(score), 'font-color': '#282a36' } },
+    { label: `${score}`, style: { fill: scoreColor(score), stroke: scoreColor(score), 'font-color': textOn(scoreColor(score)) } },
     people.length ? plainText(people.map(textOf).join('\n')) : null,
   ])
   const [tasks = [], scores = [], people = []] = transpose(columns)
@@ -190,7 +188,7 @@ export const cynefinToD2 = diagram => {
     const items = (domains.get(name)?.items ?? []).map(({ label }) => ({ label: textOf(label) }))
     return [name, {
       label: name[0].toUpperCase() + name.slice(1),
-      style: { stroke: LANE_COLORS[index] },
+      style: { stroke: laneColor(index) },
       grid: {
         options: { gap: 10, heights: ['fit', ...items.map(() => 'fit'), 1].join(' ') },
         rows: [[plainText(description.join('\n'), { 'font-size': 14 })], ...items.map(item => [item]), [null]],
@@ -214,15 +212,15 @@ const INTERFACES = { lane: 'UI/Automation', order: 0 }
 const MESSAGES = { lane: 'Command/Read Model', order: 1 }
 const EVENTS = { lane: 'Events', order: 2 }
 const ENTITY_KINDS = {
-  ui: { ...INTERFACES, color: '#f8f8f2' },
-  pcr: { ...INTERFACES, color: '#ff79c6' },
-  processor: { ...INTERFACES, color: '#ff79c6' },
-  cmd: { ...MESSAGES, color: '#8be9fd' },
-  command: { ...MESSAGES, color: '#8be9fd' },
-  rmo: { ...MESSAGES, color: ADDED },
-  readmodel: { ...MESSAGES, color: ADDED },
-  evt: { ...EVENTS, color: '#ffb86c' },
-  event: { ...EVENTS, color: '#ffb86c' },
+  ui: { ...INTERFACES, role: 'text' },
+  pcr: { ...INTERFACES, role: 'series5' },
+  processor: { ...INTERFACES, role: 'series5' },
+  cmd: { ...MESSAGES, role: 'series2' },
+  command: { ...MESSAGES, role: 'series2' },
+  rmo: { ...MESSAGES, role: 'series4' },
+  readmodel: { ...MESSAGES, role: 'series4' },
+  evt: { ...EVENTS, role: 'series3' },
+  event: { ...EVENTS, role: 'series3' },
 }
 
 /** `getState` of the parsed diagram measures text in a browser, so the frames come from the parser. */
@@ -253,10 +251,10 @@ export const eventModelToD2 = (diagram, { isTurned = false }) => {
     return dataText(entity.dataBlockValue)
   }
   const boxes = frames.map(frame => {
-    const { lane, order, color } = ENTITY_KINDS[frame.modelEntityType]
+    const { lane, order, role } = ENTITY_KINDS[frame.modelEntityType]
     const { namespace, name } = entityParts(frame.entityIdentifier)
     const code = dataOf(frame)
-    const cell = { label: textOf(name), style: { stroke: color } }
+    const cell = { label: textOf(name), style: { stroke: colors()[role] } }
     if (code) cell.grid = { options: { gap: 10 }, rows: [[{ code }]] }
     return { frame, cell, order, lane: namespace ? `${lane}\n${namespace}` : lane }
   })

@@ -4,13 +4,16 @@
 
 import { afterAll, describe, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { DRACULA, writeTheme } from './fixtures/themes.mjs'
 
-const TOOL = join(homedir(), '.local/bin/diagram-renderer')
+const TOOL = join(import.meta.dir, '../../bin/diagram-renderer')
 const SAMPLES = join(import.meta.dir, 'samples')
 const root = mkdtempSync(join(tmpdir(), 'diagram-renderer-'))
 const SLOW = 30_000
+
+writeTheme(join(root, 'state'), DRACULA)
 
 afterAll(() => rmSync(root, { recursive: true }))
 
@@ -132,7 +135,7 @@ describe('flowchart', () => {
     expect(legend.y).toBeGreaterThan(lowestBox.y)
   })
 
-  test('maps the portable mark colors to the dark palette', () => {
+  test('replaces the portable mark colors with the colors of the theme', () => {
     const svg = drawSvg(`flowchart LR
       a["+ A"]:::added --> b["- B"]:::removed --> c["C"]:::changed --> d["D"]:::affected
       classDef added stroke:#2da44e,stroke-width:2px
@@ -472,7 +475,7 @@ describe('tables', () => {
       style White fill:white,stroke:#333,color:#eee
       style Dark fill:#111`)
 
-    const normal = { fill: '#6272a4', text: '#f8f8f2' }
+    const normal = { fill: '#515c83', text: '#f8f8f2' }
     expect(headerOf(svg, 'Added')).toEqual({ fill: '#50fa7b', text: '#282a36' })
     expect(headerOf(svg, 'Affected')).toEqual({ fill: '#ffb86c', text: '#282a36' })
     expect(headerOf(svg, 'White')).toEqual({ fill: '#ffffff', text: '#282a36' })

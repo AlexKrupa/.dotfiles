@@ -1,17 +1,17 @@
 // A diagram with boxes, tables, frames, and lines, and its D2 source.
 
-import { BACKGROUND, UnsupportedSyntax, labelText, markColor } from './mermaid-source.mjs'
+import { UnsupportedSyntax, labelText, markColor } from './mermaid-source.mjs'
 import { quoted, titleLines } from './d2-source.mjs'
+import { colors, isReadable, isVisible, textOn } from './theme.mjs'
 
 const LEGEND_ID = 'legend'
 const TURNED = { right: 'down', left: 'down', down: 'right', up: 'right' }
 export const DIRECTIONS = { LR: 'right', RL: 'left', BT: 'up', TB: 'down', TD: 'down' }
-export const FRAME = { 'font-size': 18, fill: '#21222c', stroke: '#6272a4' }
 export const TRANSPARENT = { 'style.fill': 'transparent', 'style.stroke': 'transparent' }
 const MARK_WIDTH = 3
-const HEADER = '#6272a4'
-const FOREGROUND = '#f8f8f2'
 const INVISIBLE = '\u200b'
+
+export const frameStyle = () => ({ 'font-size': 18, fill: colors().frame, stroke: colors().mutedLine })
 
 export class Graph {
   direction = 'down'
@@ -105,28 +105,14 @@ export class Graph {
   }
 }
 
-const luminance = color => {
-  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color)?.[1]
-  if (!hex) return null
-  const channels = hex.length === 3 ? [...hex].map(digit => digit + digit) : hex.match(/../g)
-  const [red, green, blue] = channels.map(channel => parseInt(channel, 16) / 255)
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-}
-
-/** Styles that Mermaid sources set for light pages must stay readable on the dark background. */
-export const shapeStyle = ({ 'stroke-width': width, 'stroke-dasharray': dash, ...colors }) => {
-  const [fill, stroke, color] = [colors.fill, colors.stroke, colors.color].map(toHex)
+/** Mermaid sources can set styles for a light or a dark page, and they must stay readable on the other one. */
+export const shapeStyle = ({ 'stroke-width': width, 'stroke-dasharray': dash, ...styles }) => {
+  const [fill, stroke, color] = [styles.fill, styles.stroke, styles.color].map(toHex)
   const style = {}
-  if (fill) {
-    style.fill = fill
-    const isLight = luminance(fill) > 0.5
-    const isReadable = color && Math.abs((luminance(color) ?? 0.5) - (luminance(fill) ?? 0.5)) > 0.35
-    if (isReadable) style['font-color'] = color
-    else if (isLight) style['font-color'] = BACKGROUND
-  } else if (color && !(luminance(color) < 0.4)) {
-    style['font-color'] = color
-  }
-  if (stroke && !(luminance(stroke) < 0.1)) style.stroke = stroke
+  if (fill) style.fill = fill
+  if (color && isReadable(color, fill ?? colors().box)) style['font-color'] = color
+  else if (fill) style['font-color'] = textOn(fill)
+  if (stroke && isVisible(stroke)) style.stroke = stroke
   if (width && style.stroke) style['stroke-width'] = MARK_WIDTH
   if (dash && dash !== '0') style['stroke-dash'] = 4
   return style
@@ -137,25 +123,13 @@ export const attributeLines = attributes =>
 
 export const styleLines = style => attributeLines(Object.fromEntries(Object.entries(style).map(([name, value]) => [`style.${name}`, value])))
 
-const linearChannel = value => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
-
-const contrast = (...colors) => {
-  const [dark, light] = colors.map(color => {
-    const [red, green, blue] = color.match(/[0-9a-f]{2}/gi).map(channel => linearChannel(parseInt(channel, 16) / 255))
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-  }).sort((left, right) => left - right)
-  return (light + 0.05) / (dark + 0.05)
-}
-
 /** The header is filled with the color of the border, so a border color is more important than a fill. */
 const tableStyle = ({ fill, stroke, color, 'stroke-dasharray': dash }) => {
-  const isVisible = candidate => candidate && contrast(candidate, BACKGROUND) > 1.5
-  const header = [stroke, fill].map(toHex).find(isVisible) ?? HEADER
-  const isReadable = candidate => candidate && contrast(candidate, header) > 3
-  const readable = contrast(BACKGROUND, header) > contrast(FOREGROUND, header) ? BACKGROUND : FOREGROUND
-  const text = isReadable(toHex(color)) ? toHex(color) : readable
+  const header = [stroke, fill].map(toHex).find(candidate => candidate && isVisible(candidate)) ?? colors().tableHeader
+  const text = toHex(color)
+  const headerText = text && isReadable(text, header) ? text : textOn(header)
   // In a table, `stroke` is the background of the rows.
-  const style = { 'font-size': 16, fill: header, stroke: BACKGROUND, 'font-color': text }
+  const style = { 'font-size': 16, fill: header, stroke: colors().background, 'font-color': headerText }
   if (dash && dash !== '0') style['stroke-dash'] = 4
   return style
 }
@@ -225,7 +199,7 @@ export const toD2 = (graph, title, { isTurned = false, legendPosition = 'bottom-
     for (const [id, group] of graph.groups) {
       if (group.parent !== parent) continue
       paths.set(id, prefix + keys.get(id))
-      lines.push(`${keys.get(id)}: ${quoted(group.label)} {`, ...styleLines({ ...FRAME, ...shapeStyle(graph.styleOf(id)) }))
+      lines.push(`${keys.get(id)}: ${quoted(group.label)} {`, ...styleLines({ ...frameStyle(), ...shapeStyle(graph.styleOf(id)) }))
       lines.push(...(id === LEGEND_ID ? [`near: ${legendPosition}`, 'grid-rows: 1', 'grid-gap: 8'] : frameLines), ...attributeLines(group.attributes ?? {}))
       emitMembers(id, `${paths.get(id)}.`)
       lines.push('}')

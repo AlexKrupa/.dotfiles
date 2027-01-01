@@ -3,9 +3,9 @@
 import { Graph, toD2 } from './d2-graph.mjs'
 import { restoreEntities } from './mermaid-parser.mjs'
 import { UnsupportedSyntax, labelText, markColor, singleLineText, wrap } from './mermaid-source.mjs'
+import { colors } from './theme.mjs'
 
 const TEXT_COLUMNS = 30
-const EXTERNAL = { 'style.stroke': '#8b93b8', 'style.fill': '#44475a' }
 const SHAPES = {
   person: { shape: 'c4-person' },
   db: { shape: 'cylinder' },
@@ -19,6 +19,7 @@ const SHAPE_WORDS = {
 }
 // The parser gives these types in capitals if the source has none.
 const BOUNDARY_TYPES = { ENTERPRISE: 'Enterprise', SYSTEM: 'System', CONTAINER: 'Container', system: 'System', node: 'Node' }
+const externalStyle = () => ({ 'style.stroke': colors().mutedLine, 'style.fill': colors().strongBox })
 const ADD_ELEMENT = /^add(PersonOrSystem|Container|Component|PersonOrSystemBoundary|ContainerBoundary|DeploymentNode)$/
 
 /** A field is an object or, after an update of the style, a string. */
@@ -103,7 +104,7 @@ const c4Graph = ({ db, calls }) => {
         wrap(`[${technology ? `${name}: ${technology}` : name}]`, TEXT_COLUMNS),
         ...(description ? ['', description] : []),
       ].join('\n'),
-      attributes: { ...SHAPES[shapeOf(element, type)], ...(isExternal ? EXTERNAL : {}) },
+      attributes: { ...SHAPES[shapeOf(element, type)], ...(isExternal ? externalStyle() : {}) },
       parent: parentOf(element),
     })
     graph.addStyle([element.alias], styleOf(element))

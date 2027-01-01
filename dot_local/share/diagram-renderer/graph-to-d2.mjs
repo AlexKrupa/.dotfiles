@@ -1,9 +1,8 @@
 // Flowcharts and state diagrams: Mermaid source to D2 source.
 
-import { BACKGROUND, UnsupportedSyntax, isInvisibleText, labelText, parseStatements, styleProperties } from './mermaid-source.mjs'
+import { UnsupportedSyntax, isInvisibleText, labelText, parseStatements, styleProperties } from './mermaid-source.mjs'
 import { DIRECTIONS, Graph, toD2 } from './d2-graph.mjs'
-
-const PURPLE = '#bd93f9'
+import { colors } from './theme.mjs'
 
 const splitIds = text => text.split(',').map(id => id.trim()).filter(Boolean)
 
@@ -190,15 +189,11 @@ const parseFlowchart = statements => {
 
 const TRANSITION = new RegExp(String.raw`^(\[\*\]|[\p{L}\p{N}_.]+)(?::::([\w-]+))?\s*-->\s*(\[\*\]|[\p{L}\p{N}_.]+)(?::::([\w-]+))?(?:\s*:\s*(.+))?$`, 'u')
 const STATE_NODE = { 'style.border-radius': 8 }
-const DOT = { shape: 'circle', width: 24, height: 24, 'style.stroke': PURPLE }
-const START = { ...DOT, 'style.fill': PURPLE }
-const END = { ...DOT, 'style.fill': BACKGROUND, 'style.double-border': true }
-const BAR = { width: 90, height: 10, 'style.fill': PURPLE }
-const PSEUDO_STATES = {
-  choice: { shape: 'diamond', width: 36, height: 36 },
-  fork: BAR,
-  join: BAR,
-}
+const dotOf = fill => ({ shape: 'circle', width: 24, height: 24, 'style.stroke': colors().line, 'style.fill': fill })
+const startDot = () => dotOf(colors().line)
+const endDot = () => ({ ...dotOf(colors().background), 'style.double-border': true })
+const pseudoState = type =>
+  (type === 'choice' ? { shape: 'diamond', width: 36, height: 36 } : { width: 90, height: 10, 'style.fill': colors().line })
 
 const parseStateDiagram = statements => {
   const graph = new Graph()
@@ -257,15 +252,15 @@ const parseStateDiagram = statements => {
       /^state\s+(?:"([^"]*)"\s+as\s+)?([\p{L}\p{N}_.]+)\s*(?:<<(choice|fork|join)>>)?\s*(\{)?$/u.exec(text) ?? []
     if (id) {
       if (brace) return graph.open(id, labelText(name ?? id))
-      if (pseudo) return graph.define(id, '', PSEUDO_STATES[pseudo])
+      if (pseudo) return graph.define(id, '', pseudoState(pseudo))
       return name ? describe(id, name) : void state(id)
     }
     const transition = TRANSITION.exec(text)
     if (transition) {
       const [, source, sourceClass, target, targetClass, label] = transition
       graph.edges.push({
-        source: endpoint(source, sourceClass, START, 'start'),
-        target: endpoint(target, targetClass, END, 'end'),
+        source: endpoint(source, sourceClass, startDot(), 'start'),
+        target: endpoint(target, targetClass, endDot(), 'end'),
         label: label ? labelText(label) : '',
         endHead: 'arrow',
       })

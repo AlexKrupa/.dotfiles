@@ -1,7 +1,8 @@
 -- Tests of the Mermaid diagrams in Neovim and in the browser preview, with the real plugin config.
--- They need `diagram-renderer`. Run:
+-- They use the `diagram-renderer` of the same home folder. Run:
 -- nvim --clean --headless -l ~/.config/nvim/tests/diagrams.lua [part of a test name]
 local config = vim.fs.dirname(vim.fs.dirname(vim.fs.abspath(debug.getinfo(1, 'S').source:sub(2))))
+local home = vim.fs.dirname(vim.fs.dirname(config))
 local data = vim.fn.stdpath 'data'
 
 local GOOD = { 'flowchart LR', '  one["+ One"] --> two["Two"]' }
@@ -9,11 +10,26 @@ local GOOD = { 'flowchart LR', '  one["+ One"] --> two["Two"]' }
 local SLOW = { 'pie', ('  "Cart%d" : 1'):format(vim.uv.hrtime()) }
 local BAD = { 'flowchart LR', '  one --> --> two' }
 
+local DARK = {
+  appearance = 'dark',
+  palette = {
+    background = '#282a36', surface = '#44475a', foreground = '#f8f8f2', comment = '#6272a4', cyan = '#8be9fd', green = '#50fa7b',
+    orange = '#ffb86c', pink = '#ff79c6', purple = '#bd93f9', red = '#ff5555', yellow = '#f1fa8c',
+  },
+}
+local LIGHT = {
+  appearance = 'light',
+  palette = {
+    background = '#fffbeb', surface = '#cfcfde', foreground = '#1f1f1f', comment = '#6c664b', cyan = '#036a96', green = '#14710a',
+    orange = '#a34d14', pink = '#a3144d', purple = '#644ac9', red = '#cb3a2a', yellow = '#846e15',
+  },
+}
+
 local child, folder
 
--- Keeps the pictures and errors of the tests out of the cache and the log of the user.
+-- Keeps the tests away from the theme, the cache, and the log of the user.
 local function renderer_folders()
-  return { XDG_CACHE_HOME = folder .. '/cache', XDG_STATE_HOME = folder .. '/state' }
+  return { HOME = home, XDG_CACHE_HOME = folder .. '/cache', XDG_STATE_HOME = folder .. '/state' }
 end
 
 local function lua(code, ...)
@@ -51,6 +67,16 @@ local function open(diagram)
   vim.rpcrequest(child, 'nvim_command', 'setfiletype markdown')
 end
 
+local function write_theme(theme)
+  vim.fn.mkdir(folder .. '/state/theme', 'p')
+  vim.fn.writefile({ vim.json.encode(theme) }, folder .. '/state/theme/active.json')
+end
+
+local function switch_theme(theme)
+  write_theme(theme)
+  lua "vim.cmd.colorscheme 'default'"
+end
+
 local function snacks_pictures()
   return vim.fn.glob(folder .. '/snacks/*.png', false, true)
 end
@@ -62,7 +88,7 @@ end
 
 local function picture_of(diagram, format)
   local result = vim
-    .system({ 'diagram-renderer', '--format', format }, {
+    .system({ home .. '/.local/bin/diagram-renderer', '--format', format }, {
       stdin = table.concat(diagram, '\n'),
       text = true,
       env = renderer_folders(),
@@ -75,6 +101,7 @@ local function start(opts)
   if not (opts and opts.keeps_folder) then
     folder = vim.fn.tempname()
     vim.fn.mkdir(folder .. '/preview', 'p')
+    write_theme(DARK)
   end
   child = vim.fn.jobstart({ vim.v.progpath, '--clean', '--embed', '--headless' }, {
     rpc = true,
@@ -176,6 +203,44 @@ local tests = {
         return header:sub(17, 20) > header:sub(21, 24)
       end
       expect({ true, false }, { is_wide(wide), is_wide(narrow) })
+    end,
+  },
+  {
+    'draws the buffer and the browser preview again after a switch of the theme',
+    function()
+      open(GOOD)
+      start_preview()
+      wait_for('dark pictures', function()
+        return #snacks_pictures() == 1 and preview_text():find(DARK.palette.purple, 1, true) ~= nil
+      end)
+      local dark = snacks_pictures()[1]
+      switch_theme(LIGHT)
+      wait_for('light pictures', function()
+        return #snacks_pictures() == 2 and preview_text():find(LIGHT.palette.purple, 1, true) ~= nil
+      end)
+      expect(nil, preview_text():find(DARK.palette.purple, 1, true))
+      local light = vim.tbl_filter(function(path)
+        return path ~= dark
+      end, snacks_pictures())[1]
+      expect(picture_of(GOOD, 'png'), vim.fn.readblob(light))
+      switch_theme(DARK)
+      wait_for('dark preview', function()
+        return preview_text():find(DARK.palette.purple, 1, true) ~= nil
+      end)
+      expect(2, #snacks_pictures())
+      expect({}, notifications())
+    end,
+  },
+  {
+    'ignores a color scheme when no diagram is open, also without a theme file',
+    function()
+      vim.fn.delete(folder .. '/state/theme/active.json')
+      vim.fn.writefile({ '# Title' }, folder .. '/note.md')
+      vim.rpcrequest(child, 'nvim_command', 'edit ' .. folder .. '/note.md')
+      vim.rpcrequest(child, 'nvim_command', 'setfiletype markdown')
+      lua "vim.cmd.colorscheme 'default'"
+      vim.wait(500)
+      expect({}, notifications())
     end,
   },
   {

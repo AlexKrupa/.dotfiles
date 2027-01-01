@@ -3,16 +3,15 @@
 import { Graph, toD2 } from './d2-graph.mjs'
 import { restoreEntities } from './mermaid-parser.mjs'
 import { UnsupportedSyntax, literalText } from './mermaid-source.mjs'
+import { colors } from './theme.mjs'
 
-const PURPLE = '#bd93f9'
-const DOT = { shape: 'circle', 'style.fill': PURPLE, 'style.stroke': PURPLE }
-const END = { ...DOT, width: 20, height: 20 }
-const POINT = { ...DOT, width: 8, height: 8 }
+const END_SIZE = 20
+const POINT_SIZE = 8
 const COUNT = { shape: 'text', 'style.font-size': 14 }
 const BOXES = {
-  terminal: { 'style.border-radius': 99, 'style.fill': '#21222c' },
-  nonterminal: {},
-  special: { 'style.stroke-dash': 4 },
+  terminal: () => ({ 'style.border-radius': 99, 'style.fill': colors().frame }),
+  nonterminal: () => ({}),
+  special: () => ({ 'style.stroke-dash': 4 }),
 }
 
 /** Spaces at the start or the end are a part of a terminal, so quotes show them. */
@@ -42,8 +41,9 @@ class RuleTrack {
     return id
   }
 
-  addPoint(attributes = POINT) {
-    const id = this.add('', attributes)
+  addPoint(size = POINT_SIZE) {
+    const { line } = colors()
+    const id = this.add('', { shape: 'circle', 'style.fill': line, 'style.stroke': line, width: size, height: size })
     this.points.add(id)
     return id
   }
@@ -75,7 +75,7 @@ class RuleTrack {
   }
 
   drawBox(type, text, source) {
-    const box = this.add(boxText(text), BOXES[type])
+    const box = this.add(boxText(text), BOXES[type]())
     this.connect(source, box)
     return box
   }
@@ -120,8 +120,8 @@ class RuleTrack {
   }
 
   drawRule(definition) {
-    const last = this.draw(definition, this.addPoint(END))
-    this.end = this.addPoint(END)
+    const last = this.draw(definition, this.addPoint(END_SIZE))
+    this.end = this.addPoint(END_SIZE)
     this.connect(last, this.end)
   }
 }

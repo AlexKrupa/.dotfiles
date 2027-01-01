@@ -1,27 +1,15 @@
-/* Dark mode has the Dracula Classic colors: https://draculatheme.com/spec
-   Light mode has similar hues, because the official light colors are hard to tell apart in thin lines.
+/* build.sh puts the dark and the light theme of `theme` in front of this file, as `--theme-<color>`.
    likec4.config.json has only one set of colors for both modes, and none for the page or a change. */
-[data-mantine-color-scheme='dark'] {
-  --page-background: #282a36;
-  --page-panel: #343746;
-  --page-box: #44475a;
-  --page-text: #f8f8f2;
-  --page-dimmed: #bfc4d9;
-  --page-line: #bd93f9;
-  --page-added: #50fa7b;
-  --page-removed: #ff5555;
-  --page-modified: #f1fa8c;
-}
-[data-mantine-color-scheme='light'] {
-  --page-background: #ffffff;
-  --page-panel: #f3f3f8;
-  --page-box: #e6e6ef;
-  --page-text: #1f1f1f;
-  --page-dimmed: #5a5a6e;
-  --page-line: #7c4dff;
-  --page-added: #0a9f1c;
-  --page-removed: #e0202b;
-  --page-modified: #e08a00;
+[data-mantine-color-scheme] {
+  --page-background: var(--theme-background);
+  --page-panel: color-mix(in srgb, var(--theme-background), var(--theme-surface));
+  --page-box: var(--theme-surface);
+  --page-text: var(--theme-foreground);
+  --page-dimmed: color-mix(in srgb, var(--theme-foreground) 85%, var(--theme-background));
+  --page-line: var(--theme-purple);
+  --page-added: var(--theme-green);
+  --page-removed: var(--theme-red);
+  --page-modified: var(--theme-yellow);
 }
 [data-mantine-color-scheme],
 .likec4-root {

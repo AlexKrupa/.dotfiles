@@ -4,14 +4,16 @@
 
 import { afterAll, describe, expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DRACULA, writeTheme } from './fixtures/themes.mjs'
 
-const TOOL = join(homedir(), '.local/bin/diagram-renderer')
+const TOOL = join(import.meta.dir, '../../bin/diagram-renderer')
 const SAMPLES = join(import.meta.dir, 'samples')
 const root = mkdtempSync(join(tmpdir(), 'diagram-renderer-grids-'))
-const GREEN = '#50fa7b'
-const RED = '#ff5555'
+const { green: GREEN, red: RED } = DRACULA.palette
+
+writeTheme(join(root, 'state'), DRACULA)
 
 afterAll(() => rmSync(root, { recursive: true }))
 

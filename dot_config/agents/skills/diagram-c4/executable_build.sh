@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Usage: build.sh <model.c4> <page.html>
 # Validates a LikeC4 model and builds it into one HTML file. The page opens the view `index` with the
-# diff `change` selected. It has the colors of theme.css, in the light or dark mode of the system.
-# Prints the `file://` link of the page. Needs `likec4` on PATH.
+# diff `change` selected. It has the colors of the chosen dark and light theme of `theme`, and follows
+# the mode of the system. Prints the `file://` link of the page. Needs `likec4` and `jq` on PATH.
 # The work files stay in the temporary folder of the system.
-# Exit codes: 0 ok. 1 wrong arguments, an invalid model, or a failed build, with the errors on
-# stderr. 4 `likec4` is not installed. Errors also go to the log of diagram-renderer.
+# Exit codes: 0 ok. 1 wrong arguments, an invalid model, a missing or invalid theme file, or a failed
+# build, with the errors on stderr. 4 `likec4` is not installed. Errors also go to the log of
+# diagram-renderer.
 set -euo pipefail
 
 if [ $# -ne 2 ] || [ ! -f "$1" ]; then
@@ -15,7 +16,8 @@ fi
 model=$1
 page=$2
 
-log="${XDG_STATE_HOME:-$HOME/.local/state}/diagram-renderer/log"
+state="${XDG_STATE_HOME:-$HOME/.local/state}"
+log="$state/diagram-renderer/log"
 fail() {
   echo "build.sh: $model: $1" >&2
   mkdir -p "$(dirname "$log")"
@@ -24,6 +26,17 @@ fail() {
 }
 
 command -v likec4 >/dev/null || fail "likec4 is not installed" 4
+
+theme_file="$state/theme/active.json"
+if ! palettes="$(jq -er '
+  ("background surface foreground comment cyan green orange pink purple red yellow" | split(" ")) as $names
+  | ("dark", "light") as $mode
+  | .[$mode] as $palette
+  | [$names[] | "--theme-\(.): \($palette[.] | select(test("^#[0-9a-fA-F]{6}$")) // error("no valid \($mode) color"));"]
+  | "[data-mantine-color-scheme=\u0027\($mode)\u0027] { \(join(" ")) }"
+' "$theme_file" 2>&1)"; then
+  fail "cannot read the theme file $theme_file: $palettes"
+fi
 
 work="$(mktemp -d)"
 mkdir "$work/model"
@@ -41,7 +54,7 @@ run build --output-single-file --build-webcomponent false -o "$work/site" "$work
 
 # LikeC4 has no option for the first view, and `open` drops the hash of a file URL.
 start='<script>location.hash ||= "#/view/index/?diff=change"</script>'
-style="<style>$(cat "$(dirname "$0")/theme.css")</style>"
+style="<style>$palettes$(cat "$(dirname "$0")/theme.css")</style>"
 mkdir -p "$(dirname "$page")"
 START="$start$style" perl -pe '$done ||= s/<head>/<head>$ENV{START}/' "$work/site/index.html" >"$page"
 if ! grep -qF "$start" "$page"; then

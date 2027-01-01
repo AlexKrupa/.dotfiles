@@ -3,6 +3,7 @@
 local M = {}
 
 local RENDERER = vim.env.HOME .. '/.local/bin/diagram-renderer'
+local THEME_FILE = (vim.env.XDG_STATE_HOME or vim.env.HOME .. '/.local/state') .. '/theme/active.json'
 
 local pending, shown
 
@@ -30,6 +31,12 @@ local function report(reason)
   end
 end
 
+-- A missing file has an id too, because the renderer reports it.
+local function theme_id()
+  local ok, content = pcall(vim.fn.readblob, THEME_FILE)
+  return vim.fn.sha256(ok and content or ''):sub(1, 8)
+end
+
 local function renderer_time()
   local files = vim.fn.glob(vim.env.HOME .. '/.local/share/diagram-renderer/*', false, true)
   local newest = vim.fn.getftime(RENDERER)
@@ -49,16 +56,16 @@ local function delete_old_pictures()
   end
 end
 
--- snacks makes one picture for each file name, so the name has the available size. The height is the
--- one of the editor, because snacks limits pictures to it.
-local function add_available_size(image, context)
+-- snacks makes one picture for each file name, so the name has the theme and the available size. The
+-- height is the one of the editor, because snacks limits pictures to it.
+local function set_picture_name(image, context)
   local columns = vim.o.columns
   for _, window in ipairs(vim.fn.win_findbuf(context.buf)) do
     local info = vim.fn.getwininfo(window)[1]
     columns = math.min(columns, info.width - info.textoff)
   end
   local id = vim.fn.sha256(image.content):sub(1, 8)
-  image.content_id = ('%s-%dx%d'):format(id, math.max(columns, 1), vim.o.lines)
+  image.content_id = ('%s-%s-%dx%d'):format(id, theme_id(), math.max(columns, 1), vim.o.lines)
 end
 
 local function update_pictures()
@@ -86,7 +93,7 @@ function M.setup_snacks()
     return new(opts)
   end
 
-  require('snacks.image.doc').transforms.mermaid = add_available_size
+  require('snacks.image.doc').transforms.mermaid = set_picture_name
 
   local convert_module = require 'snacks.image.convert'
   local convert = convert_module.convert
@@ -106,7 +113,7 @@ function M.setup_snacks()
   end
   local group = vim.api.nvim_create_augroup('diagrams', {})
   vim.api.nvim_create_autocmd('InsertLeave', { group = group, callback = show_pending })
-  vim.api.nvim_create_autocmd({ 'VimResized', 'WinResized' }, { group = group, callback = update_pictures })
+  vim.api.nvim_create_autocmd({ 'VimResized', 'WinResized', 'ColorScheme' }, { group = group, callback = update_pictures })
 end
 
 local EXPAND_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none">'
@@ -121,18 +128,19 @@ local function html_block(source, svg, line)
     .. ('<div class="mermaid-svg-wrap">%s</div></div>'):format((svg:gsub('%s*\n%s*', ' ')))
 end
 
--- The pictures of the diagrams in the page, by source. `false`: nothing can draw the diagram.
+-- The pictures of the diagrams in the page, by source: `{ svg, theme }`. Without `svg`, nothing can
+-- draw the diagram.
 local pictures = {}
 local page
 local is_drawing = false
 
-local function draw(source, on_done)
+local function draw(source, theme, on_done)
   local function finish(result)
     if result.code == 0 then
-      pictures[source] = vim.fn.readblob(vim.trim(result.stdout))
+      pictures[source] = { svg = vim.fn.readblob(vim.trim(result.stdout)), theme = theme }
       forget()
     else
-      pictures[source] = false
+      pictures[source] = { theme = theme }
       report(result.stderr)
     end
     on_done()
@@ -144,9 +152,10 @@ local function draw(source, on_done)
   end
 end
 
--- Also returns the source of the first diagram that is not drawn yet. The line count stays the
--- same, because the page scrolls by line numbers. The blank lines also end the HTML block.
-local function with_pictures(text)
+-- Also returns the source of the first diagram that is not drawn yet in this theme. Until then, the
+-- page keeps the picture in the colors of the last theme. The line count stays the same, because the
+-- page scrolls by line numbers. The blank lines also end the HTML block.
+local function with_pictures(text, theme)
   local lines = vim.split(text, '\n')
   local known, missing = {}, nil
   local fence, language, first
@@ -157,14 +166,15 @@ local function with_pictures(text)
     elseif marker and info == '' and vim.startswith(marker, fence) then
       if language == 'mermaid' and index > first + 1 then
         local source = table.concat(lines, '\n', first + 1, index - 1)
-        local svg = pictures[source]
-        known[source] = svg
-        if svg then
-          lines[first] = html_block(source, svg, first - 1)
+        local picture = pictures[source]
+        known[source] = picture
+        if picture and picture.svg then
+          lines[first] = html_block(source, picture.svg, first - 1)
           for blank = first + 1, index do
             lines[blank] = ''
           end
-        elseif svg == nil then
+        end
+        if not picture or picture.theme ~= theme then
           missing = missing or source
         end
       end
@@ -177,14 +187,15 @@ end
 
 -- Drawing takes up to a few seconds, so it runs in the background, one diagram at a time.
 local function update_page()
-  local text, missing = with_pictures(page.text)
+  local theme = theme_id()
+  local text, missing = with_pictures(page.text, theme)
   -- While the user types in a diagram, the page keeps the last picture until the next one is ready.
   if not missing or not is_typing() then
     page.write(page.path, text)
   end
   if missing and not is_drawing then
     is_drawing = true
-    draw(missing, function()
+    draw(missing, theme, function()
       is_drawing = false
       update_page()
     end)
@@ -203,6 +214,14 @@ function M.setup_mdkite()
     page = { path = path, text = text, write = write_text }
     update_page()
   end
+  vim.api.nvim_create_autocmd('ColorScheme', {
+    group = vim.api.nvim_create_augroup('diagrams_preview', {}),
+    callback = function()
+      if page then
+        update_page()
+      end
+    end,
+  })
 end
 
 return M

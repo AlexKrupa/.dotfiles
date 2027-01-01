@@ -7,7 +7,8 @@ description: Use when the user asks for a C4 diagram, a LikeC4 page, or an inter
 
 Builds one local HTML page with LikeC4. The page has two levels: the build units, then the types
 inside each changed unit. The user can switch between before, changes, and after, and can open the
-details of each box. The page follows the light or dark mode of the system.
+details of each box. The page follows the light or dark mode of the system, with the colors that the
+chosen themes of `theme` have when it is built.
 
 The page is only for the user. Do not put it, or its link, in a PR, a ticket, or a repo file.
 

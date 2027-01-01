@@ -3,6 +3,7 @@
 import { PLAIN_TEXT, gridToD2, keepSize, textOf, titleOf } from './d2-grid.mjs'
 import { shapeStyle } from './d2-graph.mjs'
 import { UnsupportedSyntax, styleProperties } from './mermaid-source.mjs'
+import { colors } from './theme.mjs'
 
 // ---- Block ----
 
@@ -78,7 +79,6 @@ export const blocksToD2 = diagram => {
 
 // ---- Architecture ----
 
-const ICON_COLOR = '#8be9fd'
 const ICON_PATHS = {
   cloud: '<path d="M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 9.5a4.3 4.3 0 0 1 0 8.5z"/>',
   database: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3 3 7 3s7-1.3 7-3"/>',
@@ -90,7 +90,7 @@ const SHAPES_OF_ICONS = { cloud: 'cloud', database: 'cylinder' }
 
 /** The picture is in the source itself, so nothing loads. */
 const iconAddress = name => {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${ICON_COLOR}" stroke-width="1.5" stroke-linecap="round">${ICON_PATHS[name]}</svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${colors().series2}" stroke-width="1.5" stroke-linecap="round">${ICON_PATHS[name]}</svg>`
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
 }
 

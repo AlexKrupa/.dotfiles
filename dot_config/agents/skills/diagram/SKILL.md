@@ -45,7 +45,7 @@ The label is the kind of relationship, using the terms from the source. Examples
 | Affected       | no mark          | solid (`-->`)   | orange `#e16f24` with dashes, `classDef affected`    |
 | Not changed    | no mark          | solid (`-->`)   | default                                              |
 
-- Use exactly these colors. The local renderer replaces them with the colors of its dark theme.
+- Use exactly these colors. The local renderer replaces them with the colors of the active theme.
 - Added and removed always have the text mark and the color, because some readers cannot tell red
   from green. A frame gets only the text mark.
 - Start: put one `★` on the box where the reader should start, after the mark: `"★ PayUseCase"`,

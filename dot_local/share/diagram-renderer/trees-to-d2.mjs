@@ -3,6 +3,7 @@
 import { Graph, TRANSPARENT, toD2 } from './d2-graph.mjs'
 import { restoreEntities } from './mermaid-parser.mjs'
 import { UnsupportedSyntax, checkMarkdown, labelText, literalText, markColor } from './mermaid-source.mjs'
+import { colors } from './theme.mjs'
 
 const ROUNDED = { 'style.border-radius': 8 }
 
@@ -83,8 +84,7 @@ const ishikawaGraph = ({ db }) => {
 
 const CELL = { ...TRANSPARENT, height: 20, 'style.font-size': 16, 'style.bold': false, 'label.near': 'center-left' }
 const NAME = { ...CELL, 'style.font': 'mono' }
-const DESCRIPTION = { ...CELL, 'style.italic': true, 'style.font-color': '#a4aed0' }
-const HIGHLIGHT = '#f1fa8c'
+const DESCRIPTION = { ...CELL, 'style.italic': true }
 
 const treeRows = (nodes, indent, isTop) =>
   nodes.flatMap((node, index) => {
@@ -103,7 +103,7 @@ const treeViewGraph = ({ db }) => {
     const name = literalText(restoreEntities(node.name))
     const hasIcon = node.icon && node.icon !== 'none'
     const isHighlighted = node.cssClass?.split(/\s+/).includes('highlight')
-    const color = markColor(name) ?? (isHighlighted ? HIGHLIGHT : null)
+    const color = markColor(name) ?? (isHighlighted ? colors().changed : null)
     graph.addNode(`name ${index}`, {
       label: `${guide}${name}${node.nodeType === 'directory' ? '/' : ''}${hasIcon ? ` (${node.icon})` : ''}`,
       attributes: { ...NAME, ...(color ? { 'style.font-color': color } : {}) },
@@ -111,7 +111,7 @@ const treeViewGraph = ({ db }) => {
     if (hasDescriptions) {
       graph.addNode(`description ${index}`, {
         label: literalText(restoreEntities(node.description ?? '')),
-        attributes: DESCRIPTION,
+        attributes: { ...DESCRIPTION, 'style.font-color': colors().mutedText },
       })
     }
   }

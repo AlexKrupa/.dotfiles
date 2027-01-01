@@ -2,11 +2,11 @@
 svg[aria-roledescription="wardley"] {
   font-family: "Source Sans 3", sans-serif;
 
-  text[fill="#000"] { fill: #cdd6f4; }
-  line[stroke="#000"] { stroke: #6272a4; }
-  circle[stroke="#000"] { stroke: #cba6f7; }
-  [fill="white"] { fill: #45475a; }
-  [fill="#eee"] { fill: #45475a; }
-  [fill="#ccc"] { fill: #6272a4; }
-  [fill="#666"] { fill: #21222c; }
+  text[fill="#000"] { fill: $text; }
+  line[stroke="#000"] { stroke: $mutedLine; }
+  circle[stroke="#000"] { stroke: $line; }
+  [fill="white"] { fill: $strongBox; }
+  [fill="#eee"] { fill: $strongBox; }
+  [fill="#ccc"] { fill: $mutedLine; }
+  [fill="#666"] { fill: $frame; }
 }

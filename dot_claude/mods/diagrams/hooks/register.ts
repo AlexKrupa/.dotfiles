@@ -44,9 +44,15 @@ const draw = async ($: EngineInterface, source: string, pane: string[]): Promise
   }
 }
 
+// The renderer reports a missing theme file.
+const readTheme = async ($: EngineInterface): Promise<string> => {
+  const state = (await $.env.get('XDG_STATE_HOME')) || `${await $.env.get('HOME')}/.local/state`
+  return $.fs.read(`${state}/theme/active.json`).catch(() => '')
+}
+
 // A redraw asks for the same picture again.
-const sharedPicture = ($: EngineInterface, source: string, pane: string[]): Promise<Picture> => {
-  const key = [...pane, source].join(' ')
+const sharedPicture = async ($: EngineInterface, source: string, pane: string[]): Promise<Picture> => {
+  const key = [await readTheme($), ...pane, source].join(' ')
   const known = pictures.get(key)
   if (known && Date.now() < known.retryAtMs) return known.picture
   const entry = { picture: draw($, source, pane), retryAtMs: Infinity }

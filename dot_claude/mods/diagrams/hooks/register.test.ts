@@ -10,9 +10,15 @@ const whole = { isStdoutTruncated: false, isStderrTruncated: false }
 const drawn: ProcessRunResult = { ...whole, exitCode: 0, stdout: '/cache/a.png\n', stderr: '' }
 const failed: ProcessRunResult = { ...whole, exitCode: 1, stdout: '', stderr: 'diagram-renderer: Mermaid failed: Parse error on line 2 `x`\n' }
 
+const MISSING_THEME = 'diagram-renderer: cannot read the theme file'
+
 function fakeSession(on: On, result: ProcessRunResult | (() => ProcessRunResult), showsPictures = true) {
-  const session = { sources: [] as (string | undefined)[], panes: [] as string[], texts: [] as string[] }
-  on('env.get', () => ({ value: '/home/me' }))
+  const session = { sources: [] as (string | undefined)[], panes: [] as string[], texts: [] as string[], theme: 'dracula' as string | null }
+  on('env.get', (_, e) => ({ value: e.name === 'HOME' ? '/home/me' : undefined }))
+  on('fs.read', (_, e) => {
+    if (e.path !== '/home/me/.local/state/theme/active.json' || session.theme === null) throw new Error(`no file ${e.path}`)
+    return { value: session.theme }
+  })
   on('fs.stat', () => ({ value: { kind: 'file', size: 900_000, mtimeMs: 0, isLink: false } }))
   on('process.run', (_, e) => {
     session.sources.push(e.init?.stdin)
@@ -91,6 +97,29 @@ test('draws a diagram once for many redraws', async ($, on) => {
 
   expect(session.sources.length).toBe(1)
   expect(session.texts.length).toBe(2)
+})
+
+test('asks for a new picture after a switch of the theme', async ($, on) => {
+  const session = fakeSession(on, drawn)
+
+  await $.ui.mount(reply(fence(FLOW)))
+  session.theme = 'alucard'
+  await $.ui.mount({ ...reply(fence(FLOW)), requestId: 'r2' })
+
+  expect(session.sources).toEqual([FLOW, FLOW])
+})
+
+test('shows the reason of the renderer when there is no theme file, and draws after a fix', async ($, on) => {
+  const session = fakeSession(on, () =>
+    session.theme === null ? { ...failed, stderr: `${MISSING_THEME}\n` } : drawn)
+  session.theme = null
+
+  await $.ui.mount(reply(fence(FLOW)))
+  session.theme = 'dracula'
+  await $.ui.mount({ ...reply(fence(FLOW)), requestId: 'r2' })
+
+  expect(session.texts[0]).toContain('`cannot read the theme file`')
+  expect(session.texts[1]).toContain('![Diagram](/cache/a.png)')
 })
 
 test('draws again for another pane width', async ($, on) => {
