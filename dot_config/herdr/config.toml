@@ -6,7 +6,7 @@ shell_mode = "login"
 new_cwd = "follow"
 
 [theme]
-name = "dracula"
+name = "catppuccin"
 
 [update]
 manifest_check = true

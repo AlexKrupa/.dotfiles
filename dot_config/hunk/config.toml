@@ -1,4 +1,4 @@
-theme = "dracula"
+theme = "catppuccin-mocha"
 transparent_background = true
 mode = "auto"
 color_moved = true
@@ -12,7 +12,7 @@ prompt_save_view_preferences = false
 
 # hunk.sh shows a full file as added lines. This theme shows them with no green and no `+`.
 [themes.full-file]
-base = "dracula"
-addedBg = "#282a36"
-addedContentBg = "#282a36"
-addedSignColor = "#282a36"
+base = "catppuccin-mocha"
+addedBg = "#1e1e2e"
+addedContentBg = "#1e1e2e"
+addedSignColor = "#1e1e2e"
