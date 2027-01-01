@@ -20,7 +20,6 @@ SCRIPT = HOME / ".local/bin/theme"
 CONFIGS = [
     ".config/theme/config.toml",
     ".config/bat/config",
-    ".config/git/config-base",
     ".config/ghostty/config",
     ".config/herdr/config.toml",
     ".config/herdr/plugins/config/persiyanov.reviewr/config.toml",
@@ -182,6 +181,7 @@ class ThemeTest(unittest.TestCase):
                 ".config/ghostty/config": "\ntheme = light:Alucard,dark:Alucard\n",
                 ".config/herdr/config.toml": 'dark_name = "catppuccin-latte"\nlight_name = "catppuccin-latte"\n',
                 ".config/herdr/plugins/config/persiyanov.reviewr/config.toml": 'theme = "dracula"',
+                ".config/hunk/config.toml": '[themes.full-file-dark]\nbase = "rose-pine-dawn"\naddedBg = "#fffbeb"',
                 ".config/nvim/init.lua": "{ dark = 'alucard', light = 'alucard' }",
                 ".config/tuicr/config.toml": 'theme_dark = "alucard"\ntheme_light = "alucard"',
                 ".config/yazi/theme.toml": 'dark = "alucard"\nlight = "alucard"',
@@ -262,6 +262,25 @@ class ThemeTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("`appearance`", result.stderr)
         self.assertEqual(self.files(), before)
+
+    def test_rejects_a_theme_without_all_tables_and_colors(self):
+        text = self.read(".config/theme/themes/dracula.toml")
+        path = self.home / ".config/theme/themes/new.toml"
+        for removed, expected in (
+            ('background = "#282a36"\n', "background"),
+            ("[programs]\n", "`[programs]`"),
+        ):
+            with self.subTest(expected):
+                self.assertIn(removed, text)
+                path.write_text(text.replace(removed, ""))
+                before = self.files()
+
+                result = self.theme("new")
+
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("theme: ", result.stderr)
+                self.assertIn(expected, result.stderr)
+                self.assertEqual(self.files(), before)
 
     def test_switching_back_restores_every_file(self):
         before = self.files()

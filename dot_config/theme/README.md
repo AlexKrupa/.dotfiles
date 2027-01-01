@@ -33,7 +33,8 @@ programs need `theme sync`, which changes only files that chezmoi does not track
 it at login and when the macOS preferences file changes, so it can take about 10 seconds. If one of
 the files is missing, it creates it. The agent's log is `/tmp/local.theme-sync.log`.
 
-An open tuicr keeps its theme until it restarts. reviewr always has the dark theme.
+An open tuicr and an open full-file pane of hunk keep their theme until they restart. reviewr always
+has the dark theme.
 
 `active.json` has the theme name, the appearance (`dark` or `light`), the active `palette`, and the
 palettes of both chosen themes under `dark` and `light`. `theme` replaces it before it calls nvim.
@@ -45,8 +46,8 @@ palettes of both chosen themes under `dark` and `light`. `theme` replaces it bef
 2. Set `appearance` to `dark` or `light`.
 3. In `[programs]`, set the theme's name in each program. A program without an entry keeps its theme.
    `hunk` is only for the full-file view, because hunk uses the terminal colors.
-4. In `[palette]`, set the colors. Claude Code, the `md-prompt` mod, diagrams, and hunk's full-file
-   theme use them.
+4. In `[palette]`, set all 11 colors. Claude Code, the `md-prompt` mod, diagrams, and hunk's
+   full-file theme use them.
 5. Install the theme where it is not built in:
    - nvim: add the plugin next to `catppuccin` in `~/.config/nvim/init.lua`, or a file in
      `~/.config/nvim/colors/`.

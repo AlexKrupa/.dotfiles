@@ -82,6 +82,20 @@ NAME_SETTINGS = {
     ),
 }
 
+PALETTE_COLORS = (
+    "background",
+    "surface",
+    "foreground",
+    "comment",
+    "cyan",
+    "green",
+    "orange",
+    "pink",
+    "purple",
+    "red",
+    "yellow",
+)
+
 # Programs that read their config only at startup, with their process names.
 RESTART = {"tuicr": "tuicr", "yazi": "yazi"}
 
@@ -114,8 +128,6 @@ class ThemeError(Exception):
 
 @dataclass(frozen=True)
 class Settings:
-    """The content of config.toml, with the loaded themes."""
-
     names: dict[str, str]
     themes: dict[str, dict]
     mode: str
@@ -172,7 +184,7 @@ def set_value(path: Path, pattern: str, value: str) -> list[Path]:
 
 
 def write_active(settings: Settings) -> list[Path]:
-    """Other programs read this file, for example the diagram renderer."""
+    """Other programs read this file."""
     palettes = {side: theme["palette"] for side, theme in settings.themes.items()}
     side = settings.active_side
     active = {"theme": settings.names[side], "appearance": side, "palette": palettes[side]}
@@ -257,6 +269,11 @@ def load_theme(name: str) -> dict:
     theme = tomllib.loads(path.read_text())
     if theme.get("appearance") not in SIDES:
         raise ThemeError(f"{path} needs `appearance`, either dark or light")
+    if "programs" not in theme:
+        raise ThemeError(f"{path} needs a `[programs]` table")
+    palette = theme.get("palette", {})
+    if missing := [color for color in PALETTE_COLORS if color not in palette]:
+        raise ThemeError(f"{path} has no value in `[palette]` for: {', '.join(missing)}")
     return theme
 
 
@@ -337,7 +354,6 @@ def write_state(steps: Steps, settings: Settings) -> list[Path]:
 
 
 def write_configs(steps: Steps, settings: Settings) -> dict[str, list[Path]]:
-    """Returns the changed files of each program."""
     changed: dict[str, list[Path]] = {program: [] for program in [*NAME_SETTINGS, "hunk"]}
     for side in SIDES:
         theme = settings.themes[settings.shown_on(side)]
