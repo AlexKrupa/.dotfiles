@@ -28,6 +28,10 @@ hard to undo or outward-facing.
   the task that first uses them.
 - Each task is one or more atomic commits. If the project saves changes in some other way, do that
   instead.
+- If your work includes a `## Target`, repeat until its check passes or the limit is reached: try one
+  idea, run the check, and note the idea and the result in the task, or in the spec if there is no
+  plan. If the check is not a command, start a new subagent to judge it. Revert what did not help.
+  Do not change the check.
 - After a task, set its `**Status:**` line to `done`.
 - If you deviate from the plan or the spec, continue, but add a line to a `## Deviations` section at
   the end of that file that says what is different and why. Small choices that the file leaves open

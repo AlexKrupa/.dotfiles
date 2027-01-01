@@ -53,6 +53,8 @@ them.
 - Do not write steps, code, commands, or lists of test cases. Refer to the spec instead of copying
   it.
 - If several tasks need the same new code, it is its own task, and the others are blocked by it.
+- A `## Target` in the spec is its own task. It is done when the check passes. If the check needs a
+  new script, that is an earlier task.
 - List only real dependencies in `Blocked by`. Tasks that do not block each other can run in
   parallel.
 - A mechanical change across the whole code base has three parts: add the new form, move the callers

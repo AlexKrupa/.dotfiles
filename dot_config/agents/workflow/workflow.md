@@ -122,6 +122,8 @@ reads their reports. The adapter-specific parts are in the adapter's `execution.
      cannot run a step, treat it as a step that only I can do. Do not wait for those steps: list them
      in the final reply.
 4. Review: when all tasks are done and the working tree is clean, start one subagent.
+   - If the spec has a `## Target`, run its check yourself first. If it fails, go back to step 3. At
+     the limit, ask me.
    - The subagent finds the skill that `kamaji config get phases.review` prints in the agent's
      skills folder, reads its `SKILL.md`, and follows it in auto mode. It has to read the file
      because the skill tool refuses skills with `disable-model-invocation`. The review skill starts

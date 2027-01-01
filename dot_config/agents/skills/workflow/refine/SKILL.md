@@ -55,6 +55,11 @@ interview.
 
 <the problem, and the result that solves it>
 
+## Target
+
+<only if the way to the result is unknown: the check, and the maximum number of attempts. The check
+is a command, or if no command can show the result, criteria that a new subagent judges>
+
 ## Behavior
 
 <scenarios: a situation, then the expected result, with the edge cases>
