@@ -1,4 +1,4 @@
 --theme="auto:system"
 --theme-dark="Dracula"
---theme-light="Alucard"
+--theme-light="Dracula"
 --style="numbers,changes,header"
