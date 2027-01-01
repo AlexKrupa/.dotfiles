@@ -12,6 +12,24 @@ light_name = "tokyo-night-day"
 
 # `theme` writes the colors of a theme that herdr does not have to these two tables.
 [theme.custom.dark]
+accent = "#8aadf4"
+panel_bg = "#1e2030"
+active_row_bg = "#24273a"
+selection_bg = "#363a4f"
+surface0 = "#363a4f"
+surface1 = "#494d64"
+surface_dim = "#24273a"
+overlay0 = "#6e738d"
+overlay1 = "#8087a2"
+text = "#cad3f5"
+subtext0 = "#a5adcb"
+mauve = "#c6a0f6"
+green = "#a6da95"
+yellow = "#eed49f"
+red = "#ed8796"
+blue = "#8aadf4"
+teal = "#8bd5ca"
+peach = "#f5a97f"
 
 [theme.custom.light]
 

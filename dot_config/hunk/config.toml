@@ -14,10 +14,10 @@ prompt_save_view_preferences = false
 # hunk.sh shows a full file as added lines. These themes show them with no green and no `+`. `theme`
 # changes their values.
 [themes.full-file-dark]
-base = "catppuccin-mocha"
-addedBg = "#1e1e2e"
-addedContentBg = "#1e1e2e"
-addedSignColor = "#1e1e2e"
+base = "catppuccin-macchiato"
+addedBg = "#24273a"
+addedContentBg = "#24273a"
+addedSignColor = "#24273a"
 
 [themes.full-file-light]
 base = "catppuccin-latte"
