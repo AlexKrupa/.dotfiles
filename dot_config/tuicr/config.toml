@@ -1,5 +1,5 @@
 theme_dark = "dracula"
-theme_light = "dracula"
+theme_light = "alucard"
 leader = "'"
 
 diff_view = "side-by-side"
