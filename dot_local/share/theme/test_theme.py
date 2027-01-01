@@ -1,7 +1,7 @@
 """Tests for ~/.local/bin/theme.
 
-They run it on a temporary home folder with the real configs and with fake `chezmoi`, `herdr`,
-`nvim`, `osascript`, and `pgrep`.
+They run it on a temporary home folder with the real configs and with fake `chezmoi`, `fzf`,
+`herdr`, `nvim`, `osascript`, and `pgrep`.
 
 Run: python3 ~/.local/share/theme/test_theme.py
 """
@@ -34,6 +34,7 @@ FAKE = """#!/bin/sh
 echo "$(basename "$0") $*" >>"$HOME/calls"
 case "$(basename "$0")" in
   chezmoi) [ "$1" = execute-template ] && echo "${EDITABLE:-true}" ;;
+  fzf) cat >/dev/null; echo "$PICK" ;;
   pgrep) case " $RUNNING " in *" $2 "*) ;; *) exit 1 ;; esac ;;
 esac
 exit 0
@@ -50,14 +51,14 @@ class ThemeTest(unittest.TestCase):
             shutil.copy(HOME / config, self.home / config)
         shutil.copytree(HOME / ".config/theme/themes", self.home / ".config/theme/themes")
         (self.home / "bin").mkdir()
-        for name in ("chezmoi", "herdr", "nvim", "osascript", "pgrep"):
+        for name in ("chezmoi", "fzf", "herdr", "nvim", "osascript", "pgrep"):
             fake = self.home / "bin" / name
             fake.write_text(FAKE)
             fake.chmod(0o755)
         self.theme("dracula")
         (self.home / "calls").unlink()
 
-    def theme(self, *arguments, running="", editable="true"):
+    def theme(self, *arguments, running="", editable="true", pick=""):
         environment = os.environ | {
             "HOME": str(self.home),
             "PATH": f"{self.home / 'bin'}:{os.environ['PATH']}",
@@ -65,6 +66,7 @@ class ThemeTest(unittest.TestCase):
             "USER": "me",
             "RUNNING": running,
             "EDITABLE": editable,
+            "PICK": pick,
             "UV_CACHE_DIR": str(HOME / ".cache/uv"),
             "UV_PYTHON_INSTALL_DIR": str(HOME / ".local/share/uv/python"),
         }
@@ -149,6 +151,31 @@ class ThemeTest(unittest.TestCase):
         self.assertNotIn("osascript", self.calls())
         self.assertNotIn("reload-config", self.calls())
 
+    def test_switches_to_the_theme_picked_from_the_list(self):
+        result = self.theme(pick="catppuccin-mocha")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('theme = "catppuccin-mocha"', self.read(".config/theme/config.toml"))
+
+    def test_changes_nothing_if_the_list_is_closed(self):
+        before = self.files()
+
+        result = self.theme()
+
+        self.assertEqual((result.returncode, result.stdout), (0, ""))
+        self.assertEqual(self.files(), before)
+        self.assertNotIn("re-add", self.calls())
+
+    def test_shows_how_to_save_after_a_failed_re_add(self):
+        fake = self.home / "bin/chezmoi"
+        fake.write_text(FAKE.replace("exit 0", '[ "$1" != re-add ]'))
+
+        result = self.theme("catppuccin-mocha")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("To save the theme, run: chezmoi re-add ", result.stderr)
+        self.assertIn(".config/theme/config.toml", result.stderr)
+
     def test_reloads_open_nvim_and_skips_stale_sockets(self):
         folder = self.home / "tmp/nvim.me/a"
         folder.mkdir(parents=True)
@@ -164,6 +191,23 @@ class ThemeTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("nvim.1.0 --remote-expr execute('colorscheme catppuccin-mocha')", self.calls())
         self.assertNotIn("nvim.2.0", self.calls())
+
+    def test_reloads_the_other_nvim_if_one_fails(self):
+        fake = self.home / "bin/nvim"
+        fake.write_text(FAKE.replace("exit 0", "exit 1"))
+        folder = self.home / "tmp/nvim.me/a"
+        folder.mkdir(parents=True)
+        for name in ("nvim.1.0", "nvim.2.0"):
+            server = socket.socket(socket.AF_UNIX)
+            self.addCleanup(server.close)
+            server.bind(str(folder / name))
+            server.listen()
+
+        result = self.theme("catppuccin-mocha")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("nvim.1.0", self.calls())
+        self.assertIn("nvim.2.0", self.calls())
 
     def test_lists_open_programs_that_need_a_restart(self):
         result = self.theme("catppuccin-mocha", running="yazi hunk")

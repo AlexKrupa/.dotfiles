@@ -22,6 +22,7 @@ computer.
 4. Install the theme where it is not built in:
    - nvim: add the plugin next to `catppuccin` in `~/.config/nvim/init.lua`.
    - yazi: run `ya pkg add yazi-rs/flavors:<name>`.
+   - bat and delta: put a `.tmTheme` file in `~/.config/bat/themes/`, then run `bat cache --build`.
    - Other programs: put a theme file in the program's own theme folder, for example
      `~/.config/tuicr/themes/`.
 

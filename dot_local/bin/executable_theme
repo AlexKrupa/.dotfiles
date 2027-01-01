@@ -75,9 +75,9 @@ class ThemeError(Exception):
     pass
 
 
-def run(*command: str) -> str:
+def run(*command: str, timeout_seconds: int = 60) -> str:
     try:
-        result = subprocess.run(command, capture_output=True, text=True, timeout=60)
+        result = subprocess.run(command, capture_output=True, text=True, timeout=timeout_seconds)
     except (OSError, subprocess.TimeoutExpired) as error:
         raise ThemeError(f"{command[0]}: {error}") from error
     if result.returncode != 0:
@@ -143,8 +143,16 @@ def reload_herdr() -> None:
 
 def reload_nvim(colorscheme: str) -> None:
     sockets = Path(os.environ.get("TMPDIR", "/tmp")).glob(f"nvim.{os.environ['USER']}/*/nvim.*.0")
+    expression = f"execute('colorscheme {colorscheme}')"
+    errors: list[str] = []
     for path in filter(is_listening, sockets):
-        run("nvim", "--server", str(path), "--remote-expr", f"execute('colorscheme {colorscheme}')")
+        try:
+            # nvim does not answer while it runs a `:!` command.
+            run("nvim", "--server", str(path), "--remote-expr", expression, timeout_seconds=5)
+        except ThemeError as error:
+            errors.append(str(error))
+    if errors:
+        raise ThemeError("; ".join(errors))
 
 
 def is_listening(path: Path) -> bool:
@@ -183,7 +191,12 @@ def pick_theme() -> str | None:
 def save_dotfiles(paths: list[Path]) -> None:
     if run("chezmoi", "execute-template", "{{ .dotfilesEditable }}") == "true":
         # `re-add` ignores files that chezmoi does not manage yet.
-        run("chezmoi", "re-add", *map(str, paths))
+        command = ["chezmoi", "re-add", *map(str, paths)]
+        try:
+            run(*command)
+        except ThemeError as error:
+            # The next run finds no changed files, so it does not save them.
+            raise ThemeError(f"{error}. To save the theme, run: {' '.join(command)}") from error
 
 
 def switch(name: str, save: bool) -> bool:
