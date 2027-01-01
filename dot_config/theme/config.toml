@@ -1,2 +1,2 @@
 # The active theme, a file name from themes/. Change it with `theme <name>`.
-theme = "dracula"
+theme = "catppuccin-mocha"
