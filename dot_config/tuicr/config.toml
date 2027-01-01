@@ -1,5 +1,5 @@
 theme_dark = "catppuccin-frappe"
-theme_light = "tokyo-night-day"
+theme_light = "catppuccin-latte"
 leader = "'"
 
 diff_view = "side-by-side"

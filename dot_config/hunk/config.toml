@@ -21,6 +21,6 @@ addedSignColor = "#303446"
 
 [themes.full-file-light]
 base = "catppuccin-latte"
-addedBg = "#e1e2e7"
-addedContentBg = "#e1e2e7"
-addedSignColor = "#e1e2e7"
+addedBg = "#eff1f5"
+addedContentBg = "#eff1f5"
+addedSignColor = "#eff1f5"
