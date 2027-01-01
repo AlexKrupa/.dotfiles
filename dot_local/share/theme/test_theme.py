@@ -9,6 +9,7 @@ Run: python3 ~/.local/share/theme/test_theme.py
 import json
 import os
 import shutil
+import socket
 import subprocess
 import tempfile
 import unittest
@@ -149,15 +150,20 @@ class ThemeTest(unittest.TestCase):
         self.assertNotIn("reload-config", self.calls())
 
     def test_reloads_open_nvim_and_skips_stale_sockets(self):
-        for folder, pid in (("open", os.getpid()), ("stale", 99999999)):
-            socket = self.home / "tmp/nvim.me" / folder / f"nvim.{pid}.0"
-            socket.parent.mkdir(parents=True)
-            socket.touch()
+        folder = self.home / "tmp/nvim.me/a"
+        folder.mkdir(parents=True)
+        for name in ("nvim.1.0", "nvim.2.0"):
+            server = socket.socket(socket.AF_UNIX)
+            self.addCleanup(server.close)
+            server.bind(str(folder / name))
+            if name == "nvim.1.0":
+                server.listen()
 
-        self.theme("catppuccin-mocha")
+        result = self.theme("catppuccin-mocha")
 
-        self.assertIn(f"nvim.{os.getpid()}.0 --remote-expr execute('colorscheme catppuccin-mocha')", self.calls())
-        self.assertNotIn("99999999", self.calls())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("nvim.1.0 --remote-expr execute('colorscheme catppuccin-mocha')", self.calls())
+        self.assertNotIn("nvim.2.0", self.calls())
 
     def test_lists_open_programs_that_need_a_restart(self):
         result = self.theme("catppuccin-mocha", running="yazi hunk")

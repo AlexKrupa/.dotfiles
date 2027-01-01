@@ -14,6 +14,7 @@ Themes: ~/.config/theme/themes/<name>.toml. See ~/.config/theme/README.md.
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import tomllib
@@ -142,13 +143,18 @@ def reload_herdr() -> None:
 
 def reload_nvim(colorscheme: str) -> None:
     sockets = Path(os.environ.get("TMPDIR", "/tmp")).glob(f"nvim.{os.environ['USER']}/*/nvim.*.0")
-    for socket in sockets:
-        pid = int(socket.name.split(".")[1])
+    for path in filter(is_listening, sockets):
+        run("nvim", "--server", str(path), "--remote-expr", f"execute('colorscheme {colorscheme}')")
+
+
+def is_listening(path: Path) -> bool:
+    """A crashed nvim leaves its socket file."""
+    with socket.socket(socket.AF_UNIX) as client:
         try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
-            continue  # A crashed nvim leaves its socket.
-        run("nvim", "--server", str(socket), "--remote-expr", f"execute('colorscheme {colorscheme}')")
+            client.connect(str(path))
+        except OSError:
+            return False
+    return True
 
 
 def load_theme(name: str) -> dict[str, dict[str, str]]:
