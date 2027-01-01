@@ -2,4 +2,4 @@
 # them. Change all three with `theme`.
 dark = "dracula"
 light = "alucard"
-mode = "dark" # auto, dark, light
+mode = "auto" # auto, dark, light
