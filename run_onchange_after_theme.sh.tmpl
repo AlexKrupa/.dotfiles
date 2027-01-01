@@ -1,6 +1,9 @@
 #!/bin/sh
 # active theme: {{ include "dot_config/theme/config.toml" | sha256sum }}
 # themes: {{ range glob (joinPath .chezmoi.sourceDir "dot_config/theme/themes/*.toml") }}{{ include . | sha256sum }} {{ end }}
+# yazi packages: {{ include "dot_config/yazi/package.toml" | sha256sum }}
+# chezmoi syncs only the list of yazi flavors, not the flavors.
+if command -v ya >/dev/null; then ya pkg install || true; fi
 # A new computer does not have uv yet. Its configs already have the theme.
 command -v uv >/dev/null || exit 0
 # A failed reload must not stop the rest of `chezmoi apply`.
