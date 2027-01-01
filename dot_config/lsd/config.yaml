@@ -6,7 +6,6 @@ blocks:
 
 color:
   when: always
-  # https://github.com/dracula/lsd
   theme: custom
 
 icons:
