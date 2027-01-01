@@ -1,9 +1,9 @@
 #!/bin/sh
-# active theme: {{ include "dot_config/theme/config.toml" | sha256sum }}
+# theme settings: {{ include "dot_config/theme/config.toml" | sha256sum }}
 # themes: {{ range glob (joinPath .chezmoi.sourceDir "dot_config/theme/themes/*.toml") }}{{ include . | sha256sum }} {{ end }}
 # yazi packages: {{ include "dot_config/yazi/package.toml" | sha256sum }}
 # bat themes: {{ range glob (joinPath .chezmoi.sourceDir "dot_config/bat/themes/*.tmTheme") }}{{ include . | sha256sum }} {{ end }}
-# launchd agent: {{ range glob (joinPath .chezmoi.sourceDir "dot_config/theme/launch-agent.plist") }}{{ include . | sha256sum }}{{ end }}
+# launchd agent: {{ include "dot_config/theme/launch-agent.plist" | sha256sum }}
 
 # The agent runs `theme sync` now, at login, and when macOS switches between light and dark. So it
 # also creates the local theme files after uv is installed.
