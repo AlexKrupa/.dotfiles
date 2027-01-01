@@ -7,29 +7,11 @@ new_cwd = "follow"
 
 [theme]
 auto_switch = true
-dark_name = "catppuccin"
+dark_name = "dracula"
 light_name = "catppuccin-latte"
 
 # `theme` writes the colors of a theme that herdr does not have to these two tables.
 [theme.custom.dark]
-accent = "#8caaee"
-panel_bg = "#292c3c"
-active_row_bg = "#303446"
-selection_bg = "#414559"
-surface0 = "#414559"
-surface1 = "#51576d"
-surface_dim = "#303446"
-overlay0 = "#737994"
-overlay1 = "#838ba7"
-text = "#c6d0f5"
-subtext0 = "#a5adce"
-mauve = "#ca9ee6"
-green = "#a6d189"
-yellow = "#e5c890"
-red = "#e78284"
-blue = "#8caaee"
-teal = "#81c8be"
-peach = "#ef9f76"
 
 [theme.custom.light]
 accent = "#644ac9"

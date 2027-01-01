@@ -1,4 +1,4 @@
 --theme="auto:system"
---theme-dark="Catppuccin Frappe"
+--theme-dark="Dracula"
 --theme-light="Alucard"
 --style="numbers,changes,header"
