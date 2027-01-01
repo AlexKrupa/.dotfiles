@@ -2,6 +2,23 @@
 # active theme: {{ include "dot_config/theme/config.toml" | sha256sum }}
 # themes: {{ range glob (joinPath .chezmoi.sourceDir "dot_config/theme/themes/*.toml") }}{{ include . | sha256sum }} {{ end }}
 # yazi packages: {{ include "dot_config/yazi/package.toml" | sha256sum }}
+# bat themes: {{ range glob (joinPath .chezmoi.sourceDir "dot_config/bat/themes/*.tmTheme") }}{{ include . | sha256sum }} {{ end }}
+# launchd agent: {{ range glob (joinPath .chezmoi.sourceDir "dot_config/theme/launch-agent.plist") }}{{ include . | sha256sum }}{{ end }}
+
+# The agent runs `theme sync` now, at login, and when macOS switches between light and dark. So it
+# also creates the local theme files after uv is installed.
+label=local.theme-sync
+agent=$HOME/Library/LaunchAgents/$label.plist
+mkdir -p "$HOME/Library/LaunchAgents"
+sed "s|@HOME@|$HOME|g" "$HOME/.config/theme/launch-agent.plist" >"$agent.new"
+if ! cmp -s "$agent.new" "$agent" || ! launchctl print "gui/$(id -u)/$label" >/dev/null 2>&1; then
+  mv "$agent.new" "$agent"
+  launchctl bootout --wait "gui/$(id -u)/$label" 2>/dev/null || true
+  launchctl bootstrap "gui/$(id -u)" "$agent" || true
+fi
+rm -f "$agent.new"
+
+if command -v bat >/dev/null; then bat cache --build >/dev/null || true; fi
 # chezmoi syncs only the list of yazi flavors, not the flavors.
 if command -v ya >/dev/null; then ya pkg install || true; fi
 # A new computer does not have uv yet. Its configs already have the theme.
