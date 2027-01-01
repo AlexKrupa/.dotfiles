@@ -294,7 +294,7 @@
       "options": {
         "diagramOpen": true,
         "imageSize": "large",
-        "theme": "catppuccin-mocha",
+        "theme": "dracula",
         "promptStyle": "wide",
         "replyStyle": "auto",
         "tableStyle": "minimal",

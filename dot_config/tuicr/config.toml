@@ -1,4 +1,4 @@
-theme = "catppuccin-mocha"
+theme = "dracula"
 leader = "'"
 
 diff_view = "side-by-side"
