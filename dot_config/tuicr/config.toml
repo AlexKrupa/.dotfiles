@@ -1,5 +1,5 @@
 theme_dark = "tokyo-night"
-theme_light = "alucard"
+theme_light = "tokyo-night-day"
 leader = "'"
 
 diff_view = "side-by-side"

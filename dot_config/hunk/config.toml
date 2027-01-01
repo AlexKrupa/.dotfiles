@@ -20,7 +20,7 @@ addedContentBg = "#1a1b26"
 addedSignColor = "#1a1b26"
 
 [themes.full-file-light]
-base = "rose-pine-dawn"
-addedBg = "#fffbeb"
-addedContentBg = "#fffbeb"
-addedSignColor = "#fffbeb"
+base = "catppuccin-latte"
+addedBg = "#e1e2e7"
+addedContentBg = "#e1e2e7"
+addedSignColor = "#e1e2e7"

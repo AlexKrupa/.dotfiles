@@ -295,7 +295,7 @@
         "diagramOpen": true,
         "imageSize": "large",
         "theme": "tokyo-night",
-        "themeLight": "rose-pine-dawn",
+        "themeLight": "catppuccin-latte",
         "promptStyle": "wide",
         "replyStyle": "auto",
         "tableStyle": "minimal",

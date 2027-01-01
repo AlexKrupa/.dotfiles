@@ -1,5 +1,5 @@
 # The dark and the light theme are file names from themes/. In the mode `auto`, macOS chooses between
 # them. Change all three with `theme`.
 dark = "tokyo-night"
-light = "alucard"
+light = "tokyo-night-day"
 mode = "auto" # auto, dark, light
