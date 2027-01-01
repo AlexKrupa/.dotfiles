@@ -294,7 +294,7 @@
       "options": {
         "diagramOpen": true,
         "imageSize": "large",
-        "theme": "tokyo-night",
+        "theme": "catppuccin-mocha",
         "themeLight": "catppuccin-latte",
         "promptStyle": "wide",
         "replyStyle": "auto",

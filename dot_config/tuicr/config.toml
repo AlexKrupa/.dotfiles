@@ -1,4 +1,4 @@
-theme_dark = "tokyo-night"
+theme_dark = "catppuccin-mocha"
 theme_light = "tokyo-night-day"
 leader = "'"
 

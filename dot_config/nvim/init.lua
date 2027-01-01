@@ -216,7 +216,7 @@ require('lazy').setup({
       vim.api.nvim_create_autocmd('ColorScheme', { command = 'highlight Comment gui=none' })
 
       -- `theme` changes this line. lazy.nvim loads the plugin of the color scheme.
-      local colorschemes = { dark = 'tokyonight-night', light = 'tokyonight-day' }
+      local colorschemes = { dark = 'catppuccin-mocha', light = 'tokyonight-day' }
       vim.cmd.colorscheme(colorschemes[vim.o.background])
     end,
   },
