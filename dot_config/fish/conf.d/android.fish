@@ -1,6 +1,8 @@
 set -gx ANDROID_HOME $HOME/Library/Android/sdk
 set -gx ANDROID_SDK $ANDROID_HOME
 set -gx ANDROID_SDK_ROOT $ANDROID_HOME
+# avdmanager follows XDG_CONFIG_HOME, but the emulator does not.
+set -gx ANDROID_AVD_HOME $HOME/.android/avd
 
 set -g ANDROID_MEDIA_PATH ~/Downloads/android-
 set -g ADB_STATIC_PORT 4444
