@@ -19,6 +19,7 @@ local_plugins=(
   "$PWD/plugins/labels"
   "$PWD/plugins/caffeinate"
   "$HOME/src/me/kamaji/integrations/herdr"
+  "$HOME/src/me/android-tui/integrations/herdr"
   "$PWD/plugins/nvim-sidebar"
   "$PWD/plugins/mux"
 )

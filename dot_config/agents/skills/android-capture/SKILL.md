@@ -47,9 +47,10 @@ in the MR. Do not capture anything unless the user asks.
 
 ## Capture
 
-1. Find the device with `android info`. If no device is connected, start an AVD with
-   `android emulator list` and `android emulator start <avd>`. If more than one device is connected,
-   ask the user which one to use and set `ANDROID_SERIAL`.
+1. Find the device with `android info`. If no device is connected, pick an AVD from
+   `android emulator list` and start it the way the user's instructions say, for example with
+   `android-tui-herdr open <avd>` in herdr. If they say nothing, use `android emulator start <avd>`.
+   If more than one device is connected, ask the user which one to use and set `ANDROID_SERIAL`.
 2. Build and install the app with the task from the project docs, or with `android run`. The project
    docs also explain how to log in and get test data.
 3. Run `capture.sh statusbar clean`. This fixes the clock and the battery level, so that they do not

@@ -25,6 +25,12 @@ the group the pane joined or left. `bin/balance.jq` has the functions that walk 
 `bin/tests/test.sh` tests them. The close key does not close the last pane of a workspace, because a
 CLI close skips `ui.confirm_close`. `prefix+shift+d` closes the workspace.
 
+`prefix+a` opens an Android emulator in a pane on the right edge of the tab, or closes all emulator
+panes of the tab. `prefix+shift+a` adds one more. The plugin is in
+`~/src/me/android-tui/integrations/herdr`. On a new machine, run `build.sh` of that repo and the
+`install.sh` of the plugin. The balance scripts find an emulator pane by its label `android-tui`. In a
+row, it keeps its width, and the other panes share the rest.
+
 The watchers of `labels` and `caffeinate` run only for the default herdr session, so a session of
 `herdr --session <name>` gets no labels and does not keep the Mac awake. After a change of their
 files, run `bin/restart-watchers.sh <plugin folder>...`.

@@ -306,5 +306,9 @@ Layout:
 - Run Gradle commands in quiet mode (`-q`), unless output is needed for debugging
 - Android devices, emulators, SDK, screenshots, UI inspection: use the `android` CLI (`android-cli`
   skill), not `adb`, `emulator`, or `sdkmanager`
+- To start or show an emulator in herdr (`HERDR_ENV` is `1`), run `android-tui-herdr open <avd>`, not
+  `android emulator start`. It starts the AVD without a window if needed, and shows it in a pane of
+  this tab. It does not wait for the boot: wait until `adb shell getprop sys.boot_completed` prints
+  `1`. Outside herdr, use `android emulator start --headless <avd>`.
 - After you change Compose UI, render it and check the result with the `android-compose-preview`
   skill

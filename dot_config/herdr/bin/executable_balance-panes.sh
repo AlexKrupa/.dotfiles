@@ -29,16 +29,20 @@ rpc() {
     nc -U -w 3 "$HERDR_SOCKET_PATH"
 }
 
-# The optional second argument is a layout path. It finds the group by its
-# position in the tree, not by a pane. The close key needs this because its pane
-# is already gone.
+# $1 is a filter of balance.jq. It prints the new ratios, from $pane, $dir, $group, and $widths.
+#
+# $group is a layout path. It finds the group by its position in the tree, not
+# by a pane. The close key needs this because its pane is already gone. It also
+# needs $widths, the widths of the emulator panes before the close.
 #
 # Tab and pane come from the keybinding env. The server alternative is
 # `herdr pane layout --current`, which returns the pane that the UI has focused.
 # With a second client attached, that pane can be in the wrong tab.
-equalize() {
-  dir=${1:-}
-  group=${2:-}
+set_ratios() { # set_ratios <filter> [<direction> [<group> [<widths>]]]
+  filter=$1
+  dir=${2:-}
+  group=${3:-}
+  widths=${4:-null}
   command -v jq >/dev/null || return 0
 
   tab=$HERDR_ACTIVE_TAB_ID
@@ -49,13 +53,19 @@ equalize() {
   # Compact JSON has no spaces. A space is a safe separator for the two fields.
   rpc layout.export "{\"tab_id\":\"$tab\"}" |
     jq -r -L "$bin" --arg pane "$pane" --arg dir "$dir" --arg group "$group" \
-      'include "balance";
-       if $group == "" then equalize($pane; $dir)
-       else equalize_at($group | fromjson; $dir) end' |
+      --argjson widths "$widths" "include \"balance\"; $filter" |
     while read -r path ratio; do
       rpc layout.set_split_ratio \
         "{\"tab_id\":\"$tab\",\"path\":$path,\"ratio\":$ratio}" >/dev/null
     done
+}
+
+equalize() { # equalize [<direction> [<group> [<widths>]]]
+  if [ -n "${2:-}" ]; then
+    set_ratios 'equalize_at($group | fromjson; $dir; $widths // {})' "$@"
+  else
+    set_ratios 'equalize($pane; $dir)' "$@"
+  fi
 }
 
 case ${1:-} in
@@ -63,19 +73,20 @@ case ${1:-} in
     case ${2:-} in right | down) ;; *) usage ;; esac
     # --focus matches the built-in actions. `herdr pane split` does not focus
     # the new pane on its own. The pane in the environment stays in the group
-    # that was just split. equalize finds the group from that pane.
+    # that was just split. equalize_split finds the group from that pane.
     [ -n "$HERDR_ACTIVE_PANE_ID" ] || exit 0
     herdr pane split --pane "$HERDR_ACTIVE_PANE_ID" --direction "$2" --focus \
       >/dev/null || exit 1
-    equalize "$2"
+    set_ratios 'equalize_split($pane; $dir)' "$2"
     ;;
 
   close)
     [ -n "$HERDR_ACTIVE_PANE_ID" ] || exit 0
     command -v jq >/dev/null || exec herdr pane close "$HERDR_ACTIVE_PANE_ID"
 
-    # Cleared first so the count below never reads this script's own arguments.
-    set --
+    # Cleared first so the count below never reads this script's own arguments. With -f, the path
+    # [true] does not match a file named "t".
+    set -f --
     if [ -n "$HERDR_ACTIVE_TAB_ID" ]; then
       # A CLI close skips ui.confirm_close. The last pane of a workspace stays:
       # prefix+shift+d closes the workspace with a confirmation.
@@ -84,12 +95,12 @@ case ${1:-} in
           'include "balance"; last_pane($tab)' >/dev/null && exit 0
       set -- $(rpc layout.export "{\"tab_id\":\"$HERDR_ACTIVE_TAB_ID\"}" |
         jq -r -L "$bin" --arg pane "$HERDR_ACTIVE_PANE_ID" \
-          'include "balance"; close_target($pane)')
+          'include "balance"; "\(close_target($pane)) \(emulator_widths | tojson)"')
     fi
 
     herdr pane close "$HERDR_ACTIVE_PANE_ID" >/dev/null || exit 1
-    [ $# -eq 2 ] || exit 0
-    equalize "$1" "$2"
+    [ $# -eq 3 ] || exit 0
+    equalize "$1" "$2" "$3"
     ;;
 
   break)

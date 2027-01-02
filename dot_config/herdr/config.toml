@@ -276,6 +276,18 @@ type = "plugin_action"
 command = "local.nvim-sidebar.toggle"
 description = "nvim sidebar"
 
+[[keys.command]]
+key = "prefix+a"
+type = "plugin_action"
+command = "local.android-tui.toggle"
+description = "Android emulator: open a pane, or close all in the tab"
+
+[[keys.command]]
+key = "prefix+shift+a"
+type = "plugin_action"
+command = "local.android-tui.add"
+description = "Android emulator: add a pane"
+
 # --- Custom commands: workspace slots ---
 # alt+1..9 count only the top-level rows of the spaces panel, not the worktrees under a
 # checkout. The built-in switch_workspace counts every row.

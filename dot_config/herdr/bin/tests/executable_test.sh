@@ -75,6 +75,47 @@ check "nothing left of that column group" \
   "$(tree "$(split right 0.7 "$(pane a)" "$(split down 0.5 "$(pane c)" "$(pane e)")")")" \
   'equalize_at([true,false]; "right")'
 
+emulator() { printf '{"type":"pane","pane_id":"%s","label":"android-tui"}' "$1"; }
+
+# (a | b) | e, with e at a quarter of the tab
+emulator_right=$(tree "$(split right 0.75 "$(split right 0.2 "$(pane a)" "$(pane b)")" "$(emulator e)")")
+# a | (e | b)
+emulator_middle=$(tree "$(split right 0.5 "$(pane a)" "$(split right 0.5 "$(emulator e)" "$(pane b)")")")
+# ((a / b) | e) | f
+emulators=$(tree "$(split right 0.75 "$(split right 0.6 "$(split down 0.8 "$(pane a)" "$(pane b)")" \
+  "$(emulator e)")" "$(emulator f)")")
+# (a | (e | n)) after a split of e, which had half of the tab
+emulator_split=$(tree "$(split right 0.5 "$(pane a)" "$(split right 0.5 "$(emulator e)" "$(pane n)")")")
+# a | (e / b)
+emulator_stacked=$(tree "$(split right 0.7 "$(pane a)" "$(split down 0.8 "$(emulator e)" "$(pane b)")")")
+emulators_alone=$(tree "$(split right 0.7 "$(emulator e)" "$(emulator f)")")
+
+check "an emulator pane keeps its width" "$emulator_right" 'equalize("a"; "right")' "[false] 0.5"
+check "an emulator pane keeps its width in the whole tab" "$emulator_right" 'equalize("a"; "")' \
+  "[false] 0.5"
+check "the slots on both sides of an emulator pane" "$emulator_middle" 'equalize("a"; "right")' \
+  "[] 0.375" "[true] 0.4"
+check "a stack next to two emulator panes" "$emulators" 'equalize("a"; "")' "[false,false] 0.5"
+check "a split emulator pane gets its width back" "$emulator_split" \
+  'equalize_split("e"; "right")' "[] 0.25" "[true] 0.6666666666666666"
+check "a split next to an emulator pane" "$emulator_right" 'equalize_split("a"; "right")' \
+  "[false] 0.5"
+check "a split of the only pane" "$(tree "$(split right 0.5 "$(emulator e)" "$(pane n)")")" \
+  'equalize_split("e"; "right")'
+check "an emulator pane in a stack is an ordinary slot" "$emulator_stacked" 'equalize("a"; "")' \
+  "[] 0.5" "[true] 0.5"
+check "only emulator panes stay as they are" "$emulators_alone" 'equalize("e"; "")'
+check "the widths before a close" "$emulators" 'emulator_widths | map_values(. * 100 | round)' \
+  "{" '  "e": 30,' '  "f": 25' "}"
+
+# a | e and e | f, from closing b out of (a | b) | e and a out of (a | e) | f. Each emulator pane
+# had a quarter of the tab.
+check "an emulator pane keeps its width after a close" \
+  "$(tree "$(split right 0.5 "$(pane a)" "$(emulator e)")")" \
+  'equalize_at([]; "right"; {e: 0.25})' "[] 0.75"
+check "a close that leaves only emulator panes" "$emulators_alone" \
+  'equalize_at([]; "right"; {e: 0.25, f: 0.25})'
+
 tab() { printf '{"tab_id":"%s","workspace_id":"%s","pane_count":%s}' "$1" "$2" "$3"; }
 tabs() { printf '{"result":{"tabs":[%s]}}' "$(IFS=,; echo "$*")"; }
 
